@@ -1,0 +1,104 @@
+# ARCHITECTURE
+
+## Repository layout
+
+```
+packages/
+  core/                  @unibridge/core
+    src/
+      types.ts           Universal types, FeatureMap, adapter contracts
+      bridge.ts          createBridge(): detection, connect, state store, feature access
+      environment.ts     Captures window/location/sessionStorage (fakeable in tests)
+      errors.ts          UnibridgeError + codes
+      utils.ts           Script loader, media-query theme helper
+      platforms/
+        index.ts         getBuiltinPlatforms(): reads compile-time flags
+        <id>.ts          PlatformDefinition: detect() + lazy load()
+        <id>.adapter.ts  Adapter: connect() -> launch info + features + native SDK
+        vk-family.adapter.ts   Shared VK/OK adapter built on @vkontakte/vk-bridge
+        browser.ts       Fallback adapter for plain browsers
+      vite/index.ts      unibridge() Vite plugin (entry "@unibridge/core/vite")
+  react/                 @unibridge/react: UnibridgeProvider + hooks
+apps/playground/         Demo app; builds the five variants used by bundle checks
+scripts/                 check-bundles.mjs, clean.mjs
+docs/                    agent workflow, platform mapping, plans, ADRs
+```
+
+## Runtime flow
+
+```
+createBridge(options)
+  env = createEnvironment()
+  definition = first platform whose detect(env) is true   (sync, cheap)
+  platform id known immediately (or "browser" fallback)
+
+bridge.connect()                                           (async, once)
+  adapter = await definition.load()                        (dynamic import)
+  session = await adapter.connect({ env, sdkUrls })        (load SDK, read launch, build features)
+  state: idle -> connecting -> ready | error
+```
+
+`BridgeState` is an immutable snapshot replaced on every change. `subscribe` and `getState`
+have the shape `useSyncExternalStore` needs, so the React layer is a thin wrapper.
+
+## Contracts
+
+- `PlatformDefinition { id, detect(env), load() }`: registration record. `detect` is
+  synchronous and cheap; `load` returns the adapter lazily.
+- `PlatformAdapter { id, connect(ctx) }` resolves to `AdapterSession { launch, features, native, dispose? }`.
+- `FeatureMap`: lifecycle, links, haptics, backButton, closingConfirmation, theme, storage, phone.
+  Adapters fill only the features the live client supports (version gates are applied there).
+- `LaunchInfo`: normalised platform, OS, user, locale, start param, plus `signedPayload`
+  (`telegram-init-data`, `max-init-data`, `vk-launch-params`) for backend verification.
+
+## Detection
+
+| Platform | Signal                                                                                                                                                                    |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Telegram | URL hash has `tgWebAppData` or `tgWebAppPlatform`, or the same in sessionStorage `__telegram__initParams`                                                                 |
+| MAX      | URL hash (or sessionStorage) has `WebAppData` or `WebAppPlatform`                                                                                                         |
+| VK / OK  | Query has `vk_app_id` and `sign`; `vk_client=ok` (or `vk_platform` ending `_ok`) selects OK. The raw query is cached in sessionStorage because in-app navigation drops it |
+| browser  | None of the above (fallback, can be disabled)                                                                                                                             |
+
+Order matters only where signals overlap: OK is tested before VK.
+
+## Build variants (single-platform bundles)
+
+1. The `unibridge()` Vite plugin defines `__UNIBRIDGE_TELEGRAM__`, `_VK__`, `_OK__`, `_MAX__`
+   as booleans. Source of truth, in order: plugin option, `UNIBRIDGE_PLATFORMS` env
+   (comma-separated), Vite `--mode` when it equals a platform id, otherwise all.
+2. `getBuiltinPlatforms()` guards each platform with `typeof __FLAG__ === 'undefined' || __FLAG__`.
+   Undefined (library consumed without the plugin) keeps the platform.
+3. With a flag `false`, the bundler folds the condition, drops the definition, and the lazy
+   `import()` of its adapter disappears, so the adapter chunk is not emitted.
+4. `yarn check:bundles` fails if a variant contains another platform's marker string or
+   lacks its own.
+
+Notes: the VK and OK variants share one adapter chunk (they use the same protocol), so a
+`vk` bundle contains OK-handling branches; this is accepted. The library itself is built
+without the flags so consumers decide.
+
+Playground scripts: `build:all`, `build:telegram`, `build:vk`, `build:ok`, `build:max`.
+
+## Packaging
+
+- ESM only, `sideEffects: false`, Node `>=22.12`.
+- Core builds with Vite library mode (entries `index` and `vite`), externalising
+  `@vkontakte/*` and `vite`. Declarations come from `tsc --emitDeclarationOnly` into `dist/types`
+  because `vite-plugin-dts` does not support TypeScript 7.
+- `@unibridge/react` externalises `react`, `react/jsx-runtime` and `@unibridge/*`.
+- Package exports point `types` at `dist/types` and `import` at `dist/*.js`; workspaces must be built before typechecking dependents (`yarn verify` orders this).
+
+## Testing strategy
+
+- Vitest + jsdom, running against sources through aliases (no build needed).
+- Detection and adapters are tested with a fake `window` (`test-utils.ts`), and `@vkontakte/vk-bridge` is mocked.
+- React hooks are tested with Testing Library against a fake platform.
+- Bundle content is verified by `scripts/check-bundles.mjs` on real build output.
+- Not covered automatically: behavior inside real Telegram/VK/OK/MAX clients. Check manually with the playground.
+
+## Extending
+
+Add a platform: create a `PlatformDefinition`, pass it in `createBridge({ platforms: [...getBuiltinPlatforms(), mine] })`.
+Add a feature: augment `FeatureMap` via `declare module '@unibridge/core'` and fill it in the adapter.
+Add a framework package (Vue): wrap `bridge.subscribe/getState`; no core change needed.

@@ -1,0 +1,69 @@
+# AGENTS.md
+
+unibridge: one bridge API for mini-apps on Telegram, VK, OK and MAX, extensible to more
+platforms. Packages: `@unibridge/core`, `@unibridge/react`. Vite only.
+
+Keep this file short. Add a rule only after an agent failed without it; delete rules that
+no longer prevent a failure. Details live in the documents listed under "Read next".
+
+## Language rules (hard)
+
+- Every document, plan, code comment, commit message and PR text is written in **English**.
+- Talk to the human owner in **Russian** only. Never write Russian into the repository.
+
+## Commands
+
+Use Yarn 4 through Corepack. Dependencies live in `node_modules/` (`nodeLinker: node-modules`).
+
+| Command                                    | Purpose                                                                                                             |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `yarn install`                             | Install (no PnP)                                                                                                    |
+| `yarn verify`                              | The single done-gate: lint, format check, build packages, typecheck, test, build playground variants, check bundles |
+| `yarn format`                              | Prettier write; run it before `yarn verify` (the gate only checks)                                                  |
+| `yarn test`                                | Vitest against sources (no build needed)                                                                            |
+| `yarn build:packages`                      | Build core, then react                                                                                              |
+| `yarn workspace @unibridge/playground dev` | Manual check in a browser                                                                                           |
+
+If Corepack fails with a permission error, run it with `COREPACK_HOME=/tmp/corepack COREPACK_ENABLE_DOWNLOAD_PROMPT=0`.
+
+## Definition of done
+
+A task is done only when `yarn verify` exits 0 and every acceptance criterion in the task
+file has evidence (test name or command output). "It should work" is not evidence.
+Passing output is silent; read failures completely before changing code.
+
+## Architecture rules
+
+- `@unibridge/core` has no React and no DOM-framework code. `@unibridge/react` depends only on the public API of core.
+- Universal types (`packages/core/src/types.ts`) describe concepts that exist on at least two platforms. Platform-only things go through `bridge.native()`.
+- A missing feature is `undefined` (`bridge.feature(name)`), never a silent no-op and never a thrown error. `bridge.require(name)` is the throwing variant.
+- Every platform adapter lives in `platforms/<id>.adapter.ts` and is loaded only through a dynamic `import()` in `platforms/<id>.ts`. Never import an adapter statically. This keeps single-platform builds small.
+- Compile-time flags `__UNIBRIDGE_<ID>__` are read only in `platforms/index.ts`.
+- Do not add runtime dependencies without an ADR in `docs/decisions/`.
+- Do not use `any`. Do not use `console` in library code.
+
+## Versions and supply chain
+
+- Use the latest stable releases. TypeScript must be compatible with the installed Vite (check Vite's peer range before upgrading either).
+- Yarn's `npmMinimalAgeGate` quarantines package versions younger than 24 hours. Keep it enabled. When a fresh version is blocked, pin the newest version older than a day.
+- `vite-plugin-dts` does not work with TypeScript 7. Declarations come from `tsc --emitDeclarationOnly`.
+
+## Working loop (summary)
+
+1. Read the task file in `docs/plans/` and `PROGRESS.md`.
+2. Work on exactly one task. Write or update tests first for behavior changes.
+3. Run `yarn verify`. Fix and re-run, at most twice per failure cause.
+4. If still failing after two attempts, stop, record the blocker in `PROGRESS.md`, and escalate to the human.
+5. If a file named `AGENT_STOP` exists at the repo root, stop immediately.
+6. Update `PROGRESS.md` before ending the session.
+
+Never commit or push unless the human asked. Never skip hooks or verification.
+
+## Read next
+
+- `CONCEPTION.md`: what the product is and why.
+- `ARCHITECTURE.md`: how it is built; module map; build variants.
+- `docs/agents/workflow.md`: roles, task states, model routing.
+- `docs/agents/harness.md`: gates, loop limits, escalation.
+- `docs/platforms/mapping.md`: per-platform capability matrix and API mapping.
+- `docs/plans/ROADMAP.md`: ordered backlog. `docs/decisions/`: ADRs.
