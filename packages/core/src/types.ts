@@ -3,7 +3,7 @@
  *
  * Rule: a type in this file must describe a concept that exists on at least two
  * platforms. Platform-only concepts stay in the adapter and are reachable through
- * `bridge.native()`.
+ * `bridge.nativeOf()`.
  */
 
 /** Platforms that ship with the library. */
@@ -40,6 +40,17 @@ export interface SignedPayload {
   raw: string
 }
 
+/**
+ * Platform-specific launch fields that have no shared meaning. Only the key of the
+ * connected platform is present.
+ */
+export interface LaunchExtras {
+  telegram?: { chatType?: string; chatInstance?: string }
+  max?: { chatType?: string; chatInstance?: string }
+  vk?: { ref?: string; appId?: string; platform?: string }
+  ok?: { ref?: string; appId?: string; platform?: string }
+}
+
 export interface LaunchInfo {
   platform: AnyPlatformId
   os: OperatingSystem
@@ -50,6 +61,7 @@ export interface LaunchInfo {
   startParam?: string
   locale?: string
   signedPayload?: SignedPayload
+  extras?: LaunchExtras
 }
 
 export type ImpactStyle = 'light' | 'medium' | 'heavy' | 'rigid' | 'soft'
@@ -61,15 +73,32 @@ export interface LifecycleFeature {
   close(): void
 }
 
+/**
+ * Per-call options keyed by platform id. Adapters read their own key and ignore the rest.
+ */
+export interface OpenLinkOptions {
+  telegram?: {
+    /** Opens the page in Instant View when Telegram can render it (Bot API 6.4+). */
+    tryInstantView?: boolean
+  }
+}
+
+export interface HapticOptions {
+  max?: {
+    /** Allows constant-amplitude vibration on devices without variable amplitude. */
+    disableVibrationFallback?: boolean
+  }
+}
+
 export interface LinksFeature {
   /** Opens a URL in the external browser. */
-  openLink(url: string): void
+  openLink(url: string, options?: OpenLinkOptions): void
 }
 
 export interface HapticsFeature {
-  impact(style?: ImpactStyle): void
-  notification(type: NotificationType): void
-  selection(): void
+  impact(style?: ImpactStyle, options?: HapticOptions): void
+  notification(type: NotificationType, options?: HapticOptions): void
+  selection(options?: HapticOptions): void
 }
 
 export interface BackButtonFeature {
@@ -87,9 +116,28 @@ export interface ThemeFeature {
   subscribe(handler: (scheme: ColorScheme) => void): Unsubscribe
 }
 
+/** Constraints a storage enforces. Unset fields mean the platform documents no limit. */
+export interface StorageLimits {
+  maxKeyLength?: number
+  keyPattern?: RegExp
+  maxValueSize?: number
+  valueUnit?: 'chars' | 'bytes'
+  /** Informational: the host enforces it. */
+  maxKeys?: number
+  /** Informational: the host enforces it. */
+  maxTotalBytes?: number
+  /** The host cannot tell an empty value from a missing key. */
+  emptyValueIsAbsent?: boolean
+}
+
+/**
+ * Key-value storage. Three kinds exist as separate features: `storage` (this device),
+ * `cloudStorage` (follows the account) and `secureStorage` (encrypted on the device).
+ *
+ * Violations of `limits` reject with `UnibridgeError` code `invalid_argument`.
+ */
 export interface StorageFeature {
-  /** `device` data stays on this device, `account` data follows the user. */
-  readonly scope: 'device' | 'account'
+  readonly limits: Readonly<StorageLimits>
   get(key: string): Promise<string | null>
   set(key: string, value: string): Promise<void>
   remove(key: string): Promise<void>
@@ -110,6 +158,49 @@ export interface PhoneFeature {
   request(): Promise<PhoneResult>
 }
 
+export type DialogButtonStyle = 'default' | 'ok' | 'close' | 'cancel' | 'destructive'
+
+export interface DialogButton {
+  id: string
+  text?: string
+  style?: DialogButtonStyle
+}
+
+export interface DialogRequest {
+  title?: string
+  message: string
+  buttons?: DialogButton[]
+}
+
+/**
+ * Native host dialogs. These methods never throw `user_declined`: cancel on
+ * `confirm` resolves to `false`; `show` resolves to the pressed button id or `null`
+ * when the host returns an empty id.
+ */
+export interface DialogFeature {
+  /** Resolves after the alert is closed. */
+  alert(message: string): Promise<void>
+  /** Resolves `true` when accepted and `false` when cancelled. */
+  confirm(message: string): Promise<boolean>
+  /** Resolves the pressed button id, or `null` when the host returns an empty id. */
+  show(request: DialogRequest): Promise<string | null>
+}
+
+export interface QrScanOptions {
+  /** Text under the scanner title. Hosts without this field ignore it. */
+  hint?: string
+  max?: { fileSelect?: boolean }
+}
+
+export interface QrFeature {
+  /**
+   * Resolves with the scanned text. Rejects `user_declined` when the user closes
+   * the scanner. On Telegram below 7.7 the host does not report closure, so the
+   * promise stays pending until a code is scanned (no timeout).
+   */
+  scan(options?: QrScanOptions): Promise<string>
+}
+
 /**
  * Universal feature surface. Extend it with module augmentation to add custom
  * features for your own platforms:
@@ -127,11 +218,29 @@ export interface FeatureMap {
   backButton: BackButtonFeature
   closingConfirmation: ClosingConfirmationFeature
   theme: ThemeFeature
+  /** Data that stays on this device. */
   storage: StorageFeature
+  /** Data that follows the user across devices. */
+  cloudStorage: StorageFeature
+  /** Encrypted device storage for tokens and secrets. */
+  secureStorage: StorageFeature
   phone: PhoneFeature
+  dialog: DialogFeature
+  qr: QrFeature
 }
 
 export type FeatureName = keyof FeatureMap
+
+/**
+ * Typed raw SDK handles. Extend with module augmentation for custom platforms.
+ */
+export interface NativeMap {
+  telegram: unknown
+  max: unknown
+  vk: unknown
+  ok: unknown
+  browser: unknown
+}
 
 /** Browser facts an adapter may need, captured once so tests can fake them. */
 export interface Environment {

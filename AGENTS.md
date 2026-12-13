@@ -66,4 +66,5 @@ Never commit or push unless the human asked. Never skip hooks or verification.
 - `docs/agents/workflow.md`: roles, task states, model routing.
 - `docs/agents/harness.md`: gates, loop limits, escalation.
 - `docs/platforms/mapping.md`: per-platform capability matrix and API mapping.
+- `docs/platforms/methods.md`: universal vs options vs `nativeOf`, plus per-platform inventories.
 - `docs/plans/ROADMAP.md`: ordered backlog. `docs/decisions/`: ADRs.

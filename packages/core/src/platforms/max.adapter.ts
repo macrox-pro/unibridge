@@ -1,4 +1,5 @@
 import { UnibridgeError } from '../errors'
+import { createStorage } from '../storage'
 import type {
   AdapterSession,
   Environment,
@@ -8,6 +9,7 @@ import type {
   OperatingSystem,
   PhoneResult,
   PlatformAdapter,
+  QrFeature,
 } from '../types'
 import { createMediaQueryTheme, fireAndForget, loadScript } from '../utils'
 
@@ -18,6 +20,8 @@ export interface MaxWebApp {
   initData: string | null
   initDataUnsafe: {
     start_param?: string
+    chat_type?: string
+    chat_instance?: string
     user?: {
       id: number
       first_name?: string
@@ -35,10 +39,11 @@ export interface MaxWebApp {
   enableClosingConfirmation(): void
   disableClosingConfirmation(): void
   requestContact(): Promise<Record<string, unknown>>
+  openCodeReader(fileSelect?: boolean): Promise<{ value?: string }>
   HapticFeedback: {
-    impactOccurred(style: ImpactStyle): Promise<unknown>
-    notificationOccurred(type: 'success' | 'warning' | 'error'): Promise<unknown>
-    selectionChanged(): Promise<unknown>
+    impactOccurred(style: ImpactStyle, disableVibrationFallback?: boolean): Promise<unknown>
+    notificationOccurred(type: 'success' | 'warning' | 'error', disableVibrationFallback?: boolean): Promise<unknown>
+    selectionChanged(disableVibrationFallback?: boolean): Promise<unknown>
   }
   BackButton: {
     show(): void
@@ -47,6 +52,11 @@ export interface MaxWebApp {
     offClick(handler: () => void): void
   }
   DeviceStorage: {
+    setItem(key: string, value: string): Promise<unknown>
+    getItem(key: string): Promise<{ value?: string | null } | null>
+    removeItem(key: string): Promise<unknown>
+  }
+  SecureStorage: {
     setItem(key: string, value: string): Promise<unknown>
     getItem(key: string): Promise<{ value?: string | null } | null>
     removeItem(key: string): Promise<unknown>
@@ -80,12 +90,52 @@ function declinedOrFailed(error: unknown): UnibridgeError {
     : new UnibridgeError('request_failed', 'MAX requestContact failed', { cause: error })
 }
 
+function wrapPromiseStorage(api: MaxWebApp['DeviceStorage']) {
+  return {
+    get: async (key: string) => (await api.getItem(key))?.value ?? null,
+    set: async (key: string, value: string) => void (await api.setItem(key, value)),
+    remove: async (key: string) => void (await api.removeItem(key)),
+  }
+}
+
+function readExtras(webApp: MaxWebApp): LaunchInfo['extras'] {
+  const chatType = webApp.initDataUnsafe.chat_type
+  const chatInstance = webApp.initDataUnsafe.chat_instance
+  if (!chatType && !chatInstance) return undefined
+  return {
+    max: {
+      ...(chatType ? { chatType } : {}),
+      ...(chatInstance ? { chatInstance } : {}),
+    },
+  }
+}
+
+function buildQr(webApp: MaxWebApp): QrFeature {
+  return {
+    async scan(options) {
+      try {
+        const result = await webApp.openCodeReader(options?.max?.fileSelect ?? true)
+        const value = result?.value
+        if (typeof value !== 'string' || value.length === 0) {
+          throw new UnibridgeError('user_declined', 'The user closed the QR scanner')
+        }
+        return value
+      } catch (error) {
+        if (error instanceof UnibridgeError) throw error
+        const code = (error as { error?: { code?: string } } | undefined)?.error?.code ?? ''
+        throw code.includes('refused')
+          ? new UnibridgeError('user_declined', 'The user closed the QR scanner', { cause: error })
+          : new UnibridgeError('request_failed', 'MAX openCodeReader failed', { cause: error })
+      }
+    },
+  }
+}
+
 function buildFeatures(webApp: MaxWebApp, env: Environment, os: OperatingSystem): Partial<FeatureMap> {
   const native = os === 'ios' || os === 'android'
   const features: Partial<FeatureMap> = {
     lifecycle: { ready: () => webApp.ready(), close: () => webApp.close() },
     links: { openLink: (url) => webApp.openLink(url) },
-    // MAX Bridge exposes no theme API; follow the system scheme.
     theme: createMediaQueryTheme(env),
     backButton: {
       show: () => webApp.BackButton.show(),
@@ -98,6 +148,7 @@ function buildFeatures(webApp: MaxWebApp, env: Environment, os: OperatingSystem)
     closingConfirmation: {
       set: (enabled) => (enabled ? webApp.enableClosingConfirmation() : webApp.disableClosingConfirmation()),
     },
+    qr: buildQr(webApp),
     phone: {
       request: () =>
         webApp.requestContact().then(
@@ -117,19 +168,19 @@ function buildFeatures(webApp: MaxWebApp, env: Environment, os: OperatingSystem)
     },
   }
 
-  // Haptics and DeviceStorage are not supported by the MAX desktop and web clients.
   if (native) {
     features.haptics = {
-      impact: (style = 'medium') => fireAndForget(webApp.HapticFeedback.impactOccurred(style)),
-      notification: (type) => fireAndForget(webApp.HapticFeedback.notificationOccurred(type)),
-      selection: () => fireAndForget(webApp.HapticFeedback.selectionChanged()),
+      impact: (style = 'medium', options) =>
+        fireAndForget(webApp.HapticFeedback.impactOccurred(style, options?.max?.disableVibrationFallback === true)),
+      notification: (type, options) =>
+        fireAndForget(
+          webApp.HapticFeedback.notificationOccurred(type, options?.max?.disableVibrationFallback === true),
+        ),
+      selection: (options) =>
+        fireAndForget(webApp.HapticFeedback.selectionChanged(options?.max?.disableVibrationFallback === true)),
     }
-    features.storage = {
-      scope: 'device',
-      get: async (key) => (await webApp.DeviceStorage.getItem(key))?.value ?? null,
-      set: async (key, value) => void (await webApp.DeviceStorage.setItem(key, value)),
-      remove: async (key) => void (await webApp.DeviceStorage.removeItem(key)),
-    }
+    features.storage = createStorage({}, wrapPromiseStorage(webApp.DeviceStorage))
+    features.secureStorage = createStorage({ maxKeys: 10 }, wrapPromiseStorage(webApp.SecureStorage))
   }
   return features
 }
@@ -155,6 +206,7 @@ export const maxAdapter: PlatformAdapter<MaxWebApp> = {
         photoUrl: user.photo_url,
       },
       signedPayload: webApp.initData ? { kind: 'max-init-data', raw: webApp.initData } : undefined,
+      extras: readExtras(webApp),
     }
     return { launch, features: buildFeatures(webApp, env, os), native: webApp }
   },

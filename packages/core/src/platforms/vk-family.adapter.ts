@@ -1,6 +1,7 @@
 import bridge from '@vkontakte/vk-bridge'
 
 import { UnibridgeError } from '../errors'
+import { createStorage } from '../storage'
 import type {
   AdapterSession,
   ColorScheme,
@@ -69,6 +70,19 @@ function vkTheme(env: Parameters<typeof createMediaQueryTheme>[0]): ThemeFeature
   }
 }
 
+function readExtras(id: 'vk' | 'ok', params: URLSearchParams): LaunchInfo['extras'] {
+  const ref = params.get('vk_ref') || undefined
+  const appId = params.get('vk_app_id') || undefined
+  const platform = params.get('vk_platform') || undefined
+  if (!ref && !appId && !platform) return undefined
+  const payload = {
+    ...(ref ? { ref } : {}),
+    ...(appId ? { appId } : {}),
+    ...(platform ? { platform } : {}),
+  }
+  return id === 'vk' ? { vk: payload } : { ok: payload }
+}
+
 export function createVkFamilyAdapter(id: 'vk' | 'ok'): PlatformAdapter<VkBridge> {
   return {
     id,
@@ -79,7 +93,6 @@ export function createVkFamilyAdapter(id: 'vk' | 'ok'): PlatformAdapter<VkBridge
       }
       const { params, raw } = launchParams
 
-      // Both hosts expect `VKWebAppInit` as early as possible; config events start after it.
       try {
         await bridge.send('VKWebAppInit')
       } catch (cause) {
@@ -95,10 +108,10 @@ export function createVkFamilyAdapter(id: 'vk' | 'ok'): PlatformAdapter<VkBridge
         locale: params.get('vk_language') ?? undefined,
         user: userId && userId !== '0' ? await readUser(userId) : undefined,
         signedPayload: { kind: 'vk-launch-params', raw },
+        extras: readExtras(id, params),
       }
 
       const features: Partial<FeatureMap> = {
-        // Init already fired during connect; the VK family has no separate "loaded" signal.
         lifecycle: {
           ready: () => {},
           close: () => void bridge.send('VKWebAppClose', { status: 'success' }).catch(() => {}),
@@ -108,20 +121,21 @@ export function createVkFamilyAdapter(id: 'vk' | 'ok'): PlatformAdapter<VkBridge
 
       if (id === 'vk') {
         features.theme = vkTheme(env)
-        features.storage = {
-          scope: 'account',
-          async get(key) {
-            const { keys } = await bridge.send('VKWebAppStorageGet', { keys: [key] })
-            const value = keys[0]?.value
-            return value ? value : null
+        features.cloudStorage = createStorage(
+          { emptyValueIsAbsent: true },
+          {
+            async get(key) {
+              const { keys } = await bridge.send('VKWebAppStorageGet', { keys: [key] })
+              return keys[0]?.value
+            },
+            async set(key, value) {
+              await bridge.send('VKWebAppStorageSet', { key, value })
+            },
+            async remove(key) {
+              await bridge.send('VKWebAppStorageSet', { key, value: '' })
+            },
           },
-          async set(key, value) {
-            await bridge.send('VKWebAppStorageSet', { key, value })
-          },
-          async remove(key) {
-            await bridge.send('VKWebAppStorageSet', { key, value: '' })
-          },
-        }
+        )
         features.phone = {
           async request() {
             try {
@@ -133,11 +147,9 @@ export function createVkFamilyAdapter(id: 'vk' | 'ok'): PlatformAdapter<VkBridge
           },
         }
       } else {
-        // OK has no GetConfig; follow the system scheme.
         features.theme = createMediaQueryTheme(env)
       }
 
-      // OK delivers haptics on iOS only; `supports` reflects what the host announced.
       if (bridge.supports('VKWebAppTapticImpactOccurred') && (id === 'vk' || os === 'ios')) {
         features.haptics = {
           impact(style = 'medium') {
@@ -149,6 +161,19 @@ export function createVkFamilyAdapter(id: 'vk' | 'ok'): PlatformAdapter<VkBridge
           },
           selection() {
             void bridge.send('VKWebAppTapticSelectionChanged').catch(() => {})
+          },
+        }
+      }
+
+      if (bridge.supports('VKWebAppOpenCodeReader')) {
+        features.qr = {
+          async scan() {
+            try {
+              const result = await bridge.send('VKWebAppOpenCodeReader')
+              return result.code_data
+            } catch (cause) {
+              throw wrapFailure('VKWebAppOpenCodeReader failed', cause)
+            }
           },
         }
       }

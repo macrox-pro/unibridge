@@ -1,12 +1,16 @@
+import { assertDialog } from '../dialog'
 import { UnibridgeError } from '../errors'
+import { createStorage } from '../storage'
 import type {
   AdapterSession,
+  DialogFeature,
   Environment,
   FeatureMap,
   ImpactStyle,
   LaunchInfo,
   OperatingSystem,
   PlatformAdapter,
+  QrFeature,
   ThemeFeature,
 } from '../types'
 import { loadScript } from '../utils'
@@ -18,6 +22,8 @@ export interface TelegramWebApp {
   initData: string
   initDataUnsafe: {
     start_param?: string
+    chat_type?: string
+    chat_instance?: string
     user?: {
       id: number
       first_name?: string
@@ -33,12 +39,24 @@ export interface TelegramWebApp {
   isVersionAtLeast(version: string): boolean
   ready(): void
   close(): void
-  openLink(url: string): void
+  openLink(url: string, options?: { try_instant_view?: boolean }): void
   enableClosingConfirmation(): void
   disableClosingConfirmation(): void
   requestContact(callback: (sent: boolean) => void): void
-  onEvent(event: string, handler: () => void): void
-  offEvent(event: string, handler: () => void): void
+  onEvent(event: string, handler: (...args: unknown[]) => void): void
+  offEvent(event: string, handler: (...args: unknown[]) => void): void
+  showAlert(message: string, callback?: () => void): void
+  showConfirm(message: string, callback?: (confirmed: boolean) => void): void
+  showPopup(
+    params: {
+      title?: string
+      message: string
+      buttons?: Array<{ id?: string; type?: string; text?: string }>
+    },
+    callback?: (id: string) => void,
+  ): void
+  showScanQrPopup(params: { text?: string }, callback?: (text: string) => boolean | void): void
+  closeScanQrPopup(): void
   HapticFeedback: {
     impactOccurred(style: ImpactStyle): void
     notificationOccurred(type: 'success' | 'warning' | 'error'): void
@@ -51,6 +69,16 @@ export interface TelegramWebApp {
     offClick(handler: () => void): void
   }
   DeviceStorage: {
+    setItem(key: string, value: string, callback?: (error: string | null, ok: boolean | null) => void): void
+    getItem(key: string, callback: (error: string | null, value: string | null) => void): void
+    removeItem(key: string, callback?: (error: string | null, ok: boolean | null) => void): void
+  }
+  CloudStorage: {
+    setItem(key: string, value: string, callback?: (error: string | null, ok: boolean | null) => void): void
+    getItem(key: string, callback: (error: string | null, value: string | null) => void): void
+    removeItem(key: string, callback?: (error: string | null, ok: boolean | null) => void): void
+  }
+  SecureStorage: {
     setItem(key: string, value: string, callback?: (error: string | null, ok: boolean | null) => void): void
     getItem(key: string, callback: (error: string | null, value: string | null) => void): void
     removeItem(key: string, callback?: (error: string | null, ok: boolean | null) => void): void
@@ -85,19 +113,106 @@ function storageCall<T>(run: (done: (error: string | null, value: T | null) => v
   return new Promise((resolve, reject) => {
     try {
       run((error, value) => {
-        if (error) reject(new UnibridgeError('request_failed', `Telegram DeviceStorage failed: ${error}`))
+        if (error) reject(new UnibridgeError('request_failed', `Telegram storage failed: ${error}`))
         else resolve(value)
       })
     } catch (cause) {
-      reject(new UnibridgeError('request_failed', 'Telegram DeviceStorage is not available', { cause }))
+      reject(new UnibridgeError('request_failed', 'Telegram storage is not available', { cause }))
     }
   })
+}
+
+function wrapCallbackStorage(api: {
+  setItem(key: string, value: string, callback?: (error: string | null, ok: boolean | null) => void): void
+  getItem(key: string, callback: (error: string | null, value: string | null) => void): void
+  removeItem(key: string, callback?: (error: string | null, ok: boolean | null) => void): void
+}) {
+  return {
+    get: async (key: string) => (await storageCall<string>((done) => api.getItem(key, done))) ?? null,
+    set: async (key: string, value: string) => void (await storageCall((done) => api.setItem(key, value, done))),
+    remove: async (key: string) => void (await storageCall((done) => api.removeItem(key, done))),
+  }
+}
+
+function buildDialog(webApp: TelegramWebApp): DialogFeature {
+  return {
+    alert(message) {
+      return new Promise((resolve) => {
+        webApp.showAlert(message, () => resolve())
+      })
+    },
+    confirm(message) {
+      return new Promise((resolve) => {
+        webApp.showConfirm(message, (confirmed) => resolve(confirmed))
+      })
+    },
+    async show(request) {
+      assertDialog(request)
+      return new Promise((resolve) => {
+        webApp.showPopup(
+          {
+            title: request.title,
+            message: request.message,
+            ...(request.buttons
+              ? {
+                  buttons: request.buttons.map((button) => ({
+                    id: button.id,
+                    type: button.style ?? 'default',
+                    text: button.text,
+                  })),
+                }
+              : {}),
+          },
+          (id) => resolve(id ? id : null),
+        )
+      })
+    },
+  }
+}
+
+function buildQr(webApp: TelegramWebApp): QrFeature {
+  return {
+    scan(options) {
+      const hint = options?.hint
+      if (hint !== undefined && hint.length > 64) {
+        return Promise.reject(new UnibridgeError('invalid_argument', 'QR hint must be at most 64 characters'))
+      }
+      return new Promise((resolve, reject) => {
+        let settled = false
+        const onClosed = () => {
+          if (settled) return
+          settled = true
+          webApp.offEvent('scanQrPopupClosed', onClosed)
+          reject(new UnibridgeError('user_declined', 'The user closed the QR scanner'))
+        }
+        if (webApp.isVersionAtLeast('7.7')) {
+          webApp.onEvent('scanQrPopupClosed', onClosed)
+        }
+        webApp.showScanQrPopup(hint ? { text: hint } : {}, (text) => {
+          if (!text) return false
+          if (settled) return true
+          settled = true
+          webApp.offEvent('scanQrPopupClosed', onClosed)
+          resolve(text)
+          return true
+        })
+      })
+    },
+  }
 }
 
 function buildFeatures(webApp: TelegramWebApp): Partial<FeatureMap> {
   const features: Partial<FeatureMap> = {
     lifecycle: { ready: () => webApp.ready(), close: () => webApp.close() },
-    links: { openLink: (url) => webApp.openLink(url) },
+    links: {
+      openLink(url, options) {
+        if (options?.telegram?.tryInstantView === true && webApp.isVersionAtLeast('6.4')) {
+          webApp.openLink(url, { try_instant_view: true })
+          return
+        }
+        webApp.openLink(url)
+      },
+    },
   }
 
   const theme: ThemeFeature = {
@@ -130,6 +245,11 @@ function buildFeatures(webApp: TelegramWebApp): Partial<FeatureMap> {
     features.closingConfirmation = {
       set: (enabled) => (enabled ? webApp.enableClosingConfirmation() : webApp.disableClosingConfirmation()),
     }
+    features.dialog = buildDialog(webApp)
+  }
+
+  if (webApp.isVersionAtLeast('6.4')) {
+    features.qr = buildQr(webApp)
   }
 
   if (webApp.isVersionAtLeast('6.9')) {
@@ -142,19 +262,43 @@ function buildFeatures(webApp: TelegramWebApp): Partial<FeatureMap> {
           })
         }),
     }
+    features.cloudStorage = createStorage(
+      {
+        maxKeyLength: 128,
+        keyPattern: /^[A-Za-z0-9_-]+$/,
+        maxValueSize: 4096,
+        valueUnit: 'chars',
+        maxKeys: 1024,
+      },
+      wrapCallbackStorage(webApp.CloudStorage),
+    )
   }
 
   if (webApp.isVersionAtLeast('9.0')) {
-    const storage = webApp.DeviceStorage
-    features.storage = {
-      scope: 'device',
-      get: async (key) => (await storageCall<string>((done) => storage.getItem(key, done))) ?? null,
-      set: async (key, value) => void (await storageCall((done) => storage.setItem(key, value, done))),
-      remove: async (key) => void (await storageCall((done) => storage.removeItem(key, done))),
-    }
+    features.storage = createStorage({ maxTotalBytes: 5 * 1024 * 1024 }, wrapCallbackStorage(webApp.DeviceStorage))
+    features.secureStorage = createStorage({ maxKeys: 10 }, wrapCallbackStorage(webApp.SecureStorage))
   }
 
   return features
+}
+
+function readStartParam(webApp: TelegramWebApp, env: Environment): string | undefined {
+  const fromInit = webApp.initDataUnsafe.start_param
+  if (fromInit) return fromInit
+  const fromHash = env.hash.get('tgWebAppStartParam')
+  return fromHash || undefined
+}
+
+function readExtras(webApp: TelegramWebApp): LaunchInfo['extras'] {
+  const chatType = webApp.initDataUnsafe.chat_type
+  const chatInstance = webApp.initDataUnsafe.chat_instance
+  if (!chatType && !chatInstance) return undefined
+  return {
+    telegram: {
+      ...(chatType ? { chatType } : {}),
+      ...(chatInstance ? { chatInstance } : {}),
+    },
+  }
 }
 
 export const telegramAdapter: PlatformAdapter<TelegramWebApp> = {
@@ -166,7 +310,7 @@ export const telegramAdapter: PlatformAdapter<TelegramWebApp> = {
       platform: 'telegram',
       os: mapOs(webApp.platform),
       clientVersion: webApp.version,
-      startParam: webApp.initDataUnsafe.start_param,
+      startParam: readStartParam(webApp, env),
       locale: user?.language_code,
       user: user && {
         id: String(user.id),
@@ -177,6 +321,7 @@ export const telegramAdapter: PlatformAdapter<TelegramWebApp> = {
         photoUrl: user.photo_url,
       },
       signedPayload: webApp.initData ? { kind: 'telegram-init-data', raw: webApp.initData } : undefined,
+      extras: readExtras(webApp),
     }
     return { launch, features: buildFeatures(webApp), native: webApp }
   },

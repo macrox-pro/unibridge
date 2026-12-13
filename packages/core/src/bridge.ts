@@ -10,6 +10,7 @@ import type {
   FeatureMap,
   FeatureName,
   LaunchInfo,
+  NativeMap,
   PlatformAdapter,
   PlatformDefinition,
   SdkUrls,
@@ -56,6 +57,11 @@ export interface Bridge {
   require<K extends FeatureName>(name: K): FeatureMap[K]
   /** The raw platform SDK object, for anything the universal API does not cover. */
   native<T = unknown>(): T
+  /**
+   * Typed raw SDK for a specific platform. Throws `platform_unavailable` when the
+   * connected platform does not match `id`.
+   */
+  nativeOf<K extends keyof NativeMap>(id: K): NativeMap[K]
   dispose(): void
 }
 
@@ -154,6 +160,16 @@ export function createBridge(options: CreateBridgeOptions = {}): Bridge {
       return found as FeatureMap[typeof name]
     },
     native: <T>() => requireSession().native as T,
+    nativeOf(id) {
+      const current = requireSession()
+      if (state.platform !== id) {
+        throw new UnibridgeError(
+          'platform_unavailable',
+          `nativeOf("${String(id)}") called while connected to "${state.platform ?? 'none'}"`,
+        )
+      }
+      return current.native as NativeMap[typeof id]
+    },
     dispose() {
       session?.dispose?.()
       session = undefined

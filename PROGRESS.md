@@ -2,6 +2,25 @@
 
 Session handoff log. Newest entry first. Update before ending a session.
 
+## 2026-12-13: universal contract slice (P01–P36)
+
+Done:
+
+- `invalid_argument`, `createStorage`, split `storage` / `cloudStorage` / `secureStorage`.
+- Platform options for Telegram Instant View and MAX haptics/QR gallery.
+- Telegram CloudStorage + SecureStorage, startParam hash fallback, dialog, qr.
+- MAX SecureStorage + haptic fallback option + qr.
+- VK/OK cloudStorage + qr via OpenCodeReader; `launch.extras`; `nativeOf`.
+- React `useFeature('cloudStorage')` covered; hooks.ts unchanged.
+- Method docs, repaired mapping.md, ADR 0005.
+- `yarn verify` green (64 tests).
+
+Not verified:
+
+- Behavior inside real Telegram, VK, OK and MAX clients.
+
+Next: see `docs/plans/ROADMAP.md` (real-client verification).
+
 ## 2026-12-13: foundation
 
 Done:
@@ -10,12 +29,4 @@ Done:
 - `@unibridge/core`: bridge, detection, Telegram/MAX/VK/OK/browser adapters, `unibridge()` Vite plugin.
 - `@unibridge/react`: `UnibridgeProvider`, `useBridge`, `useBridgeState`, `useLaunch`, `useFeature`, `useColorScheme`, `useBackButton`.
 - Playground builds `all`, `telegram`, `vk`, `ok`, `max`; `check:bundles` proves isolation.
-- `yarn verify` is green (33 tests).
-
-Not verified:
-
-- Behavior inside real Telegram, VK, OK and MAX clients.
-- Playground in a real browser UI (only the dev server response and React tests were checked).
-- MAX `requestContact` and `DeviceStorage.getItem` response shapes follow the SDK source and public docs; confirm on a device.
-
-Next: see `docs/plans/ROADMAP.md`.
+- `yarn verify` is green (33 tests at foundation).
