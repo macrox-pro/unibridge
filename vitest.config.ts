@@ -1,0 +1,19 @@
+import { fileURLToPath } from 'node:url'
+import { defineConfig } from 'vitest/config'
+
+const src = (path: string) => fileURLToPath(new URL(path, import.meta.url))
+
+export default defineConfig({
+  resolve: {
+    // Tests run against sources, so no build is needed first.
+    alias: {
+      '@unibridge/core/vite': src('./packages/core/src/vite/index.ts'),
+      '@unibridge/core': src('./packages/core/src/index.ts'),
+      '@unibridge/react': src('./packages/react/src/index.ts'),
+    },
+  },
+  test: {
+    environment: 'jsdom',
+    include: ['packages/*/src/**/*.test.{ts,tsx}'],
+  },
+})

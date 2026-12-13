@@ -1,0 +1,45 @@
+{
+  "name": "unibridge-monorepo",
+  "private": true,
+  "description": "Unified bridge for mini-app platforms: Telegram, VK, OK, MAX (extensible).",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "yarn@4.19.0",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build": "yarn workspaces foreach --all --topological --exclude unibridge-monorepo run build",
+    "build:packages": "yarn workspaces foreach --all --topological --include \"@unibridge/core\" --include \"@unibridge/react\" run build",
+    "typecheck": "yarn workspaces foreach --all --topological --exclude unibridge-monorepo run typecheck",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "oxlint --deny-warnings .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check:bundles": "node scripts/check-bundles.mjs",
+    "verify": "yarn lint && yarn format:check && yarn build:packages && yarn typecheck && yarn test && yarn build:apps && yarn check:bundles",
+    "clean": "node scripts/clean.mjs",
+    "build:apps": "yarn workspace @unibridge/playground run build"
+  },
+  "devDependencies": {
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "jsdom": "^31.2.0",
+    "oxlint": "^1.97.0",
+    "prettier": "^3.10.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  }
+}

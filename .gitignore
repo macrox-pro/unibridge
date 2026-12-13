@@ -1,0 +1,22 @@
+node_modules/
+dist/
+dist-*/
+coverage/
+*.tsbuildinfo
+.DS_Store
+.env
+.env.*
+!.env.example
+
+# Yarn 4 (node-modules linker): commit the lockfile and release, ignore caches.
+.yarn/*
+!.yarn/releases
+!.yarn/plugins
+!.yarn/patches
+!.yarn/sdks
+!.yarn/versions
+.pnp.*
+
+# Agent runtime state that must not be committed.
+AGENT_STOP
+.agent-runs/
