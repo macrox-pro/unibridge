@@ -1,0 +1,26 @@
+{
+  "name": "@unibridge/playground",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "yarn build:all && yarn build:telegram && yarn build:vk && yarn build:ok && yarn build:max",
+    "build:all": "vite build --outDir dist/all",
+    "build:telegram": "vite build --mode telegram --outDir dist/telegram",
+    "build:vk": "vite build --mode vk --outDir dist/vk",
+    "build:ok": "vite build --mode ok --outDir dist/ok",
+    "build:max": "vite build --mode max --outDir dist/max",
+    "typecheck": "yarn run -T tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@unibridge/core": "workspace:^",
+    "@unibridge/react": "workspace:^",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.3.1",
+    "vite": "^8.4.2"
+  }
+}
