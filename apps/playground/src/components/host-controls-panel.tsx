@@ -4,28 +4,60 @@ import { FallbackBackButton } from './fallbacks/fallback-back-button'
 import { FallbackMainButton } from './fallbacks/fallback-main-button'
 import { FallbackSecondaryButton } from './fallbacks/fallback-secondary-button'
 import { ActionButton } from './ui/action-button'
+import { Badge } from './ui/badge'
 import { Panel } from './ui/panel'
 
 export function HostControlsPanel(props: {
   mainEnabled: boolean
+  mainMode: string
+  mainVisible: boolean
+  secondaryMode: string
+  secondaryVisible: boolean
+  dialogMode: string
   onToggleMain: () => void
   onRenameMain: () => void
   onToggleSecondary: () => void
   onDialogAlert: () => void
   onDialogConfirm: () => void
+  onDialogShow: () => void
 }) {
   return (
     <Panel title="Host controls">
+      <div data-testid="controls-mode" className="mb-3 flex flex-wrap items-center gap-2 font-mono text-xs">
+        <Badge tone={props.mainMode === 'native' ? 'emerald' : 'amber'}>
+          main={props.mainMode}/{props.mainVisible ? 'visible' : 'hidden'}
+        </Badge>
+        <Badge tone={props.secondaryMode === 'native' ? 'emerald' : 'amber'}>
+          secondary={props.secondaryMode}/{props.secondaryVisible ? 'visible' : 'hidden'}
+        </Badge>
+        <Badge tone={props.dialogMode === 'native' ? 'emerald' : 'amber'}>dialog={props.dialogMode}</Badge>
+      </div>
+
       <div className="mb-3 flex flex-wrap gap-2">
         <ActionButton label="Toggle mainButton" onClick={props.onToggleMain} />
-        <ActionButton label="Rename mainButton" disabled={!props.mainEnabled} onClick={props.onRenameMain} />
+        <ActionButton
+          label="Rename mainButton"
+          disabled={!props.mainEnabled}
+          title={props.mainEnabled ? 'Rename mainButton' : 'Enable mainButton first'}
+          onClick={props.onRenameMain}
+        />
         <ActionButton label="Toggle secondaryButton" onClick={props.onToggleSecondary} />
-        <ActionButton label="Controls dialog alert" onClick={props.onDialogAlert} />
-        <ActionButton label="Controls dialog confirm" onClick={props.onDialogConfirm} />
       </div>
-      <ControlSlot name="backButton" render={(controlState) => <FallbackBackButton state={controlState} />} />
-      <ControlSlot name="mainButton" render={(controlState) => <FallbackMainButton state={controlState} />} />
-      <ControlSlot name="secondaryButton" render={(controlState) => <FallbackSecondaryButton state={controlState} />} />
+
+      <div className="flex flex-wrap gap-2">
+        <ActionButton label="Dialog alert" onClick={props.onDialogAlert} />
+        <ActionButton label="Dialog confirm" onClick={props.onDialogConfirm} />
+        <ActionButton label="Dialog show (destructive)" onClick={props.onDialogShow} />
+      </div>
+
+      <div className="mt-3 flex flex-wrap items-center gap-2 empty:mt-0">
+        <ControlSlot name="backButton" render={(controlState) => <FallbackBackButton state={controlState} />} />
+        <ControlSlot name="mainButton" render={(controlState) => <FallbackMainButton state={controlState} />} />
+        <ControlSlot
+          name="secondaryButton"
+          render={(controlState) => <FallbackSecondaryButton state={controlState} />}
+        />
+      </div>
     </Panel>
   )
 }

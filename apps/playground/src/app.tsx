@@ -114,15 +114,9 @@ export function App() {
       session={
         <SessionPanel
           state={state}
-          scheme={scheme}
           launch={launch}
           safeArea={safeArea}
           backPresses={backPresses}
-          mainMode={mainControl.mode}
-          mainVisible={mainControl.visible}
-          secondaryMode={secondaryControl.mode}
-          secondaryVisible={secondaryControl.visible}
-          dialogMode={dialogControl.mode}
           onCopyLaunch={() => void copyText('copy launch JSON', JSON.stringify(launch ?? null, null, 2))}
         />
       }
@@ -130,14 +124,32 @@ export function App() {
       hostControls={
         <HostControlsPanel
           mainEnabled={mainEnabled}
+          mainMode={mainControl.mode}
+          mainVisible={mainControl.visible}
+          secondaryMode={secondaryControl.mode}
+          secondaryVisible={secondaryControl.visible}
+          dialogMode={dialogControl.mode}
           onToggleMain={() => setMainEnabled((value) => !value)}
           onRenameMain={() => setMainLabel((value) => (value === 'Main action' ? 'Confirm' : 'Main action'))}
           onToggleSecondary={() => setSecondaryEnabled((value) => !value)}
-          onDialogAlert={() => void runAction('controls.dialog.alert', () => dialog.alert('unibridge controls alert'))}
+          onDialogAlert={() => void runAction('dialog.alert', () => dialog.alert('unibridge alert'))}
           onDialogConfirm={() =>
-            void runAction('controls.dialog.confirm', async () => {
-              const accepted = await dialog.confirm('unibridge controls confirm?')
-              appendLog(`[detail] controls.dialog.confirm → ${accepted}`)
+            void runAction('dialog.confirm', async () => {
+              const accepted = await dialog.confirm('unibridge confirm?')
+              appendLog(`[detail] dialog.confirm → ${accepted}`)
+            })
+          }
+          onDialogShow={() =>
+            void runAction('dialog.show', async () => {
+              const id = await dialog.show({
+                title: 'unibridge',
+                message: 'Choose an action',
+                buttons: [
+                  { id: 'cancel', style: 'cancel' },
+                  { id: 'del', text: 'Delete', style: 'destructive' },
+                ],
+              })
+              appendLog(`[detail] dialog.show → ${id}`)
             })
           }
         />
@@ -147,6 +159,7 @@ export function App() {
       report={
         <ReportPanel
           collecting={report.collecting}
+          report={report.report}
           reportText={report.reportText}
           summary={report.summary}
           onCollect={() => void report.collect()}

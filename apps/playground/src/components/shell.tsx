@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 
 import { cn } from '../lib/cn'
 import type { ReportSummary } from '../report'
@@ -22,6 +22,14 @@ export function Shell(props: {
 }) {
   const dark = props.scheme === 'dark'
 
+  useEffect(() => {
+    const root = document.documentElement
+    root.classList.toggle('dark', dark)
+    root.style.colorScheme = dark ? 'dark' : 'light'
+  }, [dark])
+
+  const statusTone = props.status === 'ready' ? 'emerald' : props.status === 'error' ? 'rose' : 'amber'
+
   return (
     <div
       className={cn(
@@ -31,27 +39,22 @@ export function Shell(props: {
       )}
     >
       <div className="mx-auto max-w-7xl px-4 py-4 md:px-6 md:py-6">
-        <header className="mb-4 flex flex-wrap items-start justify-between gap-3 md:mb-6">
+        <header className="mb-4 flex flex-wrap items-center justify-between gap-3 md:mb-6">
           <div>
             <h1 className="text-xl font-semibold tracking-tight md:text-2xl">unibridge playground</h1>
-            <p className="mt-1 max-w-2xl text-sm text-mist-600 dark:text-mist-400">
-              Manual verification console. Open this URL from Telegram, VK, OK or MAX. Collect report writes a JSON file
-              on this device; it is not uploaded.
+            <p className="mt-0.5 text-sm text-mist-600 dark:text-mist-400">
+              Manual verification console for Telegram, VK, OK, MAX, and browser.
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Badge tone="sky">{props.status}</Badge>
-            <Badge>{props.platform ?? 'none'}</Badge>
-            <Badge>{props.scheme ?? '-'}</Badge>
+          <div data-testid="status" className="flex flex-wrap items-center gap-2">
+            <Badge tone={statusTone}>status: {props.status}</Badge>
+            <Badge tone="sky">platform: {props.platform ?? 'none'}</Badge>
+            <Badge tone="neutral">scheme: {props.scheme ?? '-'}</Badge>
           </div>
         </header>
 
-        {/*
-          Independent column stacks avoid shared grid row tracks (no vertical holes).
-          Report sits full-width under both columns as a console strip, not a side card.
-        */}
         <div className="flex flex-col gap-4 md:gap-6">
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] md:items-start md:gap-6">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] md:items-start md:gap-6">
             <div className="flex min-w-0 flex-col gap-4">
               {props.session}
               {props.capabilities}

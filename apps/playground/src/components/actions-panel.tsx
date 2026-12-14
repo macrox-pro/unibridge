@@ -1,5 +1,5 @@
 import type { FeatureMap } from '@unibridge/core'
-import { useDialog, useFeature } from '@unibridge/react'
+import { useFeature } from '@unibridge/react'
 import type { ReactNode } from 'react'
 
 import { ActionButton } from './ui/action-button'
@@ -7,6 +7,7 @@ import { Panel } from './ui/panel'
 
 const DEMO_KEY = 'unibridge-demo'
 const EXAMPLE_URL = 'https://example.com'
+const UNSUPPORTED = 'Unsupported on this host'
 
 export function ActionsPanel(props: {
   runAction: (label: string, fn: () => void | Promise<void>) => Promise<void>
@@ -24,33 +25,35 @@ export function ActionsPanel(props: {
   const qr = useFeature('qr')
   const share = useFeature('share')
   const location = useFeature('location')
-  const dialog = useDialog()
 
   return (
-    <Panel title="Actions">
-      <p className="mb-3 text-sm text-mist-600 dark:text-mist-400">
-        Disabled buttons mean the feature is unsupported on this host.
-      </p>
-
+    <Panel
+      title="Actions"
+      meta={<span className="text-xs text-mist-500 dark:text-mist-400">Dimmed = unsupported on host</span>}
+    >
       <Section title="Lifecycle and links">
         <ActionButton
           label="Ready"
           disabled={!lifecycle}
+          title={!lifecycle ? UNSUPPORTED : undefined}
           onClick={() => void runAction('lifecycle.ready', () => lifecycle!.ready())}
         />
         <ActionButton
           label="Close"
           disabled={!lifecycle}
+          title={!lifecycle ? UNSUPPORTED : undefined}
           onClick={() => void runAction('lifecycle.close', () => lifecycle!.close())}
         />
         <ActionButton
           label="Open link"
           disabled={!links}
+          title={!links ? UNSUPPORTED : undefined}
           onClick={() => void runAction('links.openLink', () => links!.openLink(EXAMPLE_URL))}
         />
         <ActionButton
           label="Open with tryInstantView"
           disabled={!links}
+          title={!links ? UNSUPPORTED : undefined}
           onClick={() =>
             void runAction('links.openLink tryInstantView', () =>
               links!.openLink(EXAMPLE_URL, { telegram: { tryInstantView: true } }),
@@ -59,25 +62,29 @@ export function ActionsPanel(props: {
         />
       </Section>
 
-      <Section title="Haptics, back, closing">
+      <Section title="Haptics and closing">
         <ActionButton
           label="Haptic impact"
           disabled={!haptics}
+          title={!haptics ? UNSUPPORTED : undefined}
           onClick={() => void runAction('haptics.impact', () => haptics!.impact('medium'))}
         />
         <ActionButton
           label="Haptic notification"
           disabled={!haptics}
+          title={!haptics ? UNSUPPORTED : undefined}
           onClick={() => void runAction('haptics.notification', () => haptics!.notification('success'))}
         />
         <ActionButton
           label="Haptic selection"
           disabled={!haptics}
+          title={!haptics ? UNSUPPORTED : undefined}
           onClick={() => void runAction('haptics.selection', () => haptics!.selection())}
         />
         <ActionButton
           label="Haptic impact (MAX fallback)"
           disabled={!haptics}
+          title={!haptics ? UNSUPPORTED : undefined}
           onClick={() =>
             void runAction('haptics.impact disableVibrationFallback', () =>
               haptics!.impact('light', { max: { disableVibrationFallback: true } }),
@@ -87,25 +94,30 @@ export function ActionsPanel(props: {
         <ActionButton
           label="Enable closing confirmation"
           disabled={!closingConfirmation}
+          title={!closingConfirmation ? UNSUPPORTED : undefined}
           onClick={() => void runAction('closingConfirmation.set(true)', () => closingConfirmation!.set(true))}
         />
         <ActionButton
           label="Disable closing confirmation"
           disabled={!closingConfirmation}
+          title={!closingConfirmation ? UNSUPPORTED : undefined}
           onClick={() => void runAction('closingConfirmation.set(false)', () => closingConfirmation!.set(false))}
         />
       </Section>
 
       <Section title="Storage">
-        <StorageRow name="storage" feature={storage} runAction={runAction} appendLog={appendLog} />
-        <StorageRow name="cloudStorage" feature={cloudStorage} runAction={runAction} appendLog={appendLog} />
-        <StorageRow name="secureStorage" feature={secureStorage} runAction={runAction} appendLog={appendLog} />
+        <div className="flex w-full flex-col gap-2">
+          <StorageRow name="storage" feature={storage} runAction={runAction} appendLog={appendLog} />
+          <StorageRow name="cloudStorage" feature={cloudStorage} runAction={runAction} appendLog={appendLog} />
+          <StorageRow name="secureStorage" feature={secureStorage} runAction={runAction} appendLog={appendLog} />
+        </div>
       </Section>
 
-      <Section title="Phone, dialog, QR, share, location">
+      <Section title="Phone, QR, share, location">
         <ActionButton
           label="Request phone"
           disabled={!phone}
+          title={!phone ? UNSUPPORTED : undefined}
           onClick={() =>
             void runAction('phone.request', async () => {
               const result = await phone!.request()
@@ -114,37 +126,9 @@ export function ActionsPanel(props: {
           }
         />
         <ActionButton
-          label="Dialog alert"
-          onClick={() => void runAction('dialog.alert', () => dialog.alert('unibridge alert'))}
-        />
-        <ActionButton
-          label="Dialog confirm"
-          onClick={() =>
-            void runAction('dialog.confirm', async () => {
-              const accepted = await dialog.confirm('unibridge confirm?')
-              appendLog(`[detail] dialog.confirm → ${accepted}`)
-            })
-          }
-        />
-        <ActionButton
-          label="Dialog show (destructive)"
-          onClick={() =>
-            void runAction('dialog.show', async () => {
-              const id = await dialog.show({
-                title: 'unibridge',
-                message: 'Choose an action',
-                buttons: [
-                  { id: 'cancel', style: 'cancel' },
-                  { id: 'del', text: 'Delete', style: 'destructive' },
-                ],
-              })
-              appendLog(`[detail] dialog.show → ${id}`)
-            })
-          }
-        />
-        <ActionButton
           label="QR scan"
           disabled={!qr}
+          title={!qr ? UNSUPPORTED : undefined}
           onClick={() =>
             void runAction('qr.scan', async () => {
               const text = await qr!.scan({ hint: 'unibridge' })
@@ -155,6 +139,7 @@ export function ActionsPanel(props: {
         <ActionButton
           label="QR scan (MAX camera only)"
           disabled={!qr}
+          title={!qr ? UNSUPPORTED : undefined}
           onClick={() =>
             void runAction('qr.scan fileSelect=false', async () => {
               const text = await qr!.scan({ max: { fileSelect: false } })
@@ -165,11 +150,13 @@ export function ActionsPanel(props: {
         <ActionButton
           label="Share link+text"
           disabled={!share}
+          title={!share ? UNSUPPORTED : undefined}
           onClick={() => void runAction('share', () => share!.share({ link: EXAMPLE_URL, text: 'unibridge demo' }))}
         />
         <ActionButton
           label="Get location"
           disabled={!location}
+          title={!location ? UNSUPPORTED : undefined}
           onClick={() =>
             void runAction('location.get', async () => {
               const fix = await location!.get()
@@ -202,13 +189,17 @@ function StorageRow(props: {
   appendLog: (line: string) => void
 }) {
   const { name, feature, runAction, appendLog } = props
+  const title = !feature ? UNSUPPORTED : undefined
+
   return (
-    <div className="mb-2 w-full">
-      <p className="mb-1 text-sm font-medium text-mist-800 dark:text-mist-200">{name}</p>
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-mist-200/80 bg-mist-50/50 px-3 py-2 dark:border-mist-800/80 dark:bg-mist-950/40">
+      <span className="font-mono text-xs font-medium text-mist-800 dark:text-mist-200">{name}</span>
       <div className="flex flex-wrap gap-2">
         <ActionButton
           label="Set"
+          size="sm"
           disabled={!feature}
+          title={title}
           onClick={() =>
             void runAction(`${name}.set`, async () => {
               await feature!.set(DEMO_KEY, String(Date.now()))
@@ -217,7 +208,9 @@ function StorageRow(props: {
         />
         <ActionButton
           label="Get"
+          size="sm"
           disabled={!feature}
+          title={title}
           onClick={() =>
             void runAction(`${name}.get`, async () => {
               const value = await feature!.get(DEMO_KEY)
@@ -227,7 +220,9 @@ function StorageRow(props: {
         />
         <ActionButton
           label="Remove"
+          size="sm"
           disabled={!feature}
+          title={title}
           onClick={() => void runAction(`${name}.remove`, async () => feature!.remove(DEMO_KEY))}
         />
       </div>
