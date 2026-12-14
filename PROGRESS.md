@@ -2,6 +2,12 @@
 
 Session handoff log. Newest entry first. Update before ending a session.
 
+## 2026-12-14: Release automation (tag → npm)
+
+Done: CI workflow; Release on `v*.*.*` tags publishing `@unibridge/core` + `@unibridge/react`
+with provenance; `publishConfig` / repository metadata; `docs/release.md`. Gate: `yarn verify`
+exit 0. Human still configures npm Trusted Publisher and/or `NPM_TOKEN` secret.
+
 ## 2026-12-14: READMEs
 
 Done: root `README.md` plus per-package READMEs for `@unibridge/core`, `@unibridge/react` and the playground. Gate: `yarn verify` exit 0.

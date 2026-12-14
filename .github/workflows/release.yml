@@ -1,0 +1,57 @@
+name: Release
+
+# Publishes @unibridge/core and @unibridge/react when a semver tag is pushed.
+# Tag must match both package.json versions: git tag v0.1.0 && git push origin v0.1.0
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      # Required for npm Trusted Publishing (OIDC) and provenance attestations.
+      id-token: write
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+
+      - name: Enable Corepack (Yarn 4)
+        run: |
+          corepack enable
+          corepack prepare yarn@4.19.0 --activate
+
+      - name: Install
+        run: yarn install --immutable
+
+      - name: Check tag matches package versions
+        run: node scripts/check-release-tag.mjs "${GITHUB_REF_NAME}"
+
+      - name: Verify
+        run: yarn verify
+
+      - name: Publish packages
+        env:
+          # Used when Trusted Publishing is not configured yet (fallback).
+          # Prefer npm Trusted Publisher for this repo — then this secret can be omitted.
+          YARN_NPM_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          set -euo pipefail
+          yarn workspace @unibridge/core npm publish --access public
+          yarn workspace @unibridge/react npm publish --access public

@@ -46,13 +46,17 @@ Ordered backlog. The human reorders; the planner turns the top item into a task 
 - Telegram `MainButton` / `SecondaryButton` (>= 7.10) attached as `AdapterSession.drivers` inside the lazy adapter (not FeatureMap).
 - `@unibridge/react`: `useControl`, `useMainButton`, `useSecondaryButton`, `useDialog`, LIFO `useBackButton`, `<ControlSlot>`, provider `fallbacks` / `controls`.
 
+## Done (release automation)
+
+- GitHub Actions CI (`yarn verify`) and tag-triggered Release workflow (`vX.Y.Z` → npm publish with provenance for `@unibridge/core` and `@unibridge/react`).
+- Docs: [docs/release.md](../release.md) (Trusted Publisher / `NPM_TOKEN`, release steps).
+
 ## Next
 
 1. `@unibridge/vue` on the same core contract (including `provide`/`inject` plugin, `shallowRef` composables, and scoped-slot fallback providers).
 2. Dev-mode mock host: simulate each platform in a plain browser.
-3. Release automation: changesets, provenance publishing.
-4. Replace the browser-less manual checks with an end-to-end test (Playwright) over the playground variants.
-5. Published package to verify `signedPayload` (lifted from the example).
+3. Replace the browser-less manual checks with an end-to-end test (Playwright) over the playground variants.
+4. Published package to verify `signedPayload` (lifted from the example).
 
 ## Later
 

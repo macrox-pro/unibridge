@@ -23,6 +23,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check:bundles": "node scripts/check-bundles.mjs",
+    "check:release-tag": "node scripts/check-release-tag.mjs",
     "verify": "yarn lint && yarn format:check && yarn build:packages && yarn typecheck && yarn typecheck:examples && yarn test && yarn build:apps && yarn check:bundles",
     "clean": "node scripts/clean.mjs",
     "build:apps": "yarn workspace @unibridge/playground run build"

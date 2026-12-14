@@ -11,7 +11,10 @@ extensible to more platforms.
   hosts that have one and an app-owned fallback everywhere else (PWA included). No UI kit.
 - **Explicit trust boundary.** The raw signed launch payload is exposed for backend verification.
 
-> Status: v0, not published to npm yet. Use the workspace packages from this repository.
+> Status: v0. Packages `@unibridge/core` and `@unibridge/react` publish from git tags `vX.Y.Z`
+> to the [unibridge](https://www.npmjs.com/org/unibridge) npm org
+> (see [docs/release.md](docs/release.md)). Until the first tag, use the workspace packages
+> from this repository.
 
 ## Packages
 
@@ -98,6 +101,7 @@ If Corepack fails with a permission error, prefix commands with
 - [docs/platforms/manual-verification.md](docs/platforms/manual-verification.md): checklist for real clients.
 - [docs/decisions/](docs/decisions): architecture decision records.
 - [docs/plans/ROADMAP.md](docs/plans/ROADMAP.md): ordered backlog.
+- [docs/release.md](docs/release.md): npm publish from git tags (CI secrets / Trusted Publisher).
 - [AGENTS.md](AGENTS.md): rules for AI agents working in this repository.
 
 ## License

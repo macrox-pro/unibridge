@@ -3,7 +3,8 @@
 Framework-free core of [unibridge](../../README.md): one typed API over Telegram, VK
 (including OK) and MAX mini-app hosts, with a browser fallback. No React, no DOM-framework code.
 
-> Status: v0, not published to npm yet. ESM only, Node `>=22.12` for tooling.
+> Status: v0. Published to npm under `@unibridge/core` from git tags (see
+> [docs/release.md](../../docs/release.md)). ESM only, Node `>=22.12` for tooling.
 
 ## What it provides
 
