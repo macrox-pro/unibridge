@@ -39,8 +39,7 @@ export function buildHumanChecks(snapshot: ReportSnapshot): ReportCheck[] {
     alwaysHuman(ready, 'dialog.confirm', `Visible UI (mode ${controls.dialog.mode}); cancel is not an error`),
     alwaysHuman(ready, 'dialog.show', `Visible UI (mode ${controls.dialog.mode})`),
     gate(ready, supports('phone'), 'phone.request', 'Resolves or user_declined. May send the number to the bot.'),
-    gate(ready, supports('qr'), 'qr.scan', 'Returns text or user_declined'),
-    gate(ready, supports('qr'), 'qr.scan.cameraOnly', 'MAX camera-only option uses fileSelect=false'),
+    gate(ready, supports('qr'), 'qr.scan', 'Returns text or user_declined; host defaults apply'),
     gate(ready, supports('share'), 'share', 'Host share UI'),
     gate(ready, supports('location'), 'location.get', 'Returns a fix or user_declined'),
   ]

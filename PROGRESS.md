@@ -6,7 +6,8 @@ Session handoff log. Newest entry first. Update before ending a session.
 
 Done: Storage rows show last action (Set wrote / Get read / Remove) and value as string or
 `undefined`. Successful Copy report (and Collect auto-copy) shows
-`dialog.alert('Report copied to the clipboard')`.
+`dialog.alert('Report copied to the clipboard')`. One **QR scan** button (host defaults; dropped
+MAX camera-only duplicate and `qr.scan.cameraOnly` human check).
 
 ## 2026-12-14: Telegram cloudStorage empty value = absent
 

@@ -141,17 +141,6 @@ export function ActionsPanel(props: {
             }
           />
           <ActionButton
-            label="QR scan (MAX camera only)"
-            disabled={!qr}
-            title={!qr ? UNSUPPORTED : undefined}
-            onClick={() =>
-              void runAction('qr.scan fileSelect=false', async () => {
-                const text = await qr!.scan({ max: { fileSelect: false } })
-                appendLog(`[detail] qr.scan fileSelect=false → ${text}`)
-              })
-            }
-          />
-          <ActionButton
             label="Share link+text"
             disabled={!share}
             title={!share ? UNSUPPORTED : undefined}
