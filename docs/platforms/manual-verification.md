@@ -109,20 +109,37 @@ Quick check (no platform cabinets):
 
 ## Report template
 
-After each host, copy:
+After each host, press **Collect report** in the playground. It stays on the device: the JSON
+is copied to the clipboard and can be saved with **Download report**. It is not uploaded.
 
-- Date and time in **Europe/Moscow**
-- Host: Telegram | VK | OK | MAX
-- Device OS and client version (from Session)
-- Session JSON (Copy launch JSON)
-- Result log (Copy log)
-- Checklist table with Pass / Fail / Notes
+The file includes:
 
-**Privacy:** `Request phone` may send the number to the bot (Telegram) or return it with a
-proof (VK / MAX). Use a test account. QR and dialogs trigger real permission UI.
+- `collectedAt` in **Europe/Moscow**
+- Session (platform, OS, client version, `startParam`, extras, back-press count)
+- Capabilities (`yes` / `no` / `pending`)
+- Safe area and control modes
+- Launch JSON
+- Result log, including probe lines
+- `checks`
+
+How to read `checks`:
+
+- `probed` — a safe API call returned (`lifecycle.ready`, storage set/get/remove, haptics calls,
+  `closingConfirmation.set(true)` then `set(false)`). This is not a Pass for vibration or for the
+  close prompt.
+- `needs-human` — phone, QR, location, share, dialogs, links, back, button look, theme, and
+  whether `startParam` matches the deep link. Fill Pass / Fail yourself.
+- `unsupported` — the capability is absent.
+- `error` — the probe threw or a storage round-trip mismatched.
+- `pending` — the bridge was not ready.
+
+**Privacy:** the JSON contains the launch payload, including `signedPayload` and user fields.
+`Request phone` is not part of the automatic probes; running it yourself may send the number to
+the bot (Telegram) or return it with a proof (VK / MAX). Use a test account. QR and dialogs
+trigger real permission UI.
 
 If something fails, add a dated note under Known gaps in [mapping.md](mapping.md) and a line
-in `PROGRESS.md`. Attach the Session JSON and Result log.
+in `PROGRESS.md`. Attach the report JSON.
 
 ---
 

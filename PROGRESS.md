@@ -2,6 +2,12 @@
 
 Session handoff log. Newest entry first. Update before ending a session.
 
+## 2026-12-14: Playground verification report
+
+Done: **Collect report** in the playground writes a local JSON (clipboard + download) with the
+session snapshot, safe API probes (`probed`), and `needs-human` rows. Nothing is uploaded.
+Tests: `apps/playground/src/report.test.ts`, e2e `mock=telegram collect report probes storage and leaves location for a person`.
+
 ## 2026-12-14: Document Tuna tunnels + Vite PWA for manual / PWA targets
 
 Done: Tuna HTTPS tunnel recipe in `manual-verification.md` + playground README. Clarified PWA

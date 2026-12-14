@@ -47,3 +47,15 @@ for (const mock of mocks) {
     expect(errors, errors.join('\n')).toEqual([])
   })
 }
+
+test('mock=telegram collect report probes storage and leaves location for a person', async ({ page }) => {
+  await page.goto('/?mock=telegram', { waitUntil: 'networkidle' })
+  await page.getByTestId('collect-report').click()
+  const report = page.getByTestId('report')
+  await expect(report).toContainText('"kind": "unibridge-verification"')
+  await expect(report).toContainText('"id": "storage.roundTrip", "disposition": "probed"')
+  await expect(report).toContainText('"id": "phone.request", "disposition": "unsupported"')
+  await expect(report).toContainText('"id": "location.get", "disposition": "needs-human"')
+  await expect(page.getByTestId('log')).toContainText('[probed] storage.roundTrip')
+  await expect(page).toHaveURL(/mock=telegram/)
+})

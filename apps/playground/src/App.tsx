@@ -1,5 +1,5 @@
 import { isUnibridgeError } from '@unibridge/core'
-import type { BackState, ButtonState, DialogState, FeatureName } from '@unibridge/core'
+import type { BackState, ButtonState, DialogState } from '@unibridge/core'
 import {
   ControlSlot,
   useBackButton,
@@ -16,26 +16,7 @@ import {
 import { useCallback, useState } from 'react'
 import type { CSSProperties } from 'react'
 
-/** Exhaustive list of `@unibridge/core` FeatureMap keys (compile error if any key is missing). */
-const ALL_FEATURES: Record<FeatureName, true> = {
-  lifecycle: true,
-  links: true,
-  haptics: true,
-  backButton: true,
-  closingConfirmation: true,
-  theme: true,
-  storage: true,
-  cloudStorage: true,
-  secureStorage: true,
-  phone: true,
-  dialog: true,
-  qr: true,
-  share: true,
-  location: true,
-  safeArea: true,
-}
-
-const FEATURE_NAMES = Object.keys(ALL_FEATURES) as FeatureName[]
+import { FEATURE_NAMES, collectVerificationReport, reportFilename } from './report'
 
 const DEMO_KEY = 'unibridge-demo'
 const EXAMPLE_URL = 'https://example.com'
@@ -64,6 +45,9 @@ export function App() {
   const dialogControl = useControl('dialog')
 
   const [log, setLog] = useState<string[]>([])
+  const [reportText, setReportText] = useState<string | null>(null)
+  const [reportName, setReportName] = useState('unibridge-report.json')
+  const [collecting, setCollecting] = useState(false)
   const [backPresses, setBackPresses] = useState(0)
   const [mainEnabled, setMainEnabled] = useState(true)
   const [secondaryEnabled, setSecondaryEnabled] = useState(false)
@@ -130,10 +114,73 @@ export function App() {
 
   const ready = state.status === 'ready'
 
+  const collectReport = useCallback(async () => {
+    setCollecting(true)
+    try {
+      const report = await collectVerificationReport(
+        {
+          status: state.status,
+          platform: state.platform ?? null,
+          scheme: scheme ?? null,
+          launch: launch ?? null,
+          ready,
+          supports: (name) => bridge.supports(name),
+          safeArea: { source: safeArea.source, total: safeArea.total },
+          controls: {
+            main: { mode: mainControl.mode, visible: mainControl.visible },
+            secondary: { mode: secondaryControl.mode, visible: secondaryControl.visible },
+            dialog: { mode: dialogControl.mode },
+          },
+          backPresses,
+          log,
+        },
+        { lifecycle, storage, cloudStorage, secureStorage, haptics, closingConfirmation },
+      )
+      const text = JSON.stringify(report, null, 2)
+      setReportText(text)
+      setReportName(reportFilename(report))
+      setLog(report.log)
+      try {
+        await navigator.clipboard.writeText(text)
+        setLog((lines) => ['[ok] copy report', ...lines])
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error)
+        setLog((lines) => [`[err] copy report: ${message}`, ...lines])
+      }
+    } finally {
+      setCollecting(false)
+    }
+  }, [
+    backPresses,
+    bridge,
+    closingConfirmation,
+    cloudStorage,
+    dialogControl.mode,
+    haptics,
+    launch,
+    lifecycle,
+    log,
+    mainControl.mode,
+    mainControl.visible,
+    ready,
+    safeArea.source,
+    safeArea.total,
+    scheme,
+    secondaryControl.mode,
+    secondaryControl.visible,
+    secureStorage,
+    state.platform,
+    state.status,
+    storage,
+  ])
+
   return (
     <main style={{ fontFamily: 'system-ui', padding: 16, maxWidth: 640, lineHeight: 1.4 }}>
       <h1>unibridge playground</h1>
-      <p>Manual verification console. Open this URL from Telegram, VK, OK or MAX.</p>
+      <p>
+        Manual verification console. Open this URL from Telegram, VK, OK or MAX. Collect report writes a JSON file on
+        this device; it is not uploaded.
+      </p>
       <h2>Session</h2>
       <p data-testid="status">
         status: <b>{state.status}</b> | platform: <b>{state.platform ?? 'none'}</b> | scheme: <b>{scheme ?? '-'}</b>
@@ -362,8 +409,33 @@ export function App() {
       >
         {log.length === 0 ? '(empty)' : log.join('\n')}
       </pre>
+      <h2>Verification report</h2>
+      <p style={{ fontSize: 14, color: '#555' }}>
+        Safe probes: lifecycle.ready, storage round-trips, haptics calls, closing confirmation set/unset. Phone, QR,
+        location, share, dialogs, links, and looks stay marked needs-human.
+      </p>
+      <button type="button" data-testid="collect-report" disabled={collecting} onClick={() => void collectReport()}>
+        {collecting ? 'Collecting…' : 'Collect report'}
+      </button>{' '}
+      <button type="button" disabled={reportText == null} onClick={() => downloadReport(reportName, reportText ?? '')}>
+        Download report
+      </button>
+      <pre data-testid="report" style={{ overflow: 'auto', background: '#f4f4f4', padding: 8, minHeight: 80 }}>
+        {reportText ?? '(not collected)'}
+      </pre>
     </main>
   )
+}
+
+function downloadReport(filename: string, text: string): void {
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
+  const anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = filename
+  document.body.append(anchor)
+  anchor.click()
+  anchor.remove()
+  URL.revokeObjectURL(url)
 }
 
 function FallbackBackButton(props: { state: BackState }) {
