@@ -185,8 +185,15 @@ function Section(props: { title: string; stack?: boolean; children: ReactNode })
   )
 }
 
-/** `undefined` = not read yet; `null` = absent; string = stored value. */
-type StoredView = string | null | undefined
+type StorageAction = 'set' | 'get' | 'remove'
+
+/** Last successful action on this card; `value` is the string or `undefined` when absent. */
+type StorageSnapshot = { action: StorageAction; value: string | undefined }
+
+function toStoredValue(raw: string | null | undefined): string | undefined {
+  if (raw == null || raw === '') return undefined
+  return raw
+}
 
 function StorageRow(props: {
   name: 'storage' | 'cloudStorage' | 'secureStorage'
@@ -195,7 +202,7 @@ function StorageRow(props: {
   appendLog: (line: string) => void
 }) {
   const { name, feature, runAction, appendLog } = props
-  const [value, setValue] = useState<StoredView>(undefined)
+  const [snapshot, setSnapshot] = useState<StorageSnapshot | null>(null)
   const title = !feature ? UNSUPPORTED : undefined
 
   return (
@@ -217,8 +224,8 @@ function StorageRow(props: {
               void runAction(`${name}.set`, async () => {
                 const next = String(Date.now())
                 await feature!.set(DEMO_KEY, next)
-                setValue(next)
-                appendLog(`[detail] ${name}.set ${DEMO_KEY}=${JSON.stringify(next)}`)
+                setSnapshot({ action: 'set', value: next })
+                appendLog(`[detail] ${name}.set wrote ${DEMO_KEY}=${JSON.stringify(next)}`)
               })
             }
           />
@@ -229,9 +236,11 @@ function StorageRow(props: {
             title={title}
             onClick={() =>
               void runAction(`${name}.get`, async () => {
-                const got = await feature!.get(DEMO_KEY)
-                setValue(got)
-                appendLog(`[detail] ${name}.get → ${JSON.stringify(got)}`)
+                const got = toStoredValue(await feature!.get(DEMO_KEY))
+                setSnapshot({ action: 'get', value: got })
+                appendLog(
+                  `[detail] ${name}.get read ${DEMO_KEY} → ${got === undefined ? 'undefined' : JSON.stringify(got)}`,
+                )
               })
             }
           />
@@ -243,44 +252,44 @@ function StorageRow(props: {
             onClick={() =>
               void runAction(`${name}.remove`, async () => {
                 await feature!.remove(DEMO_KEY)
-                setValue(null)
-                appendLog(`[detail] ${name}.remove ${DEMO_KEY}`)
+                setSnapshot({ action: 'remove', value: undefined })
+                appendLog(`[detail] ${name}.remove ${DEMO_KEY} → undefined`)
               })
             }
           />
         </div>
       </div>
-      <StorageValue feature={feature} value={value} />
+      <StorageValue feature={feature} snapshot={snapshot} />
     </div>
   )
 }
 
-function StorageValue(props: { feature: StorageFeature | undefined; value: StoredView }) {
+function StorageValue(props: { feature: StorageFeature | undefined; snapshot: StorageSnapshot | null }) {
   if (!props.feature) {
     return <p className="text-xs text-mist-400 dark:text-mist-500">Unsupported on this host</p>
   }
 
-  if (props.value === undefined) {
+  if (!props.snapshot) {
     return (
       <p className="text-xs text-mist-500 dark:text-mist-400">
-        Value: <span className="text-mist-400 italic dark:text-mist-500">not read yet — press Get or Set</span>
+        Last action:{' '}
+        <span className="text-mist-400 italic dark:text-mist-500">none yet — press Set, Get, or Remove</span>
       </p>
     )
   }
 
-  if (props.value === null) {
-    return (
-      <p className="text-xs text-mist-500 dark:text-mist-400">
-        Value: <span className="font-medium text-amber-700 dark:text-amber-300">null</span>{' '}
-        <span className="text-mist-400 dark:text-mist-500">(absent)</span>
-      </p>
+  const { action, value } = props.snapshot
+  const verb = action === 'set' ? 'Set wrote' : action === 'get' ? 'Get read' : 'Remove →'
+  const shown =
+    value === undefined ? (
+      <span className="font-mono font-medium text-amber-700 dark:text-amber-300">undefined</span>
+    ) : (
+      <span className="break-all font-mono font-medium text-emerald-700 dark:text-emerald-300">{value}</span>
     )
-  }
 
   return (
     <p className="min-w-0 text-xs text-mist-500 dark:text-mist-400">
-      Value:{' '}
-      <span className="break-all font-mono font-medium text-emerald-700 dark:text-emerald-300">{props.value}</span>
+      Last action: <span className="font-medium text-mist-700 dark:text-mist-300">{verb}</span> {shown}
     </p>
   )
 }
