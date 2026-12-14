@@ -2,6 +2,10 @@
 
 Session handoff log. Newest entry first. Update before ending a session.
 
+## 2026-12-14: READMEs
+
+Done: root `README.md` plus per-package READMEs for `@unibridge/core`, `@unibridge/react` and the playground. Gate: `yarn verify` exit 0.
+
 ## 2026-12-14: Host controls & React fallback providers (slice 2)
 
 Done: `createControls(bridge)` with LIFO button/back controllers and FIFO dialog; Telegram

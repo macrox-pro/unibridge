@@ -1,0 +1,105 @@
+# unibridge
+
+One typed bridge API for mini-apps on **Telegram**, **VK** (including **OK**) and **MAX**,
+extensible to more platforms.
+
+- **Capability-based.** A feature the host lacks is `undefined`, never a silent no-op.
+- **Pay only for what you ship.** Adapters load through dynamic `import()`; a single-platform
+  Vite build drops the other platforms from the bundle.
+- **Escape hatch.** `bridge.native()` / `bridge.nativeOf(id)` return the raw SDK.
+- **Headless host controls.** Back/main/secondary buttons and dialogs with a native driver on
+  hosts that have one and an app-owned fallback everywhere else (PWA included). No UI kit.
+- **Explicit trust boundary.** The raw signed launch payload is exposed for backend verification.
+
+> Status: v0, not published to npm yet. Use the workspace packages from this repository.
+
+## Packages
+
+| Package                              | Purpose                                                                          |
+| ------------------------------------ | -------------------------------------------------------------------------------- |
+| [`@unibridge/core`](packages/core)   | Framework-free bridge: detection, adapters, features, host controls, Vite plugin |
+| [`@unibridge/react`](packages/react) | `UnibridgeProvider`, hooks, and `<ControlSlot>` over the core state              |
+| [`apps/playground`](apps/playground) | Manual verification console; builds the per-platform variants used by CI checks  |
+
+## Quick start
+
+```tsx
+import { UnibridgeProvider, useBridgeState, useFeature } from '@unibridge/react'
+import { createRoot } from 'react-dom/client'
+
+function App() {
+  const { status, platform, launch } = useBridgeState()
+  const haptics = useFeature('haptics') // undefined when the host has no haptics
+
+  return (
+    <button disabled={!haptics} onClick={() => haptics?.impact('medium')}>
+      {status} on {platform} as {launch?.user?.firstName ?? 'anonymous'}
+    </button>
+  )
+}
+
+createRoot(document.getElementById('root')!).render(
+  <UnibridgeProvider>
+    <App />
+  </UnibridgeProvider>,
+)
+```
+
+Without React:
+
+```ts
+import { createBridge } from '@unibridge/core'
+
+const bridge = createBridge()
+const launch = await bridge.connect()
+bridge.feature('haptics')?.impact('light')
+```
+
+## Supported features
+
+`lifecycle`, `links`, `haptics`, `backButton`, `closingConfirmation`, `theme`, `storage`,
+`cloudStorage`, `secureStorage`, `phone`, `dialog`, `qr`, `share`, `location`, `safeArea`.
+Which host provides which feature (and from which client version) is listed in
+[docs/platforms/mapping.md](docs/platforms/mapping.md).
+
+## Single-platform builds
+
+```ts
+// vite.config.ts
+import { unibridge } from '@unibridge/core/vite'
+
+export default { plugins: [unibridge({ platforms: ['telegram'] })] }
+```
+
+The platform set resolves from the plugin option, then `UNIBRIDGE_PLATFORMS` (comma separated),
+then the Vite `--mode` when it is a platform id, then all platforms.
+
+## Development
+
+Requires Node `>=22.12` and Yarn 4 through Corepack (`nodeLinker: node-modules`).
+
+```sh
+yarn install
+yarn test                                   # Vitest against sources
+yarn format && yarn verify                  # the done-gate: lint, format, build, typecheck, test, bundles
+yarn workspace @unibridge/playground dev    # manual check in a browser
+```
+
+If Corepack fails with a permission error, prefix commands with
+`COREPACK_HOME=/tmp/corepack COREPACK_ENABLE_DOWNLOAD_PROMPT=0`.
+
+## Documentation
+
+- [CONCEPTION.md](CONCEPTION.md): what the product is and why.
+- [ARCHITECTURE.md](ARCHITECTURE.md): module map, runtime flow, build variants.
+- [docs/platforms/mapping.md](docs/platforms/mapping.md): per-platform capability matrix and API mapping.
+- [docs/architecture/fallback-providers.md](docs/architecture/fallback-providers.md): host controls and fallback design.
+- [docs/platforms/signed-payload.md](docs/platforms/signed-payload.md): backend verification recipes.
+- [docs/platforms/manual-verification.md](docs/platforms/manual-verification.md): checklist for real clients.
+- [docs/decisions/](docs/decisions): architecture decision records.
+- [docs/plans/ROADMAP.md](docs/plans/ROADMAP.md): ordered backlog.
+- [AGENTS.md](AGENTS.md): rules for AI agents working in this repository.
+
+## License
+
+MIT
