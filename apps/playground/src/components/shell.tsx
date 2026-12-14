@@ -77,10 +77,10 @@ export function Shell(props: {
             <div className="flex min-w-0 flex-col gap-4">
               {props.hostControls}
               {props.actions}
-              {props.resultLog}
             </div>
           </div>
 
+          <div className="min-w-0">{props.resultLog}</div>
           <div className="min-w-0">{props.report}</div>
         </div>
       </div>

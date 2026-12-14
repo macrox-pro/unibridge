@@ -20,7 +20,7 @@ export function ResultLog(props: { log: readonly string[]; onClear: () => void; 
       <div
         data-testid="log"
         className={cn(
-          'max-h-72 min-h-36 overflow-auto rounded-lg border border-mist-800 bg-mist-950 p-3 font-mono text-xs leading-relaxed',
+          'max-h-[min(50vh,28rem)] min-h-40 overflow-auto rounded-lg border border-mist-800 bg-mist-950 p-3 font-mono text-xs leading-relaxed',
           'scrollbar-thin scrollbar-gutter-stable scrollbar-thumb-mist-700 scrollbar-track-mist-900',
         )}
       >
