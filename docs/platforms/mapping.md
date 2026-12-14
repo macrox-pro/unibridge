@@ -49,7 +49,8 @@ includes the script).
 | signedPayload | `telegram-init-data`: raw `initData`                                 | `max-init-data`: raw `initData`                 | `vk-launch-params`: raw query string including `sign`                          |
 | extras        | `telegram.chatType`, `telegram.chatInstance`                         | `max.chatType`, `max.chatInstance`              | `vk.client` (`vk` or `ok`), `ref`, `appId`, `platform`                         |
 
-Always verify `signedPayload` on a backend with the platform secret before trusting any user field.
+Always verify `signedPayload` on a backend with the platform secret before trusting any user
+field. Recipe: [signed-payload.md](signed-payload.md).
 
 ## Error mapping
 

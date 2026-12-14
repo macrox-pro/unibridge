@@ -1,5 +1,5 @@
 {
-  "name": "maxrox-pro/unibridge",
+  "name": "unibridge-monorepo",
   "private": true,
   "description": "Unified bridge for mini-app platforms: Telegram, VK (including OK), MAX (extensible).",
   "license": "MIT",
@@ -16,13 +16,14 @@
     "build": "yarn workspaces foreach --all --topological --exclude unibridge-monorepo run build",
     "build:packages": "yarn workspaces foreach --all --topological --include \"@unibridge/core\" --include \"@unibridge/react\" run build",
     "typecheck": "yarn workspaces foreach --all --topological --exclude unibridge-monorepo run typecheck",
+    "typecheck:examples": "tsc -p examples/verify-signed-payload/tsconfig.json --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "oxlint --deny-warnings .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check:bundles": "node scripts/check-bundles.mjs",
-    "verify": "yarn lint && yarn format:check && yarn build:packages && yarn typecheck && yarn test && yarn build:apps && yarn check:bundles",
+    "verify": "yarn lint && yarn format:check && yarn build:packages && yarn typecheck && yarn typecheck:examples && yarn test && yarn build:apps && yarn check:bundles",
     "clean": "node scripts/clean.mjs",
     "build:apps": "yarn workspace @unibridge/playground run build"
   },
