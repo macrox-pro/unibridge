@@ -35,7 +35,7 @@ Labels: `universal`, `nativeOf`, `not wrapped`.
 
 ## Storage and biometrics
 
-- `CloudStorage.*` — universal — cloudStorage (>= 6.9); key 1–128 `[A-Za-z0-9_-]`, value <= 4096 chars, max 1024 keys
+- `CloudStorage.*` — universal — cloudStorage (>= 6.9); key 1–128 `[A-Za-z0-9_-]`, value <= 4096 chars, max 1024 keys; missing key returns `""` → mapped to `null` (`emptyValueIsAbsent`)
 - `DeviceStorage.*` — universal — storage (>= 9.0); up to 5 MiB
 - `SecureStorage.setItem/getItem/removeItem/clear` — universal — secureStorage (>= 9.0); max 10 keys
 - `SecureStorage.restoreItem` — nativeOf — interactive restore flow
