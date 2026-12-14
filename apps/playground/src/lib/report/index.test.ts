@@ -8,10 +8,12 @@ import {
   buildVerificationReport,
   collectVerificationReport,
   formatCollectedAt,
+  formatError,
   reportFilename,
   runSafeProbes,
+  summarizeChecks,
   type ReportSnapshot,
-} from './report'
+} from './index'
 
 const NOW = new Date('2026-12-14T21:00:00.000Z')
 
@@ -60,6 +62,39 @@ function snapshot(overrides: Partial<ReportSnapshot> = {}): ReportSnapshot {
 describe('formatCollectedAt', () => {
   it('formats Europe/Moscow with a fixed +03:00 offset', () => {
     expect(formatCollectedAt(NOW)).toBe('2026-12-15T00:00:00+03:00')
+  })
+})
+
+describe('formatError', () => {
+  it('formats UnibridgeError with code and message', () => {
+    expect(formatError(new UnibridgeError('request_failed', 'no motor'))).toBe('request_failed: no motor')
+  })
+
+  it('formats Error message and unknown values', () => {
+    expect(formatError(new Error('boom'))).toBe('boom')
+    expect(formatError('raw')).toBe('raw')
+  })
+})
+
+describe('summarizeChecks', () => {
+  it('counts dispositions including needs-human', () => {
+    expect(
+      summarizeChecks([
+        { id: 'a', disposition: 'probed', detail: '' },
+        { id: 'b', disposition: 'needs-human', detail: '' },
+        { id: 'c', disposition: 'needs-human', detail: '' },
+        { id: 'd', disposition: 'error', detail: '' },
+        { id: 'e', disposition: 'unsupported', detail: '' },
+        { id: 'f', disposition: 'pending', detail: '' },
+      ]),
+    ).toEqual({
+      probed: 1,
+      needsHuman: 2,
+      error: 1,
+      unsupported: 1,
+      pending: 1,
+      total: 6,
+    })
   })
 })
 

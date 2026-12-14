@@ -1,0 +1,57 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --ub-safe-top: 0px;
+    --ub-safe-right: 0px;
+    --ub-safe-bottom: 0px;
+    --ub-safe-left: 0px;
+    color-scheme: light;
+  }
+
+  :root.dark {
+    color-scheme: dark;
+  }
+
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+
+  html,
+  body {
+    margin: 0;
+    background-color: var(--color-mist-50);
+    color: var(--color-mist-950);
+    font-family:
+      system-ui,
+      -apple-system,
+      Segoe UI,
+      Roboto,
+      sans-serif;
+  }
+
+  html.dark,
+  html.dark body {
+    background-color: var(--color-mist-950);
+    color: var(--color-mist-50);
+  }
+
+  /* Match the index.html bootstrap until `.dark` / `.light` is applied. */
+  @media (prefers-color-scheme: dark) {
+    html:not(.light),
+    html:not(.light) body {
+      background-color: var(--color-mist-950);
+      color: var(--color-mist-50);
+      color-scheme: dark;
+    }
+  }
+}
+
+@theme {
+  --font-sans: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}

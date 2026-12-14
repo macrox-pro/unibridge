@@ -2,7 +2,12 @@ import type { Bridge } from '@unibridge/core'
 import { UnibridgeProvider } from '@unibridge/react'
 import { createRoot } from 'react-dom/client'
 
-import { App, FallbackDialog } from './App'
+import { App } from './app'
+import { FallbackDialog } from './components/fallbacks/fallback-dialog'
+
+// Side-effect CSS entry for Tailwind / playground theme.
+// oxlint-disable-next-line import/no-unassigned-import -- Vite stylesheet entry
+import './styles.css'
 
 async function resolveBridge(): Promise<Bridge | undefined> {
   if (!import.meta.env.DEV) return undefined
@@ -21,7 +26,12 @@ async function resolveBridge(): Promise<Bridge | undefined> {
 async function boot(): Promise<void> {
   const bridge = await resolveBridge()
   createRoot(document.getElementById('root')!).render(
-    <UnibridgeProvider bridge={bridge} fallbacks={{ dialog: FallbackDialog }} controls={{ eagerFallback: true }}>
+    <UnibridgeProvider
+      bridge={bridge}
+      fallbacks={{ dialog: FallbackDialog }}
+      controls={{ eagerFallback: true }}
+      safeArea={{ cssVars: true }}
+    >
       <App />
     </UnibridgeProvider>,
   )
