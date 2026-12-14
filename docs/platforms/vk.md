@@ -105,7 +105,7 @@ Each `RequestPropsMap` method has exactly one label.
 
 ## Events (ReceiveDataMap)
 
-- `VKWebAppUpdateConfig` — universal — theme (`appearance`); `insets` (iOS native) scheduled for `safeArea` slice (see ADR 0007)
-- `VKWebAppUpdateInsets` — not wrapped — screen insets (`{ top, left, right, bottom }`), scheduled for `safeArea` slice (see ADR 0007)
+- `VKWebAppUpdateConfig` — universal — theme (`appearance`); `insets` (iOS native) → safeArea
+- `VKWebAppUpdateInsets` — universal — safeArea (`{ top, left, right, bottom }` on iOS; bottom > 150 clamped to 0)
 
 Source: `node_modules/@vkontakte/vk-bridge/dist/types/data.d.ts` RequestPropsMap and ReceiveDataMap (`@vkontakte/vk-bridge` 3.1).

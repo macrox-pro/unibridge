@@ -30,6 +30,8 @@ describe('Telegram adapter', () => {
       version,
       platform: 'ios',
       colorScheme: 'dark',
+      safeAreaInset: { top: 44, right: 0, bottom: 34, left: 0 },
+      contentSafeAreaInset: { top: 48, right: 0, bottom: 0, left: 0 },
       isVersionAtLeast: (required: string) => Number.parseFloat(version) >= Number.parseFloat(required),
       ready: vi.fn(),
       close: vi.fn(),
@@ -136,6 +138,51 @@ describe('Telegram adapter', () => {
     const old = createBridge({ env: telegramEnv('7.10').env })
     await old.connect()
     expect(old.supports('location')).toBe(false)
+  })
+
+  it('exposes safeArea on Bot API >= 8.0 with both layers and both events', async () => {
+    const { env, WebApp } = telegramEnv('8.0')
+    const handlers = new Map<string, Array<(...args: unknown[]) => void>>()
+    WebApp.onEvent.mockImplementation((event: string, handler: (...args: unknown[]) => void) => {
+      const list = handlers.get(event) ?? []
+      list.push(handler)
+      handlers.set(event, list)
+    })
+    WebApp.offEvent.mockImplementation((event: string, handler: (...args: unknown[]) => void) => {
+      handlers.set(
+        event,
+        (handlers.get(event) ?? []).filter((item) => item !== handler),
+      )
+    })
+    const bridge = createBridge({ env })
+    await bridge.connect()
+    expect(bridge.supports('safeArea')).toBe(true)
+    expect(bridge.require('safeArea').get()).toEqual({
+      device: { top: 44, right: 0, bottom: 34, left: 0 },
+      content: { top: 48, right: 0, bottom: 0, left: 0 },
+    })
+
+    const seen: unknown[] = []
+    const off = bridge.require('safeArea').subscribe((value) => seen.push(value))
+    WebApp.safeAreaInset = { top: 50, right: 0, bottom: 34, left: 0 }
+    for (const handler of handlers.get('safeAreaChanged') ?? []) handler()
+    WebApp.contentSafeAreaInset = { top: 60, right: 0, bottom: 0, left: 0 }
+    for (const handler of handlers.get('contentSafeAreaChanged') ?? []) handler()
+    expect(seen).toEqual([
+      {
+        device: { top: 50, right: 0, bottom: 34, left: 0 },
+        content: { top: 48, right: 0, bottom: 0, left: 0 },
+      },
+      {
+        device: { top: 50, right: 0, bottom: 34, left: 0 },
+        content: { top: 60, right: 0, bottom: 0, left: 0 },
+      },
+    ])
+    off()
+
+    const old = createBridge({ env: telegramEnv('7.10').env })
+    await old.connect()
+    expect(old.supports('safeArea')).toBe(false)
   })
 
   it('shares one LocationManager.init across parallel get calls', async () => {

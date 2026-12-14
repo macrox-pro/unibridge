@@ -10,9 +10,12 @@ import type {
   ImpactStyle,
   LaunchInfo,
   LocationFeature,
+  Insets,
   OperatingSystem,
   PlatformAdapter,
   QrFeature,
+  SafeAreaFeature,
+  SafeAreaLayers,
   ThemeFeature,
 } from '../types'
 import { ensureSdk, mapWebAppUser, readChatExtras, wrapBackButton } from '../utils'
@@ -32,6 +35,8 @@ export interface TelegramWebApp {
   version: string
   platform: string
   colorScheme: 'light' | 'dark'
+  safeAreaInset: Insets
+  contentSafeAreaInset: Insets
   isVersionAtLeast(version: string): boolean
   ready(): void
   close(): void
@@ -198,6 +203,28 @@ function buildQr(webApp: TelegramWebApp): QrFeature {
   }
 }
 
+function readTelegramLayers(webApp: TelegramWebApp): SafeAreaLayers {
+  return {
+    device: { ...webApp.safeAreaInset },
+    content: { ...webApp.contentSafeAreaInset },
+  }
+}
+
+function buildSafeArea(webApp: TelegramWebApp): SafeAreaFeature {
+  return {
+    get: () => readTelegramLayers(webApp),
+    subscribe(handler) {
+      const listener = () => handler(readTelegramLayers(webApp))
+      webApp.onEvent('safeAreaChanged', listener)
+      webApp.onEvent('contentSafeAreaChanged', listener)
+      return () => {
+        webApp.offEvent('safeAreaChanged', listener)
+        webApp.offEvent('contentSafeAreaChanged', listener)
+      }
+    },
+  }
+}
+
 function buildLocation(manager: TelegramLocationManager): LocationFeature {
   let initTask: Promise<void> | undefined
   const ensureInited = () => {
@@ -310,8 +337,11 @@ function buildFeatures(webApp: TelegramWebApp): Partial<FeatureMap> {
     )
   }
 
-  if (webApp.isVersionAtLeast('8.0') && webApp.LocationManager) {
-    features.location = buildLocation(webApp.LocationManager)
+  if (webApp.isVersionAtLeast('8.0')) {
+    features.safeArea = buildSafeArea(webApp)
+    if (webApp.LocationManager) {
+      features.location = buildLocation(webApp.LocationManager)
+    }
   }
 
   if (webApp.isVersionAtLeast('9.0')) {

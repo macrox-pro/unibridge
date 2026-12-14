@@ -50,13 +50,15 @@ describe('VK and OK adapter', () => {
     expect(bridge.supports('backButton')).toBe(false)
   })
 
-  it('unsubscribes the theme listener when disposed', async () => {
+  it('unsubscribes theme and safeArea listeners when disposed', async () => {
     const bridge = createBridge({ env: fakeEnv({ search: query }) })
     await bridge.connect()
-    expect(sdk.subscribe).toHaveBeenCalledTimes(1)
-    const listener = sdk.subscribe.mock.calls[0]?.[0]
+    expect(sdk.subscribe).toHaveBeenCalledTimes(2)
+    const listeners = sdk.subscribe.mock.calls.map((call) => call[0])
     bridge.dispose()
-    expect(sdk.unsubscribe).toHaveBeenCalledWith(listener)
+    expect(sdk.unsubscribe).toHaveBeenCalledTimes(2)
+    expect(sdk.unsubscribe).toHaveBeenCalledWith(listeners[0])
+    expect(sdk.unsubscribe).toHaveBeenCalledWith(listeners[1])
   })
 
   it('exposes cloud storage and reads an empty value as null', async () => {
@@ -165,5 +167,55 @@ describe('VK and OK adapter', () => {
     const no = createBridge({ env: fakeEnv({ search: query }) })
     await no.connect()
     expect(no.supports('location')).toBe(false)
+  })
+
+  it('exposes safeArea on iOS only and publishes clamped insets from both events', async () => {
+    const bridge = createBridge({ env: fakeEnv({ search: query }) })
+    await bridge.connect()
+    expect(bridge.supports('safeArea')).toBe(true)
+    expect(bridge.require('safeArea').get()).toBeUndefined()
+
+    const listeners = sdk.subscribe.mock.calls.map((call) => call[0] as (event: unknown) => void)
+    const seen: unknown[] = []
+    const off = bridge.require('safeArea').subscribe((value) => seen.push(value))
+
+    for (const listener of listeners) {
+      listener({
+        detail: {
+          type: 'VKWebAppUpdateConfig',
+          data: { insets: { top: 47, right: 0, bottom: 34, left: 0 } },
+        },
+      })
+    }
+    expect(bridge.require('safeArea').get()).toEqual({
+      device: { top: 47, right: 0, bottom: 34, left: 0 },
+      content: { top: 0, right: 0, bottom: 0, left: 0 },
+    })
+
+    for (const listener of listeners) {
+      listener({
+        detail: {
+          type: 'VKWebAppUpdateInsets',
+          data: { insets: { top: 47, right: 0, bottom: 291, left: 0 } },
+        },
+      })
+    }
+    expect(bridge.require('safeArea').get()).toEqual({
+      device: { top: 47, right: 0, bottom: 0, left: 0 },
+      content: { top: 0, right: 0, bottom: 0, left: 0 },
+    })
+    expect(seen).toHaveLength(2)
+    off()
+
+    const android = createBridge({
+      env: fakeEnv({ search: query.replace('mobile_iphone', 'mobile_android') }),
+    })
+    await android.connect()
+    expect(android.supports('safeArea')).toBe(false)
+
+    const ok = createBridge({ env: fakeEnv({ search: `${query}&vk_client=ok` }) })
+    await ok.connect()
+    expect(ok.supports('safeArea')).toBe(true)
+    expect(ok.require('safeArea').get()).toBeUndefined()
   })
 })

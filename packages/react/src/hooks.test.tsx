@@ -1,15 +1,19 @@
 import { createBridge, definePlatform } from '@unibridge/core'
-import type { Bridge } from '@unibridge/core'
+import type { Bridge, SafeAreaLayers } from '@unibridge/core'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
-import { useBackButton, useBridgeState, useFeature } from './hooks'
+import { useBackButton, useBridgeState, useFeature, useSafeArea } from './hooks'
 import { UnibridgeProvider } from './provider'
 
-function makeBridge(options?: { withCloud?: boolean }): {
+function makeBridge(options?: { withCloud?: boolean; withSafeArea?: boolean }): {
   bridge: Bridge
   backButton: { show: ReturnType<typeof vi.fn>; hide: ReturnType<typeof vi.fn>; press?: () => void }
   cloudStorage: { get: ReturnType<typeof vi.fn>; set: ReturnType<typeof vi.fn>; remove: ReturnType<typeof vi.fn> }
+  safeArea: {
+    get: ReturnType<typeof vi.fn>
+    publish: (value: SafeAreaLayers | undefined) => void
+  }
 } {
   const backButton = { show: vi.fn(), hide: vi.fn(), press: undefined as undefined | (() => void) }
   const cloudStorage = {
@@ -17,6 +21,18 @@ function makeBridge(options?: { withCloud?: boolean }): {
     get: vi.fn(async () => null),
     set: vi.fn(async () => {}),
     remove: vi.fn(async () => {}),
+  }
+  let layers: SafeAreaLayers | undefined = {
+    device: { top: 44, right: 0, bottom: 34, left: 0 },
+    content: { top: 48, right: 0, bottom: 0, left: 0 },
+  }
+  const handlers = new Set<(value: SafeAreaLayers | undefined) => void>()
+  const safeArea = {
+    get: vi.fn(() => layers),
+    publish(value: SafeAreaLayers | undefined) {
+      layers = value
+      for (const handler of handlers) handler(value)
+    },
   }
   const demo = definePlatform({
     id: 'demo',
@@ -37,12 +53,23 @@ function makeBridge(options?: { withCloud?: boolean }): {
             },
           },
           ...(options?.withCloud ? { cloudStorage } : {}),
+          ...(options?.withSafeArea
+            ? {
+                safeArea: {
+                  get: safeArea.get,
+                  subscribe(handler: (value: SafeAreaLayers | undefined) => void) {
+                    handlers.add(handler)
+                    return () => handlers.delete(handler)
+                  },
+                },
+              }
+            : {}),
         },
         native: {},
       }),
     }),
   })
-  return { bridge: createBridge({ platforms: [demo] }), backButton, cloudStorage }
+  return { bridge: createBridge({ platforms: [demo] }), backButton, cloudStorage, safeArea }
 }
 
 function Status() {
@@ -157,5 +184,61 @@ describe('UnibridgeProvider and hooks', () => {
       </UnibridgeProvider>,
     )
     await waitFor(() => expect(screen.getByText('no-cloud')).toBeTruthy())
+  })
+
+  it('useSafeArea follows host layers and provider insets', async () => {
+    const { bridge, safeArea } = makeBridge({ withSafeArea: true })
+    function View() {
+      const area = useSafeArea()
+      return (
+        <p>
+          {area.source}:{area.total.top}:{area.device.top}:{area.content.top}
+        </p>
+      )
+    }
+    render(
+      <UnibridgeProvider bridge={bridge} safeArea={{ insets: { top: 12 } }}>
+        <View />
+      </UnibridgeProvider>,
+    )
+    await waitFor(() => expect(screen.getByText('override:12:44:48')).toBeTruthy())
+
+    act(() =>
+      safeArea.publish({
+        device: { top: 50, right: 0, bottom: 34, left: 0 },
+        content: { top: 10, right: 0, bottom: 0, left: 0 },
+      }),
+    )
+    expect(screen.getByText('override:12:50:10')).toBeTruthy()
+  })
+
+  it('useSafeArea server snapshot applies provider insets without reading window', () => {
+    const { bridge } = makeBridge()
+    function View() {
+      const area = useSafeArea()
+      return (
+        <p>
+          {area.source}:{area.total.top}:{area.total.bottom}
+        </p>
+      )
+    }
+    const view = render(
+      <UnibridgeProvider bridge={bridge} autoConnect={false} safeArea={{ insets: { top: 24 } }}>
+        <View />
+      </UnibridgeProvider>,
+    )
+    expect(view.getByText('override:24:0')).toBeTruthy()
+  })
+
+  it('provider cssVars writes and clears custom properties', async () => {
+    const { bridge } = makeBridge({ withSafeArea: true })
+    const view = render(
+      <UnibridgeProvider bridge={bridge} safeArea={{ cssVars: true }}>
+        <p>ready</p>
+      </UnibridgeProvider>,
+    )
+    await waitFor(() => expect(document.documentElement.style.getPropertyValue('--ub-safe-top')).toBe('92px'))
+    view.unmount()
+    expect(document.documentElement.style.getPropertyValue('--ub-safe-top')).toBe('')
   })
 })

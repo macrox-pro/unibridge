@@ -47,8 +47,8 @@ have the shape `useSyncExternalStore` needs, so the React layer is a thin wrappe
   synchronous and cheap; `load` returns the adapter lazily.
 - `PlatformAdapter { id, connect(ctx) }` resolves to `AdapterSession { launch, features, native, dispose? }`.
 - `FeatureMap`: lifecycle, links, haptics, backButton, closingConfirmation, theme, storage,
-  cloudStorage, secureStorage, phone, dialog, qr, share, location. Adapters fill only the features
-  the live client supports (version gates are applied there).
+  cloudStorage, secureStorage, phone, dialog, qr, share, location, safeArea. Adapters fill only the
+  features the live client supports (version gates are applied there).
 - Platform-only call parameters pass through optional objects keyed by platform id
   (`OpenLinkOptions`, `HapticOptions`, `QrScanOptions`).
 - `bridge.nativeOf(id)` returns the typed raw SDK for one platform and throws

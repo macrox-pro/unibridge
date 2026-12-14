@@ -35,15 +35,19 @@ Ordered backlog. The human reorders; the planner turns the top item into a task 
 - `FeatureMap.location` one-shot fix: Telegram `LocationManager` (>= 8.0), VK `VKWebAppGetGeodata`, browser `navigator.geolocation`.
 - Absent on OK host and MAX (no WebApp geolocation API).
 
+## Done (safe-area insets)
+
+- `FeatureMap.safeArea` host layers: Telegram `safeAreaInset` + `contentSafeAreaInset` (>= 8.0); VK/OK iOS `VKWebAppUpdateConfig.insets` / `VKWebAppUpdateInsets` (bottom > 150 clamped to 0).
+- Layered resolver + `syncSafeAreaCss` + React `useSafeArea` / provider `safeArea` (override → host → CSS `env()`). Absent as a host feature on MAX and browser.
+
 ## Next
 
-1. Safe-area insets: universal `safeArea` capability (Telegram `safeAreaInset` + `contentSafeAreaInset`; VK `VKWebAppUpdateConfig.insets` / `VKWebAppUpdateInsets`) + layered CSS `env(safe-area-inset-*)` and provider override fallback (see [ADR 0007](../decisions/0007-host-chrome-and-fallback-providers.md) and `docs/architecture/fallback-providers.md`).
-2. Host chrome headless controllers & React fallback providers (`backButton`, `mainButton`, `secondaryButton`, `dialog`): framework-free LIFO stores in `@unibridge/core` + adapter-attached native drivers + IoC fallback registry / `<ChromeSlot>` in `@unibridge/react` (zero bundled UI components; full PWA fallback).
-3. `@unibridge/vue` on the same core contract (including `provide`/`inject` plugin, `shallowRef` composables, and scoped-slot fallback providers).
-4. Dev-mode mock host: simulate each platform in a plain browser.
-5. Release automation: changesets, provenance publishing.
-6. Replace the browser-less manual checks with an end-to-end test (Playwright) over the playground variants.
-7. Published package to verify `signedPayload` (lifted from the example).
+1. Host chrome headless controllers & React fallback providers (`backButton`, `mainButton`, `secondaryButton`, `dialog`): framework-free LIFO stores in `@unibridge/core` + adapter-attached native drivers + IoC fallback registry / `<ChromeSlot>` in `@unibridge/react` (zero bundled UI components; full PWA fallback).
+2. `@unibridge/vue` on the same core contract (including `provide`/`inject` plugin, `shallowRef` composables, and scoped-slot fallback providers).
+3. Dev-mode mock host: simulate each platform in a plain browser.
+4. Release automation: changesets, provenance publishing.
+5. Replace the browser-less manual checks with an end-to-end test (Playwright) over the playground variants.
+6. Published package to verify `signedPayload` (lifted from the example).
 
 ## Later
 

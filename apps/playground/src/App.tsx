@@ -1,6 +1,6 @@
 import { isUnibridgeError } from '@unibridge/core'
 import type { FeatureName } from '@unibridge/core'
-import { useBackButton, useBridge, useBridgeState, useColorScheme, useFeature } from '@unibridge/react'
+import { useBackButton, useBridge, useBridgeState, useColorScheme, useFeature, useSafeArea } from '@unibridge/react'
 import { useCallback, useState } from 'react'
 
 /** Exhaustive list of `@unibridge/core` FeatureMap keys (compile error if any key is missing). */
@@ -19,6 +19,7 @@ const ALL_FEATURES: Record<FeatureName, true> = {
   qr: true,
   share: true,
   location: true,
+  safeArea: true,
 }
 
 const FEATURE_NAMES = Object.keys(ALL_FEATURES) as FeatureName[]
@@ -44,6 +45,7 @@ export function App() {
   const qr = useFeature('qr')
   const share = useFeature('share')
   const location = useFeature('location')
+  const safeArea = useSafeArea()
 
   const [log, setLog] = useState<string[]>([])
   const [backPresses, setBackPresses] = useState(0)
@@ -124,6 +126,10 @@ export function App() {
           </li>
         ))}
       </ul>
+      <p data-testid="safe-area">
+        safeArea source: <b>{safeArea.source}</b> | total: top={safeArea.total.top} right={safeArea.total.right} bottom=
+        {safeArea.total.bottom} left={safeArea.total.left}
+      </p>
       <p>back presses: {backPresses}</p>
       <h2>Actions</h2>
       <p style={{ fontSize: 14, color: '#555' }}>Disabled buttons mean the feature is unsupported on this host.</p>

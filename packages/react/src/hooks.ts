@@ -1,7 +1,12 @@
-import type { Bridge, BridgeState, ColorScheme, FeatureMap, FeatureName } from '@unibridge/core'
+import { readCssSafeArea, resolveSafeArea } from '@unibridge/core'
+import type { Bridge, BridgeState, ColorScheme, FeatureMap, FeatureName, SafeArea } from '@unibridge/core'
 import { useCallback, useContext, useEffect, useRef, useSyncExternalStore } from 'react'
 
-import { BridgeContext } from './context'
+import { BridgeContext, SafeAreaInsetsContext } from './context'
+
+const subscribeClient = () => () => {}
+const clientTrue = () => true
+const clientFalse = () => false
 
 export function useBridge(): Bridge {
   const bridge = useContext(BridgeContext)
@@ -33,6 +38,72 @@ export function useColorScheme(): ColorScheme | undefined {
   const subscribe = useCallback((onChange: () => void) => theme?.subscribe(onChange) ?? (() => {}), [theme])
   const getSnapshot = useCallback(() => theme?.colorScheme(), [theme])
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
+}
+
+/**
+ * Layered safe-area snapshot (override → host → CSS env → none).
+ * Measured CSS pixels are applied only after hydration so the first client
+ * snapshot matches the server snapshot.
+ */
+function sameSafeArea(a: SafeArea, b: SafeArea): boolean {
+  return (
+    a.source === b.source &&
+    a.device.top === b.device.top &&
+    a.device.right === b.device.right &&
+    a.device.bottom === b.device.bottom &&
+    a.device.left === b.device.left &&
+    a.content.top === b.content.top &&
+    a.content.right === b.content.right &&
+    a.content.bottom === b.content.bottom &&
+    a.content.left === b.content.left &&
+    a.total.top === b.total.top &&
+    a.total.right === b.total.right &&
+    a.total.bottom === b.total.bottom &&
+    a.total.left === b.total.left
+  )
+}
+
+export function useSafeArea(): SafeArea {
+  const bridge = useBridge()
+  const override = useContext(SafeAreaInsetsContext)
+  const feature = useFeature('safeArea')
+  // false during SSR/hydration, true on the client after hydration switches snapshots
+  const allowCss = useSyncExternalStore(subscribeClient, clientTrue, clientFalse)
+  const cacheRef = useRef<{ key: string; value: SafeArea } | undefined>(undefined)
+
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      const offBridge = bridge.subscribe(onChange)
+      const offFeature = feature?.subscribe(() => onChange())
+      return () => {
+        offBridge()
+        offFeature?.()
+      }
+    },
+    [bridge, feature],
+  )
+
+  const getSnapshot = useCallback(() => {
+    const host = feature?.get()
+    const css = allowCss ? readCssSafeArea(typeof window === 'undefined' ? undefined : window) : undefined
+    const next = resolveSafeArea({ host, override, css })
+    const key = `${allowCss}:${override?.top}:${override?.right}:${override?.bottom}:${override?.left}`
+    const cached = cacheRef.current
+    if (cached && cached.key === key && sameSafeArea(cached.value, next)) return cached.value
+    cacheRef.current = { key, value: next }
+    return next
+  }, [feature, override, allowCss])
+
+  const getServerSnapshot = useCallback(() => {
+    const next = resolveSafeArea({ host: undefined, override, css: undefined })
+    const key = `server:${override?.top}:${override?.right}:${override?.bottom}:${override?.left}`
+    const cached = cacheRef.current
+    if (cached && cached.key === key && sameSafeArea(cached.value, next)) return cached.value
+    cacheRef.current = { key, value: next }
+    return next
+  }, [override])
+
+  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)
 }
 
 /** Shows the platform back button while mounted and runs `handler` on press (when supported). */

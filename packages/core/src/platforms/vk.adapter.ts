@@ -3,15 +3,19 @@ import type { VKBridgeSubscribeHandler } from '@vkontakte/vk-bridge'
 
 import { UnibridgeError } from '../errors'
 import { toLocation } from '../location'
+import { clampVkInsets } from '../safe-area'
 import { normalizeShare } from '../share'
 import { createStorage } from '../storage'
 import type {
   AdapterSession,
   ColorScheme,
   FeatureMap,
+  Insets,
   LaunchInfo,
   OperatingSystem,
   PlatformAdapter,
+  SafeAreaFeature,
+  SafeAreaLayers,
   ThemeFeature,
   UnibridgeUser,
 } from '../types'
@@ -80,6 +84,51 @@ function createVkTheme(env: Parameters<typeof createMediaQueryTheme>[0]): { them
   }
 }
 
+function readVkInsets(data: unknown): Insets | undefined {
+  const insets = (data as { insets?: Insets } | undefined)?.insets
+  if (!insets) return undefined
+  if (
+    typeof insets.top !== 'number' ||
+    typeof insets.right !== 'number' ||
+    typeof insets.bottom !== 'number' ||
+    typeof insets.left !== 'number'
+  ) {
+    return undefined
+  }
+  return clampVkInsets({
+    top: insets.top,
+    right: insets.right,
+    bottom: insets.bottom,
+    left: insets.left,
+  })
+}
+
+function createVkSafeArea(): { feature: SafeAreaFeature; dispose: () => void } {
+  let current: SafeAreaLayers | undefined
+  const handlers = new Set<(value: SafeAreaLayers | undefined) => void>()
+  const listener: VKBridgeSubscribeHandler = (event) => {
+    if (event.detail.type !== 'VKWebAppUpdateConfig' && event.detail.type !== 'VKWebAppUpdateInsets') return
+    const insets = readVkInsets(event.detail.data)
+    if (!insets) return
+    current = { device: insets, content: { top: 0, right: 0, bottom: 0, left: 0 } }
+    for (const handler of handlers) handler(current)
+  }
+  bridge.subscribe(listener)
+  return {
+    feature: {
+      get: () => current,
+      subscribe(handler) {
+        handlers.add(handler)
+        return () => handlers.delete(handler)
+      },
+    },
+    dispose() {
+      handlers.clear()
+      bridge.unsubscribe(listener)
+    },
+  }
+}
+
 function readExtras(params: URLSearchParams, client: 'vk' | 'ok'): LaunchInfo['extras'] {
   const ref = params.get('vk_ref') || undefined
   const appId = params.get('vk_app_id') || undefined
@@ -131,11 +180,11 @@ export const vkAdapter: PlatformAdapter<VkBridge> = {
       links: { openLink: (url) => void env.window?.open(url, '_blank', 'noopener,noreferrer') },
     }
 
-    let dispose: (() => void) | undefined
+    const disposers: Array<() => void> = []
     if (client === 'vk') {
       const vkTheme = createVkTheme(env)
       features.theme = vkTheme.theme
-      dispose = vkTheme.dispose
+      disposers.push(vkTheme.dispose)
       features.cloudStorage = createStorage(
         { emptyValueIsAbsent: true },
         {
@@ -163,6 +212,12 @@ export const vkAdapter: PlatformAdapter<VkBridge> = {
       }
     } else {
       features.theme = createMediaQueryTheme(env)
+    }
+
+    if (os === 'ios') {
+      const safeArea = createVkSafeArea()
+      features.safeArea = safeArea.feature
+      disposers.push(safeArea.dispose)
     }
 
     if (bridge.supports('VKWebAppTapticImpactOccurred') && (client === 'vk' || os === 'ios')) {
@@ -225,6 +280,16 @@ export const vkAdapter: PlatformAdapter<VkBridge> = {
       }
     }
 
-    return { launch, features, native: bridge, dispose }
+    return {
+      launch,
+      features,
+      native: bridge,
+      dispose:
+        disposers.length === 0
+          ? undefined
+          : () => {
+              for (const dispose of disposers) dispose()
+            },
+    }
   },
 }

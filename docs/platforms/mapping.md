@@ -39,6 +39,7 @@ includes the script).
 | qr                           | version >= 6.4 (`showScanQrPopup`); closure event from 7.7    | `openCodeReader`; option `max.fileSelect`          | when host supports `VKWebAppOpenCodeReader` (VK and OK hosts)                       | -                                    |
 | share                        | - (`shareMessage` / `shareToStory` are different APIs)        | `shareContent` on mobile only                      | `VKWebAppShare` (VK and OK hosts); option `vk.userId`                               | -                                    |
 | location                     | `LocationManager`, version >= 8.0                             | -                                                  | `VKWebAppGetGeodata`. Absent on an OK host                                          | `navigator.geolocation` when present |
+| safeArea                     | `safeAreaInset` + `contentSafeAreaInset`, version >= 8.0      | - (CSS `env()` via resolver)                       | `VKWebAppUpdateConfig.insets` / `VKWebAppUpdateInsets` on iOS (VK and OK hosts)     | - (CSS `env()` via resolver)         |
 
 ## Launch data
 
@@ -68,5 +69,6 @@ Human checklist and how to record Pass/Fail:
 - Real-client behavior is untested; only fakes and mocks are covered by automated tests.
 - Live `share` behavior is untested on real MAX/VK/OK clients.
 - Live `location` behavior is untested on real Telegram/VK/browser clients.
+- Live `safeArea` behavior is untested on real Telegram 8+ and VK iOS clients.
 - MAX `DeviceStorage.getItem` and `requestContact` response shapes are inferred from the SDK source.
 - An OK host is `platform === 'vk'` with `launch.extras.vk.client === 'ok'`. It has no cloud storage or phone, uses the system color scheme, and exposes haptics on iOS only.

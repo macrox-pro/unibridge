@@ -16,7 +16,7 @@ Labels: `universal`, `nativeOf`, `not wrapped`.
 - `BackButton.*` — universal — backButton (Bot API >= 6.1)
 - `MainButton.*` / `SecondaryButton.*` — not wrapped — host chrome driver + fallback provider scheduled (see ADR 0007)
 - `SettingsButton.*` — nativeOf
-- `safeAreaInset` / `contentSafeAreaInset` (`safeAreaChanged` / `contentSafeAreaChanged`, >= 8.0) — not wrapped — scheduled for `safeArea` slice (see ADR 0007)
+- `safeAreaInset` / `contentSafeAreaInset` (`safeAreaChanged` / `contentSafeAreaChanged`, >= 8.0) — universal — safeArea.get / subscribe
 - `enableClosingConfirmation` / `disableClosingConfirmation` — universal — closingConfirmation (>= 6.2)
 - `enableVerticalSwipes` / `disableVerticalSwipes` — nativeOf
 - `requestFullscreen` / `exitFullscreen` / `lockOrientation` / `unlockOrientation` — nativeOf

@@ -62,6 +62,7 @@ describe('MAX adapter', () => {
     expect(mobile.supports('secureStorage')).toBe(true)
     expect(mobile.supports('share')).toBe(true)
     expect(mobile.supports('location')).toBe(false)
+    expect(mobile.supports('safeArea')).toBe(false)
     expect(mobile.require('secureStorage').limits.maxKeys).toBe(10)
     await expect(mobile.require('secureStorage').get('k')).resolves.toBe('s')
 
@@ -72,6 +73,7 @@ describe('MAX adapter', () => {
     expect(desktop.supports('secureStorage')).toBe(false)
     expect(desktop.supports('share')).toBe(false)
     expect(desktop.supports('location')).toBe(false)
+    expect(desktop.supports('safeArea')).toBe(false)
   })
 
   it('shares through shareContent and maps cancelled to user_declined', async () => {
