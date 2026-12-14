@@ -2,11 +2,21 @@
 
 Session handoff log. Newest entry first. Update before ending a session.
 
+## 2026-12-14: GitHub Actions on Node 24 runtimes
+
+Done: Bumped `actions/checkout` and `actions/setup-node` from `@v4` to `@v7` in `ci.yml` and
+`release.yml` so action JS runs on Node 24 (Node 20 deprecation on runners). Project Node stays
+22 via `node-version`. Gate: workflow YAML only (no `yarn verify` change).
+
 ## 2026-12-14: First CI release 0.1.1
 
-Done: Bumped `@unibridge/core` and `@unibridge/react` to `0.1.1` for the first tag-driven
-publish (`v0.1.1`). `0.1.0` remains the manual first publish on npm (no `v0.1.0` tag). Gate:
-`yarn verify` exit 0; Release workflow after tag push.
+Done: Bumped `@unibridge/core` and `@unibridge/react` to `0.1.1`; merged; pushed tag `v0.1.1`.
+`0.1.0` remains the manual first publish (no `v0.1.0` tag). Release run
+https://github.com/macrox-pro/unibridge/actions/runs/49309660623 failed at publish:
+`YN0035 OIDC permission denied` (403) for `@unibridge/core` — Trusted Publisher missing or
+mismatched (`macrox-pro` / `unibridge` / `release.yml`). Packages still only `0.1.0` on npm.
+Blocker: human configures Trusted Publisher on both packages (or `NPM_TOKEN`), then re-run
+Release for `v0.1.1`.
 
 ## 2026-12-14: Release automation (tag → npm)
 
