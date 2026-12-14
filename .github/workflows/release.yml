@@ -63,3 +63,4 @@ jobs:
           yarn workspace @unibridge/core npm publish --access public
           yarn workspace @unibridge/react npm publish --access public
           yarn workspace @unibridge/vue npm publish --access public
+          yarn workspace @unibridge/signed-payload npm publish --access public

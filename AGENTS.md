@@ -21,7 +21,7 @@ Use Yarn 4 through Corepack. Dependencies live in `node_modules/` (`nodeLinker: 
 | `yarn verify`                              | The single done-gate: lint, format check, build packages, typecheck, test, build playground variants, check bundles |
 | `yarn format`                              | Prettier write; run it before `yarn verify` (the gate only checks)                                                  |
 | `yarn test`                                | Vitest against sources (no build needed)                                                                            |
-| `yarn build:packages`                      | Build core, then react                                                                                              |
+| `yarn build:packages`                      | Build core, react, vue, signed-payload                                                                              |
 | `yarn workspace @unibridge/playground dev` | Manual check in a browser                                                                                           |
 
 If Corepack fails with a permission error, run it with `COREPACK_HOME=/tmp/corepack COREPACK_ENABLE_DOWNLOAD_PROMPT=0`.

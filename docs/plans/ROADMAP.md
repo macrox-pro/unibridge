@@ -19,7 +19,7 @@ Ordered backlog. The human reorders; the planner turns the top item into a task 
 ## Done (signedPayload recipes)
 
 - Documented backend verification for `telegram-init-data`, `max-init-data`, `vk-launch-params`.
-- Executable example in `examples/verify-signed-payload/` (not a core export; package later).
+- Executable example later promoted to `@unibridge/signed-payload` (not a core export).
 
 ## Done (feature growth: share)
 
@@ -61,9 +61,14 @@ Ordered backlog. The human reorders; the planner turns the top item into a task 
 - `@unibridge/core/mock` (`createMockBridge`) for telegram/vk/ok/max/browser; playground `?mock=` in DEV only.
 - Playwright e2e (built variant smoke + mock flows) inside `yarn verify`.
 
+## Done (signed-payload package)
+
+- `@unibridge/signed-payload`: zero-dep Node package (`node:crypto`) with `verifySignedPayload`.
+- Example directory removed; docs and release wiring updated.
+
 ## Next
 
-1. Published package to verify `signedPayload` (lifted from the example).
+_(empty — pick from Later or a new slice)_
 
 ## Later
 

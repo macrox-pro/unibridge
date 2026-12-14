@@ -38,7 +38,7 @@ links) and framework integration. UI components are out of scope.
 ## Non-goals
 
 - UI kits, navigation frameworks, payment flows (until a cross-platform model is clear).
-- A published verification package (v0 ships docs + `examples/verify-signed-payload/` only).
+- Browser shipping of `@unibridge/signed-payload` (Node-only; backends must not pull client adapters).
 - Support for non-Vite bundlers (the library output is plain ESM and may work elsewhere,
   but single-platform builds depend on the Vite plugin).
 

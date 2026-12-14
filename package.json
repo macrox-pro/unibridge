@@ -14,9 +14,8 @@
   ],
   "scripts": {
     "build": "yarn workspaces foreach --all --topological --exclude unibridge-monorepo run build",
-    "build:packages": "yarn workspaces foreach --all --topological --include \"@unibridge/core\" --include \"@unibridge/react\" --include \"@unibridge/vue\" run build",
+    "build:packages": "yarn workspaces foreach --all --topological --include \"@unibridge/core\" --include \"@unibridge/react\" --include \"@unibridge/vue\" --include \"@unibridge/signed-payload\" run build",
     "typecheck": "yarn workspaces foreach --all --topological --exclude unibridge-monorepo run typecheck",
-    "typecheck:examples": "tsc -p examples/verify-signed-payload/tsconfig.json --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
@@ -25,7 +24,7 @@
     "format:check": "prettier --check .",
     "check:bundles": "node scripts/check-bundles.mjs",
     "check:release-tag": "node scripts/check-release-tag.mjs",
-    "verify": "yarn lint && yarn format:check && yarn build:packages && yarn typecheck && yarn typecheck:examples && yarn test && yarn build:apps && yarn check:bundles && yarn test:e2e",
+    "verify": "yarn lint && yarn format:check && yarn build:packages && yarn typecheck && yarn test && yarn build:apps && yarn check:bundles && yarn test:e2e",
     "clean": "node scripts/clean.mjs",
     "build:apps": "yarn workspace @unibridge/playground run build"
   },

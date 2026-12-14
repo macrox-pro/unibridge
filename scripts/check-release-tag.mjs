@@ -12,7 +12,12 @@ if (!tag || !/^v\d+\.\d+\.\d+$/.test(tag)) {
 
 const version = tag.slice(1)
 const root = new URL('..', import.meta.url).pathname
-const packages = ['packages/core/package.json', 'packages/react/package.json', 'packages/vue/package.json']
+const packages = [
+  'packages/core/package.json',
+  'packages/react/package.json',
+  'packages/vue/package.json',
+  'packages/signed-payload/package.json',
+]
 
 let failed = false
 for (const relative of packages) {

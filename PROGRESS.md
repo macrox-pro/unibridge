@@ -2,11 +2,17 @@
 
 Session handoff log. Newest entry first. Update before ending a session.
 
+## 2026-12-14: @unibridge/signed-payload package
+
+Done: Lifted example into `packages/signed-payload` (zero runtime deps, `tsc` build); removed
+`examples/verify-signed-payload` and `typecheck:examples`; wired build/release/docs/ROADMAP.
+Gate: `yarn verify` exit 0. Human: Trusted Publisher for `@unibridge/vue` +
+`@unibridge/signed-payload` before the next joint tag.
+
 ## 2026-12-14: mock host + Playwright e2e
 
 Done: `@unibridge/core/mock` via `createBridge`; playground `?mock=` under DEV; Playwright built +
 mock suites in `yarn verify`; Chromium install in CI/Release. Gate: `yarn verify` exit 0.
-Next: `@unibridge/signed-payload`.
 
 ## 2026-12-14: @unibridge/vue package
 

@@ -16,3 +16,8 @@ Decision:
 
 Consequences: Apps can copy the example into a backend. A future `@unibridge/verify` (or
 similar) package can lift the same algorithms without changing the client contract.
+
+## Update (2026-12-14)
+
+The recipe was promoted to `@unibridge/signed-payload` (`packages/signed-payload`). The
+example directory was removed. Core still does not re-export verification.

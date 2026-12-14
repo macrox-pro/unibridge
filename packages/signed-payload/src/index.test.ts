@@ -1,6 +1,8 @@
+// @vitest-environment node
 import { createHmac } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import { verifySignedPayload } from './verify-signed-payload'
+
+import { verifySignedPayload } from './index'
 
 const NO_AGE = { now: 2_000_000_000, maxAgeSeconds: 0 }
 

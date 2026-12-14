@@ -651,6 +651,12 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@unibridge/signed-payload@workspace:packages/signed-payload":
+  version: 0.0.0-use.local
+  resolution: "@unibridge/signed-payload@workspace:packages/signed-payload"
+  languageName: unknown
+  linkType: soft
+
 "@unibridge/vue@workspace:packages/vue":
   version: 0.0.0-use.local
   resolution: "@unibridge/vue@workspace:packages/vue"
