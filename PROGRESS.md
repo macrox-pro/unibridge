@@ -2,6 +2,12 @@
 
 Session handoff log. Newest entry first. Update before ending a session.
 
+## 2026-12-14: Joint release 0.2.0 (bump)
+
+Done: Bumped `@unibridge/core`, `react`, `vue`, `signed-payload` to `0.2.0`. Human already
+bootstrapped npm packages + Trusted Publisher for vue and signed-payload. Next after merge:
+tag `v0.2.0` and watch Release workflow.
+
 ## 2026-12-14: Delete finished task files after validation
 
 Done: Rule in `docs/agents/workflow.md` / `AGENTS.md` / task template — after a plan is
