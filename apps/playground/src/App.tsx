@@ -3,23 +3,25 @@ import type { FeatureName } from '@unibridge/core'
 import { useBackButton, useBridge, useBridgeState, useColorScheme, useFeature } from '@unibridge/react'
 import { useCallback, useState } from 'react'
 
-/** Every key of FeatureMap. Keep in sync with `@unibridge/core` FeatureMap. */
-const FEATURE_NAMES = [
-  'lifecycle',
-  'links',
-  'haptics',
-  'backButton',
-  'closingConfirmation',
-  'theme',
-  'storage',
-  'cloudStorage',
-  'secureStorage',
-  'phone',
-  'dialog',
-  'qr',
-  'share',
-  'location',
-] as const satisfies readonly FeatureName[]
+/** Exhaustive list of `@unibridge/core` FeatureMap keys (compile error if any key is missing). */
+const ALL_FEATURES: Record<FeatureName, true> = {
+  lifecycle: true,
+  links: true,
+  haptics: true,
+  backButton: true,
+  closingConfirmation: true,
+  theme: true,
+  storage: true,
+  cloudStorage: true,
+  secureStorage: true,
+  phone: true,
+  dialog: true,
+  qr: true,
+  share: true,
+  location: true,
+}
+
+const FEATURE_NAMES = Object.keys(ALL_FEATURES) as FeatureName[]
 
 const DEMO_KEY = 'unibridge-demo'
 const EXAMPLE_URL = 'https://example.com'
@@ -189,7 +191,7 @@ export function App() {
       <StorageButtons name="storage" feature={storage} runAction={runAction} appendLog={appendLog} />
       <StorageButtons name="cloudStorage" feature={cloudStorage} runAction={runAction} appendLog={appendLog} />
       <StorageButtons name="secureStorage" feature={secureStorage} runAction={runAction} appendLog={appendLog} />
-      <h3>Phone, dialog, QR</h3>
+      <h3>Phone, dialog, QR, share, location</h3>
       <ActionButton
         label="Request phone"
         disabled={!phone}
