@@ -10,9 +10,21 @@ controls with fallbacks, and a result log.
 yarn workspace @unibridge/playground dev
 ```
 
-Open the served HTTPS URL from Telegram, VK, OK or MAX. Disabled buttons mean the feature is
-unsupported on that host. The checklist to record results is in
-[docs/platforms/manual-verification.md](../../docs/platforms/manual-verification.md).
+Local Vite alone is `http://localhost:5173` — mini-app hosts need **HTTPS**. Expose the
+dev server with [Tuna](https://tuna.am):
+
+```sh
+# once: brew install yuccastream/tap/tuna   # or see tuna.am install docs
+tuna login
+tuna http 5173
+# stable free subdomain (replace with yours from the dashboard):
+# tuna http 5173 --subdomain=brave-otter-4821
+```
+
+Paste the printed `https://…` URL into Telegram / VK / OK / MAX as the mini-app entry.
+Full tunnel notes and checklist: [manual-verification.md](../../docs/platforms/manual-verification.md)
+(section **HTTPS tunnel with Tuna**). Disabled buttons mean the feature is unsupported on
+that host.
 
 ## Build variants
 

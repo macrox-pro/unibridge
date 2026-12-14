@@ -2,6 +2,11 @@
 
 Session handoff log. Newest entry first. Update before ending a session.
 
+## 2026-12-14: Document Tuna HTTPS tunnels for manual verification
+
+Done: `docs/platforms/manual-verification.md` + playground README — install/`tuna http 5173`,
+permanent subdomain, SPA file-server, mini-app caveats (no basic-auth, free-plan interstitial).
+
 ## 2026-12-14: Joint release 0.2.0 — published
 
 Done: Tag `v0.2.0` → Release
