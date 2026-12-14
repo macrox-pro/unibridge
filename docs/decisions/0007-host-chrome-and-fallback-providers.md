@@ -43,8 +43,8 @@ Decision:
     idiomatic named scoped slots (`#main-button="state"`), component registry, and composables.
 - **Resolve `safeArea` in layers.** Precedence: developer override → live host insets (Telegram,
   VK) → CSS `env(safe-area-inset-*)` (MAX, browser/PWA). Expose both a reactive snapshot API and
-  an opt-in CSS custom property binding (`--unibridge-safe-area-*`) to prevent double padding and
-  avoid re-renders on layout changes.
+  an opt-in CSS custom property sync (`--ub-safe-top` / `-right` / `-bottom` / `-left`) to prevent
+  double padding and avoid re-renders on layout changes.
 - **Keep non-fallback platform-only APIs on `nativeOf`.** Social, account, and payment flows
   (`openInvoice`, `VKWebAppShowOrderBox`, `shareToStory`, etc.) do not get synthetic fallbacks.
 

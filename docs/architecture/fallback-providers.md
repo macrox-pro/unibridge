@@ -48,8 +48,9 @@ This design synthesizes proven patterns used across cross-framework and hybrid w
 - **Layout-owned fallback containers (WebView Native UI Engine / Capacitor, VKUI `AppRoot`):**
   Forcing a `position: fixed` fallback overlay from a root provider breaks scroll containers,
   drawers, and `z-index` stacks. Letting the app place a `<ChromeSlot>` inside its own layout shell
-  (or read fallback state via hook/composable) gives the app full control over placement, while a
-  provider-level fallback map still works for simple overlays (such as dialogs or quick PWA setup).
+  (or read fallback state via `useChrome()`) gives the app full control over placement, while a
+  provider-level `fallbacks` map still works for simple overlays (such as dialogs or quick PWA
+  setup).
 - **Layered Safe-Area Resolution (MDN CSS `env()`, Telegram Bot API 8.0+, VK Bridge 3.1 / VKUI
   `AppRoot`, `react-native-safe-area-context`):**
   - On web/PWA, CSS `env(safe-area-inset-*)` (with `viewport-fit=cover`) is the standard mechanism
@@ -60,8 +61,8 @@ This design synthesizes proven patterns used across cross-framework and hybrid w
   - VK Bridge 3.1 exposes `insets?: { top, right, bottom, left }` via `VKWebAppUpdateConfig` and
     `VKWebAppUpdateInsets`; VKUI accepts `<AppRoot safeAreaInsets={useInsets() || undefined}>` and
     falls back to CSS defaults when `undefined`, allowing partial overrides.
-  - Exposing one normalized CSS custom property set (`--unibridge-safe-area-*`) avoids double
-    padding (summing host pixels and CSS `env()` twice) and avoids unnecessary JS re-renders.
+  - Exposing one normalized CSS custom property set (`--ub-safe-*`) avoids double padding (summing
+    host pixels and CSS `env()` twice) and avoids unnecessary JS re-renders.
 
 ## 3. Capability Taxonomy
 
@@ -82,36 +83,36 @@ flowchart TB
   subgraph core["@unibridge/core (framework-free, zero DOM UI)"]
     bridge["Bridge + FeatureMap"]
     drivers["Optional Host Chrome Drivers<br/>(attached inside lazy adapters)"]
-    controllers["Headless Controllers & Stores<br/>(subscribe + immutable getSnapshot + LIFO stack)"]
+    chrome["Headless Chrome Stores<br/>(subscribe + getSnapshot + LIFO stack)"]
     safeArea["SafeArea Resolver<br/>(override -> host -> CSS env)"]
     bridge --> drivers
-    drivers --> controllers
+    drivers --> chrome
     bridge --> safeArea
   end
 
   subgraph react["@unibridge/react"]
     rProv["UnibridgeProvider / fallbacks"]
-    rHooks["useMainButton, useBackButton,<br/>useDialog, useSafeArea"]
-    rSlot["ChromeSlot / render prop"]
+    rHooks["useMainButton, useBackButton,<br/>useChrome, useSafeArea"]
+    rSlot["ChromeSlot"]
     rProv --> rHooks
     rProv --> rSlot
   end
 
   subgraph vue["@unibridge/vue"]
-    vProv["createUnibridge plugin / Provider<br/>(provide/inject + scoped slots)"]
-    vComp["useMainButton, useBackButton,<br/>useDialog, useSafeArea"]
-    vSlot["UnibridgeChromeSlot"]
+    vProv["createUnibridge / UnibridgeProvider<br/>(provide/inject + scoped slots)"]
+    vComp["useMainButton, useBackButton,<br/>useChrome, useSafeArea"]
+    vSlot["ChromeSlot"]
     vProv --> vComp
     vProv --> vSlot
   end
 
   subgraph app["Consumer App (Telegram / VK / MAX / PWA)"]
-    ds["App Design System Components<br/>(Button, HeaderBack, Modal, Layout)"]
+    ds["App Design System Components<br/>(Button, BackButton, Modal, Layout)"]
   end
 
-  controllers --> rProv
+  chrome --> rProv
   safeArea --> rProv
-  controllers --> vProv
+  chrome --> vProv
   safeArea --> vProv
   ds -. "injected via IoC" .-> rSlot
   ds -. "injected via IoC" .-> vSlot
@@ -140,7 +141,7 @@ DOM fallback button causes a visible flicker before the native button takes over
 Every chrome controller therefore exposes an explicit mode:
 
 ```ts
-export type ChromeRenderMode = 'pending' | 'native' | 'fallback'
+export type ChromeMode = 'pending' | 'native' | 'fallback'
 ```
 
 - `'pending'`: `bridge.getState().status` is `'idle'` or `'connecting'`, or during SSR. Fallback
@@ -151,11 +152,10 @@ export type ChromeRenderMode = 'pending' | 'native' | 'fallback'
   connected host has no native driver for this control. Fallback renderer renders the developer's
   component with the active snapshot.
 
-Optional escape hatch for PWA-first apps that want instant SSR fallback when no mini-app signals
-exist: because `bridge.platform` is detected synchronously on `createBridge()` (before `connect()`),
-a controller can resolve `platform === 'browser'` straight to `'fallback'` once `status !== 'idle'`
-or when `immediateBrowserFallback: true` is opted in. Default remains conservative (`'pending'`
-until `'ready'`) so SSR hydration stays deterministic.
+Optional escape hatch for PWA-first apps that want instant fallback when no mini-app signals exist:
+because `bridge.platform` is detected synchronously on `createBridge()`, a controller can support
+`eagerFallback: true` to switch `platform === 'browser'` straight to `'fallback'`. Default remains
+conservative (`'pending'` until `'ready'`) so SSR hydration stays deterministic.
 
 ### 5.2 LIFO Ownership Stack (Preventing Screen/Modal Clobbering)
 
@@ -166,17 +166,17 @@ In SPA routing transitions and modal overlays, Screen B often mounts and claims 
 Every controller maintains an ordered stack of active registrations:
 
 ```ts
-export interface ChromeRegistration<TConfig> {
-  update(config: TConfig): void
+export interface ChromeHandle<T> {
+  update(next: T): void
   release(): void
 }
 ```
 
 Rules:
 
-1. Mounting a hook/composable calls `controller.acquire(initialConfig)` and receives a handle.
-2. Re-rendering updates that entry via `handle.update(nextConfig)` without tearing down native
-   listeners or changing stack order.
+1. Mounting a hook/composable calls `controller.acquire(initial)` and receives a handle.
+2. Re-rendering updates that entry via `handle.update(next)` without tearing down native listeners
+   or changing stack order.
 3. Only the **top enabled entry** on the stack drives the native host control (or appears in the
    fallback snapshot).
 4. Unmounting calls `handle.release()`, removing only that entry. If an entry below it is still
@@ -186,12 +186,14 @@ Rules:
 
 ### 5.3 Candidate Chrome Surfaces
 
+Names stay short, precise, and consistent across core, React, and Vue:
+
 #### `mainButton` & `secondaryButton` (Bottom Actions)
 
-Normalized state shared by native Telegram driver and fallback renderers:
+Normalized state shared by the native Telegram driver and fallback renderers:
 
 ```ts
-export interface BottomButtonConfig {
+export interface ButtonConfig {
   text: string
   visible?: boolean // default true while acquired
   disabled?: boolean // default false
@@ -204,8 +206,8 @@ export interface BottomButtonConfig {
   onClick: () => void
 }
 
-export interface BottomButtonSnapshot {
-  mode: ChromeRenderMode
+export interface ButtonState {
+  mode: ChromeMode
   visible: boolean
   text: string
   disabled: boolean
@@ -220,7 +222,7 @@ export interface BottomButtonSnapshot {
 
 - **Telegram driver:** maps to `WebApp.MainButton` / `WebApp.SecondaryButton` (`setParams`,
   `showProgress`/`hideProgress`, `show`/`hide`, `onClick`/`offClick`). Respects Telegram's version
-  gate (`SecondaryButton` requires Bot API >= 7.10; below that, `secondaryButton` falls back!).
+  gate (`SecondaryButton` requires Bot API >= 7.10; below that, `secondaryButton` falls back).
 - **VK / OK / MAX / Browser:** no native driver → `mode: 'fallback'` → renders developer's button.
 
 #### `backButton`
@@ -228,8 +230,8 @@ export interface BottomButtonSnapshot {
 Extends the existing `BackButtonFeature` (native on Telegram >= 6.1 and MAX):
 
 ```ts
-export interface BackButtonSnapshot {
-  mode: ChromeRenderMode
+export interface BackState {
+  mode: ChromeMode
   visible: boolean
   /** Invoked by the fallback header/navigation button. */
   press: () => void
@@ -247,12 +249,12 @@ Unlike declarative buttons, `dialog` (`alert`, `confirm`, `show`) is imperative 
 ```ts
 export type PendingDialog =
   | { kind: 'alert'; message: string; resolve: () => void }
-  | { kind: 'confirm'; message: string; resolve: (accepted: boolean) => void }
-  | { kind: 'show'; request: DialogRequest; resolve: (buttonId: string | null) => void }
+  | { kind: 'confirm'; message: string; resolve: (ok: boolean) => void }
+  | { kind: 'show'; request: DialogRequest; resolve: (id: string | null) => void }
 
-export interface DialogFallbackSnapshot {
-  mode: ChromeRenderMode
-  /** Head of the FIFO queue when a fallback modal should be displayed; null otherwise. */
+export interface DialogState {
+  mode: ChromeMode
+  /** Head of the FIFO queue when a fallback modal should be shown; null otherwise. */
   current: PendingDialog | null
 }
 ```
@@ -264,8 +266,8 @@ export interface DialogFallbackSnapshot {
     FIFO queue and renders the app's modal component; resolving the modal resolves the Promise.
   - If **no** fallback dialog renderer is registered, the controller does **not** silently call
     `window.alert`/`window.confirm` (no surprise blocking browser popups); it rejects with
-    `UnibridgeError('unsupported_feature')` unless the developer explicitly installs a browser
-    adapter or custom fallback.
+    `UnibridgeError('unsupported_feature')` unless the developer explicitly installs a custom
+    fallback.
 
 ## 6. Safe-Area Layered Fallback Contract
 
@@ -287,29 +289,29 @@ supporting clean layered fallbacks for MAX and standalone PWAs.
 ### 6.2 Data Shape & Precedence
 
 ```ts
-export interface EdgeInsets {
+export interface Insets {
   top: number
   right: number
   bottom: number
   left: number
 }
 
-export interface SafeAreaSnapshot {
+export interface SafeArea {
   /** Where the active values came from. */
   source: 'override' | 'host' | 'css-env' | 'none'
   /** Hardware/OS safe area (notch, status bar, home indicator). */
-  device: EdgeInsets
+  device: Insets
   /** Host UI chrome safe area (Telegram header/bar; zeros where host has none). */
-  content: EdgeInsets
+  content: Insets
   /** Combined inset (device + content per side) — what app content should pad against. */
-  total: EdgeInsets
+  total: Insets
 }
 ```
 
 Resolution order per edge (partial overrides supported, matching VKUI `AppRoot.safeAreaInsets`):
 
-1. **Developer override** passed to provider (`safeAreaOverrides?: Partial<EdgeInsets>`), useful for
-   PWA custom headers, desktop framing, Storybook, or tests.
+1. **Developer override** passed to provider (`safeArea={{ insets: { top: 48 } }}`), useful for PWA
+   custom headers, desktop framing, Storybook, or tests.
 2. **Live host insets** when the connected host reports them (Telegram `device` + `content`; VK
    `device`).
 3. **CSS `env(safe-area-inset-*)`** fallback on MAX, VK web, and standalone Browser/PWA.
@@ -321,15 +323,14 @@ resulting in double top padding on iOS.
 
 Best practice:
 
-- Provide a tiny framework-agnostic helper (e.g. `bindSafeAreaCssVars(bridge, targetElement?)`,
-  optionally enabled by the framework provider via `cssVars?: boolean`):
-  - Writes `--unibridge-safe-area-top`, `--unibridge-safe-area-right`,
-    `--unibridge-safe-area-bottom`, `--unibridge-safe-area-left` (plus `-device-*` and `-content-*`
-    when needed).
+- Provide a small framework-agnostic helper (`syncSafeAreaCss(bridge, target?)`, optionally enabled
+  by the provider via `safeArea={{ cssVars: true }}`):
+  - Writes `--ub-safe-top`, `--ub-safe-right`, `--ub-safe-bottom`, `--ub-safe-left` (plus
+    `--ub-safe-device-*` and `--ub-safe-content-*` when needed).
   - When `source === 'host'` or `'override'`, sets exact pixel values (`${px}px`), overriding the
     CSS fallback so `env()` is never added on top.
-  - When `source === 'css-env'`, sets `env(safe-area-inset-<side>, 0px)` (or leaves the CSS
-    default intact), giving zero-JS-layout-thrash accuracy in PWAs.
+  - When `source === 'css-env'`, sets `env(safe-area-inset-<side>, 0px)`, giving zero-JS-layout-
+    thrash accuracy in PWAs.
 - Provide a reactive hook/composable (`useSafeArea()`) for JS consumers (canvas, virtualized
   lists, floating element positioning). Avoid reading JS insets in every layout component when CSS
   variables suffice.
@@ -341,29 +342,29 @@ ownership stacks, host sync, or precedence rules.
 
 ### 7.1 React (`@unibridge/react`)
 
-**1. Provider with optional fallback registry & safe-area overrides:**
+**1. Provider with optional fallback registry & safe-area config:**
 
 ```tsx
-import { UnibridgeProvider, ChromeSlot } from '@unibridge/react'
+import { ChromeSlot, UnibridgeProvider } from '@unibridge/react'
 
 export function App() {
   return (
     <UnibridgeProvider
       safeArea={{ cssVars: true }}
       fallbacks={{
-        dialog: MyModalDialog, // overlay fallback rendered by provider
+        dialog: MyDialog, // overlay fallback rendered by provider
       }}
     >
       <div className="app-shell">
         <header>
-          <ChromeSlot name="backButton" render={(props) => <MyBackButton {...props} />} />
+          <ChromeSlot name="backButton" render={(back) => <MyBackButton {...back} />} />
         </header>
 
         <main>{/* routes */}</main>
 
         <footer>
-          <ChromeSlot name="secondaryButton" render={(props) => <MySecondaryButton {...props} />} />
-          <ChromeSlot name="mainButton" render={(props) => <MyPrimaryButton {...props} />} />
+          <ChromeSlot name="secondaryButton" render={(btn) => <MySecondaryButton {...btn} />} />
+          <ChromeSlot name="mainButton" render={(btn) => <MyPrimaryButton {...btn} />} />
         </footer>
       </div>
     </UnibridgeProvider>
@@ -390,7 +391,7 @@ export function CheckoutPage({ total, onPay, onBack }: Props) {
 **3. Headless hook alternative (no `<ChromeSlot>` required):**
 
 ```tsx
-const main = useMainButtonFallback()
+const main = useChrome('mainButton')
 // Render only when main.mode === 'fallback' && main.visible
 ```
 
@@ -410,23 +411,23 @@ const main = useMainButtonFallback()
 ```vue
 <!-- App.vue -->
 <script setup lang="ts">
-import { UnibridgeProvider, UnibridgeChromeSlot } from '@unibridge/vue'
+import { ChromeSlot, UnibridgeProvider } from '@unibridge/vue'
 import MyPrimaryButton from './components/MyPrimaryButton.vue'
 import MyBackButton from './components/MyBackButton.vue'
-import MyModalDialog from './components/MyModalDialog.vue'
+import MyDialog from './components/MyDialog.vue'
 </script>
 
 <template>
   <UnibridgeProvider :safe-area="{ cssVars: true }">
-    <template #dialog="dialogProps">
-      <MyModalDialog v-if="dialogProps.current" :dialog="dialogProps.current" />
+    <template #dialog="dlg">
+      <MyDialog v-if="dlg.current" :dialog="dlg.current" />
     </template>
 
     <div class="app-shell">
       <header>
-        <UnibridgeChromeSlot name="backButton" v-slot="props">
-          <MyBackButton v-if="props.visible" @click="props.press" />
-        </UnibridgeChromeSlot>
+        <ChromeSlot name="backButton" v-slot="back">
+          <MyBackButton v-if="back.visible" @click="back.press" />
+        </ChromeSlot>
       </header>
 
       <main>
@@ -434,16 +435,11 @@ import MyModalDialog from './components/MyModalDialog.vue'
       </main>
 
       <footer>
-        <UnibridgeChromeSlot name="mainButton" v-slot="props">
-          <MyPrimaryButton
-            v-if="props.visible"
-            :disabled="props.disabled"
-            :loading="props.loading"
-            @click="props.press"
-          >
-            {{ props.text }}
+        <ChromeSlot name="mainButton" v-slot="btn">
+          <MyPrimaryButton v-if="btn.visible" :disabled="btn.disabled" :loading="btn.loading" @click="btn.press">
+            {{ btn.text }}
           </MyPrimaryButton>
-        </UnibridgeChromeSlot>
+        </ChromeSlot>
       </footer>
     </div>
   </UnibridgeProvider>
@@ -471,11 +467,11 @@ useMainButton(() => ({
 
 - Bind core snapshots with `shallowRef(store.getSnapshot())` + `store.subscribe(...)`, and clean up
   with `onScopeDispose` (works in components, composables, and Pinia stores).
-- Accept Vue-idiomatic `MaybeRefOrGetter<BottomButtonConfig>` in `useMainButton` (tracked via
+- Accept Vue-idiomatic `MaybeRefOrGetter<ButtonConfig>` in `useMainButton` (tracked via
   `watchEffect` to call `handle.update(...)`).
 - Provide the bridge and controllers via typed `InjectionKey` (`provide`/`inject`), supporting both
-  `app.use(createUnibridgePlugin(...))` and `<UnibridgeProvider>` (for nested/test trees).
-- Support both scoped slots (`#main-button="props"`) and a `fallbacks` component map prop so apps
+  `app.use(createUnibridge(...))` and `<UnibridgeProvider>` (for nested/test trees).
+- Support both scoped slots (`#main-button="btn"`) and a `fallbacks` component map prop so apps
   using JSX/TSX in Vue or global plugin registration have parity with React.
 
 ### 7.3 Future Frameworks (Svelte, Solid, Vanilla)
@@ -516,14 +512,15 @@ Implement incrementally, one small verified slice at a time:
 
 1. **Slice 1 — Safe-area (`safeArea` feature + CSS vars + layered fallback):**
    - Core: `SafeAreaFeature` on Telegram (`safeAreaInset` + `contentSafeAreaInset`) and VK
-     (`insets` + `VKWebAppUpdateInsets` with keyboard guard), plus `bindSafeAreaCssVars` helper.
+     (`insets` + `VKWebAppUpdateInsets` with keyboard guard), plus `syncSafeAreaCss` helper.
    - React: `useSafeArea()` + `safeArea` option on `<UnibridgeProvider>` (overrides + CSS vars).
 2. **Slice 2 — Host chrome headless controllers + React fallback providers:**
    - Core: framework-agnostic chrome controllers (`backButton`, `mainButton`, `secondaryButton`,
      `dialog`) with LIFO stack + Telegram native `MainButton`/`SecondaryButton` drivers inside
      `telegram.adapter.ts`.
    - React: `useMainButton`, `useSecondaryButton`, upgraded `useBackButton` (stack-aware),
-     `<ChromeSlot>`, and `<UnibridgeProvider fallbacks={...}>`.
+     `useChrome`, `<ChromeSlot>`, and `<UnibridgeProvider fallbacks={...}>`.
 3. **Slice 3 — `@unibridge/vue` parity:**
-   - Vue 3 plugin/provider (`provide`/`inject`), `shallowRef` + `onScopeDispose` composables,
-     named scoped slots + `<UnibridgeChromeSlot>`, matching React behavior on the same core stores.
+   - Vue 3 `createUnibridge` plugin & `<UnibridgeProvider>` (`provide`/`inject`), `shallowRef` +
+     `onScopeDispose` composables, named scoped slots + `<ChromeSlot>`, matching React behavior on
+     the same core stores.
