@@ -513,7 +513,82 @@ Any implementation slice following this architecture must test:
 8. **Single-platform bundle check:** `yarn check:bundles` still passes — Telegram button driver
    code must not appear in `vk` or `max` bundles.
 
-## 9. Phasing Into the Roadmap
+## 9. Standalone PWA with Vite PWA
+
+unibridge **supports PWA as a runtime target**, not as a packaging plugin:
+
+| Concern                        | Who owns it                                                                                           |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| Detect “plain browser / PWA”   | `@unibridge/core` → platform `browser`                                                                |
+| Host chrome when no native SDK | `createControls` → `mode: 'fallback'` + React/Vue `<ControlSlot>` / `fallbacks`                       |
+| Notch / home-indicator padding | Layered `safeArea` → CSS `env(safe-area-inset-*)` when no host insets (`viewport-fit=cover` required) |
+| Installability, SW, offline    | **Your app** — typically [`vite-plugin-pwa`](https://vite-pwa-org.netlify.app/)                       |
+
+Do **not** add `vite-plugin-pwa` to `@unibridge/core` / `react` / `vue`. Keep the service worker
+and Web App Manifest in the application Vite config next to `unibridge()`.
+
+### Minimal consumer setup
+
+Docs: [Vite PWA Getting Started](https://vite-pwa-org.netlify.app/guide/).
+
+```ts
+// vite.config.ts (application)
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react' // or vue()
+import { VitePWA } from 'vite-plugin-pwa'
+import { unibridge } from '@unibridge/core/vite'
+
+export default defineConfig({
+  plugins: [
+    react(),
+    unibridge(), // optional; use for single-platform drops
+    VitePWA({
+      registerType: 'autoUpdate',
+      // Optional while developing install / SW behaviour:
+      // devOptions: { enabled: true },
+      manifest: {
+        name: 'My Mini App',
+        short_name: 'MyApp',
+        display: 'standalone',
+        theme_color: '#000000',
+        background_color: '#ffffff',
+        // icons: [ ... ] — generate with PWA Assets Generator if needed
+      },
+    }),
+  ],
+})
+```
+
+HTML / layout requirements that unibridge expects for the CSS safe-area layer:
+
+```html
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+```
+
+```tsx
+<UnibridgeProvider
+  autoConnect
+  safeArea={{ cssVars: true }}
+  controls={{ eagerFallback: true }} // skip pending flicker on pure browser/PWA
+  fallbacks={{/* backButton, mainButton, secondaryButton, dialog */}}
+>
+  {children}
+</UnibridgeProvider>
+```
+
+Notes:
+
+- Installed PWAs still report `bridge.platform === 'browser'` (no mini-app launch signature).
+- Prefer `eagerFallback: true` for PWA-first shells so controls do not sit in `'pending'`.
+- Use `safeArea={{ cssVars: true }}` (or call `syncSafeAreaCss`) so padding uses
+  `--ub-safe-*` instead of stacking `env()` on top of host pixels when you later open the same
+  build inside Telegram/VK.
+- Tunneling a PWA build for phone install checks: expose the Vite (or preview) port with
+  [Tuna](https://tuna.am) the same way as the playground — see
+  [manual-verification.md](../platforms/manual-verification.md#https-tunnel-with-tuna). HTTPS is
+  required for service workers outside `localhost`.
+
+## 10. Phasing Into the Roadmap
 
 Implement incrementally, one small verified slice at a time:
 
