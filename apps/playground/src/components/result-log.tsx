@@ -29,7 +29,7 @@ export function ResultLog(props: { log: readonly string[]; onClear: () => void; 
         ) : (
           <ul className="space-y-1.5">
             {props.log.map((line, index) => (
-              <li key={`${index}-${line}`} className={cn('break-words whitespace-pre-wrap', lineTone(line))}>
+              <li key={`${index}-${line}`} className={cn('wrap-break-word whitespace-pre-wrap', lineTone(line))}>
                 {line}
               </li>
             ))}

@@ -115,8 +115,52 @@ export interface ClosingConfirmationFeature {
   set(enabled: boolean): void
 }
 
+/**
+ * Semantic host color slots. Only slots a host actually published are present.
+ * CSS names use kebab-case after the configured prefix (e.g. `background` →
+ * `--ub-theme-background`).
+ */
+export type ThemeColorSlot =
+  | 'background'
+  | 'secondaryBackground'
+  | 'text'
+  | 'hint'
+  | 'link'
+  | 'button'
+  | 'buttonText'
+  | 'headerBackground'
+  | 'accentText'
+  | 'sectionBackground'
+  | 'sectionHeaderText'
+  | 'subtitle'
+  | 'destructive'
+  | 'separator'
+  | 'bottomBar'
+
+/** Host color snapshot. Missing slots are omitted; never invent hex values. */
+export type ThemeColors = Partial<Record<ThemeColorSlot, string>>
+
+/**
+ * Options for writing host colors as CSS custom properties.
+ * Name resolution (first match wins): platform `vars` → platform `prefix` →
+ * top-level `vars` → top-level `prefix` → `--ub-theme-` + kebab slot.
+ */
+export interface ThemeCssOptions {
+  /** CSS variable prefix. Default `--ub-theme-`. */
+  prefix?: string
+  /** Per-slot property names (full names, including `--`). */
+  vars?: Partial<Record<ThemeColorSlot, string>>
+  /** Overrides keyed by `bridge.platform` (e.g. `telegram`, `vk`). */
+  platforms?: Partial<Record<string, { prefix?: string; vars?: Partial<Record<ThemeColorSlot, string>> }>>
+}
+
 export interface ThemeFeature {
   colorScheme(): ColorScheme
+  /**
+   * Host palette when the platform publishes colors (Telegram `themeParams`).
+   * `undefined` when the host only reports light/dark (VK, MAX, browser).
+   */
+  colors(): ThemeColors | undefined
   subscribe(handler: (scheme: ColorScheme) => void): Unsubscribe
 }
 

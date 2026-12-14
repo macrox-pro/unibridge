@@ -50,6 +50,13 @@ describe('VK and OK adapter', () => {
     expect(bridge.supports('backButton')).toBe(false)
   })
 
+  it('exposes theme without host colors', async () => {
+    const bridge = createBridge({ env: fakeEnv({ search: query }) })
+    await bridge.connect()
+    expect(bridge.require('theme').colorScheme()).toMatch(/light|dark/)
+    expect(bridge.require('theme').colors()).toBeUndefined()
+  })
+
   it('unsubscribes theme and safeArea listeners when disposed', async () => {
     const bridge = createBridge({ env: fakeEnv({ search: query }) })
     await bridge.connect()

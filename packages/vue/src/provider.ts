@@ -1,4 +1,4 @@
-import { createBridge, createControls, syncSafeAreaCss } from '@unibridge/core'
+import { createBridge, createControls, syncSafeAreaCss, syncThemeCss } from '@unibridge/core'
 import type {
   BackState,
   Bridge,
@@ -23,7 +23,7 @@ import {
 
 import { shouldRenderFallback } from './control-slot'
 import { BRIDGE_KEY, CONTROLS_KEY, SAFE_AREA_INSETS_KEY } from './keys'
-import type { UnibridgeSafeAreaOptions } from './plugin'
+import type { UnibridgeSafeAreaOptions, UnibridgeThemeOptions } from './plugin'
 
 export interface ControlFallbacks {
   backButton?: Component
@@ -32,13 +32,14 @@ export interface ControlFallbacks {
   dialog?: Component
 }
 
-export type { UnibridgeSafeAreaOptions }
+export type { UnibridgeSafeAreaOptions, UnibridgeThemeOptions }
 
 export interface UnibridgeProviderProps {
   bridge?: Bridge
   options?: CreateBridgeOptions
   autoConnect?: boolean
   safeArea?: UnibridgeSafeAreaOptions
+  theme?: UnibridgeThemeOptions
   controls?: ControlsOptions
   fallbacks?: ControlFallbacks
 }
@@ -69,6 +70,7 @@ export const UnibridgeProvider = defineComponent({
     options: { type: Object as PropType<CreateBridgeOptions>, required: false },
     autoConnect: { type: Boolean, default: true },
     safeArea: { type: Object as PropType<UnibridgeSafeAreaOptions>, required: false },
+    theme: { type: Object as PropType<UnibridgeThemeOptions>, required: false },
     controls: { type: Object as PropType<ControlsOptions>, required: false },
     fallbacks: { type: Object as PropType<ControlFallbacks>, required: false },
   },
@@ -89,6 +91,7 @@ export const UnibridgeProvider = defineComponent({
     const dialog = useOutletState(controlsStore, 'dialog')
 
     let offCss: (() => void) | undefined
+    let offThemeCss: (() => void) | undefined
     let offRenderer: (() => void) | undefined
 
     onMounted(() => {
@@ -102,12 +105,16 @@ export const UnibridgeProvider = defineComponent({
       if (props.safeArea?.cssVars && typeof document !== 'undefined') {
         offCss = syncSafeAreaCss(bridge, document.documentElement, props.safeArea.insets)
       }
+      if (props.theme?.cssVars && typeof document !== 'undefined') {
+        offThemeCss = syncThemeCss(bridge, document.documentElement, props.theme.cssVars)
+      }
       const hasDialogUi = Boolean(slots.dialog || props.fallbacks?.dialog)
       if (hasDialogUi) offRenderer = controlsStore.dialog.registerRenderer()
     })
 
     onUnmounted(() => {
       offCss?.()
+      offThemeCss?.()
       offRenderer?.()
       back.off()
       main.off()

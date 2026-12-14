@@ -12,6 +12,7 @@ import type {
   PlatformAdapter,
   PlatformId,
   SafeAreaLayers,
+  ThemeColors,
   Unsubscribe,
 } from '../types'
 
@@ -29,6 +30,8 @@ export interface MockBridgeOptions {
   host?: 'vk' | 'ok'
   launch?: Partial<LaunchInfo>
   colorScheme?: ColorScheme
+  /** Optional host palette for theme.colors(); omit for hosts without colors. */
+  themeColors?: ThemeColors
   safeArea?: SafeAreaLayers
   /** Extra / override feature entries merged into the mock FeatureMap. */
   features?: Partial<FeatureMap>
@@ -84,11 +87,13 @@ function backFeature(): FeatureMap['backButton'] & { press?: () => void } {
   return feature
 }
 
-function themeFeature(scheme: ColorScheme): FeatureMap['theme'] {
+function themeFeature(scheme: ColorScheme, colors?: ThemeColors): FeatureMap['theme'] {
   const listeners = new Set<(value: ColorScheme) => void>()
   let current = scheme
+  const palette = colors ? Object.freeze({ ...colors }) : undefined
   return {
     colorScheme: () => current,
+    colors: () => palette,
     subscribe(handler) {
       listeners.add(handler)
       return () => listeners.delete(handler)
@@ -147,7 +152,7 @@ function buildSession(options: MockBridgeOptions): AdapterSession {
   const features: Partial<FeatureMap> = {
     lifecycle: baseLifecycle(),
     links: baseLinks(),
-    theme: themeFeature(options.colorScheme ?? 'light'),
+    theme: themeFeature(options.colorScheme ?? 'light', options.themeColors),
   }
 
   const drivers: ControlDrivers = {}

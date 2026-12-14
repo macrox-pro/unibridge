@@ -1,5 +1,5 @@
-import { createBridge, createControls, syncSafeAreaCss } from '@unibridge/core'
-import type { Bridge, ControlsOptions, CreateBridgeOptions, Insets } from '@unibridge/core'
+import { createBridge, createControls, syncSafeAreaCss, syncThemeCss } from '@unibridge/core'
+import type { Bridge, ControlsOptions, CreateBridgeOptions, Insets, ThemeCssOptions } from '@unibridge/core'
 import type { App, Plugin } from 'vue'
 
 import { BRIDGE_KEY, CONTROLS_KEY, SAFE_AREA_INSETS_KEY } from './keys'
@@ -11,6 +11,14 @@ export interface UnibridgeSafeAreaOptions {
   insets?: Partial<Insets>
 }
 
+export interface UnibridgeThemeOptions {
+  /**
+   * Sync host theme colors as CSS custom properties. `true` uses `--ub-theme-*`.
+   * Pass an object for a custom prefix, per-slot names, or per-platform overrides.
+   */
+  cssVars?: boolean | ThemeCssOptions
+}
+
 export interface CreateUnibridgeOptions {
   /** Ready-made bridge. Takes precedence over `options`. */
   bridge?: Bridge
@@ -20,6 +28,8 @@ export interface CreateUnibridgeOptions {
   autoConnect?: boolean
   /** Layered safe-area options (overrides + optional CSS custom properties). */
   safeArea?: UnibridgeSafeAreaOptions
+  /** Optional host theme color → CSS custom property binding. */
+  theme?: UnibridgeThemeOptions
   /** Options forwarded to `createControls(bridge, controls)`. */
   controls?: ControlsOptions
 }
@@ -46,12 +56,17 @@ export function createUnibridge(pluginOptions: CreateUnibridgeOptions = {}): Plu
       }
 
       let offCss: (() => void) | undefined
+      let offThemeCss: (() => void) | undefined
       if (pluginOptions.safeArea?.cssVars && typeof document !== 'undefined') {
         offCss = syncSafeAreaCss(bridge, document.documentElement, pluginOptions.safeArea.insets)
+      }
+      if (pluginOptions.theme?.cssVars && typeof document !== 'undefined') {
+        offThemeCss = syncThemeCss(bridge, document.documentElement, pluginOptions.theme.cssVars)
       }
 
       app.onUnmount(() => {
         offCss?.()
+        offThemeCss?.()
         controls.dispose()
         if (ownsBridge) bridge.dispose()
       })

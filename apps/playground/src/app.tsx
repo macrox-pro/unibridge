@@ -19,6 +19,7 @@ import { ReportPanel } from './components/report-panel'
 import { ResultLog } from './components/result-log'
 import { SessionPanel } from './components/session-panel'
 import { Shell } from './components/shell'
+import { ThemeColorsPanel } from './components/theme-colors-panel'
 import { usePlaygroundLog } from './hooks/use-playground-log'
 import { useVerificationReport } from './hooks/use-verification-report'
 
@@ -115,13 +116,16 @@ export function App() {
       onCollect={() => void report.collect()}
       onCopyReport={() => void report.copy()}
       session={
-        <SessionPanel
-          state={state}
-          launch={launch}
-          safeArea={safeArea}
-          backPresses={backPresses}
-          onCopyLaunch={() => void copyText('copy launch JSON', JSON.stringify(launch ?? null, null, 2))}
-        />
+        <>
+          <SessionPanel
+            state={state}
+            launch={launch}
+            safeArea={safeArea}
+            backPresses={backPresses}
+            onCopyLaunch={() => void copyText('copy launch JSON', JSON.stringify(launch ?? null, null, 2))}
+          />
+          <ThemeColorsPanel />
+        </>
       }
       capabilities={<CapabilitiesPanel bridge={bridge} ready={ready} />}
       hostControls={

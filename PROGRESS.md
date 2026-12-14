@@ -2,6 +2,13 @@
 
 Session handoff log. Newest entry first. Update before ending a session.
 
+## 2026-12-15: Optional host theme colors + CSS bindings
+
+Done: `theme.colors()` with Telegram `themeParams` slot map; VK/MAX/browser/mock return
+`undefined`. `syncThemeCss` / `resolveThemeCssNames` with prefix, per-slot, and per-platform
+overrides. React/Vue `useThemeColors` + `theme={{ cssVars }}`. Playground colors card when slots
+exist (`?mock=telegram` includes a sample palette).
+
 ## 2026-12-14: Playground storage feedback + copy alert
 
 Done: Storage rows show last action (Set wrote / Get read / Remove) and value as string or

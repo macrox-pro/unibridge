@@ -12,4 +12,12 @@ export { createStorage } from './storage'
 export type { StorageBackend } from './storage'
 export { clampVkInsets, readCssSafeArea, resolveSafeArea, syncSafeAreaCss, ZERO_INSETS } from './safe-area'
 export type { ResolveSafeAreaInput } from './safe-area'
+export {
+  mapTelegramThemeParams,
+  resolveThemeCssNames,
+  syncThemeCss,
+  TELEGRAM_THEME_PARAM_SLOTS,
+  THEME_COLOR_SLOTS,
+} from './theme'
+export type { TelegramThemeParams } from './theme'
 export type * from './types'

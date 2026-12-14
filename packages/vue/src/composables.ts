@@ -12,6 +12,7 @@ import {
   type FeatureName,
   type LaunchInfo,
   type SafeArea,
+  type ThemeColors,
 } from '@unibridge/core'
 import {
   computed,
@@ -87,6 +88,30 @@ export function useColorScheme(): Readonly<ShallowRef<ColorScheme | undefined>> 
   })
 
   return scheme
+}
+
+/**
+ * Host theme colors when the platform publishes a palette.
+ * `undefined` until ready, or when the host only reports light/dark.
+ */
+export function useThemeColors(): Readonly<ShallowRef<ThemeColors | undefined>> {
+  const theme = useFeature('theme')
+  const colors = shallowRef<ThemeColors | undefined>(undefined)
+
+  watchEffect((onCleanup) => {
+    const feature = theme.value
+    if (!feature) {
+      colors.value = undefined
+      return
+    }
+    colors.value = feature.colors()
+    const off = feature.subscribe(() => {
+      colors.value = feature.colors()
+    })
+    onCleanup(off)
+  })
+
+  return colors
 }
 
 function sameSafeArea(a: SafeArea, b: SafeArea): boolean {
