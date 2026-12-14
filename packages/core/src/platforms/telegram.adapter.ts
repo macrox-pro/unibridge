@@ -4,6 +4,10 @@ import { toLocation } from '../location'
 import { createStorage } from '../storage'
 import type {
   AdapterSession,
+  ButtonDriver,
+  ButtonPosition,
+  ButtonState,
+  ControlDrivers,
   DialogFeature,
   Environment,
   FeatureMap,
@@ -69,10 +73,39 @@ export interface TelegramWebApp {
     onClick(handler: () => void): void
     offClick(handler: () => void): void
   }
+  MainButton: TelegramBottomButton
+  SecondaryButton?: TelegramBottomButton
   DeviceStorage: CallbackStorageApi
   CloudStorage: CallbackStorageApi
   SecureStorage: CallbackStorageApi
   LocationManager?: TelegramLocationManager
+}
+
+export interface TelegramBottomButton {
+  text: string
+  color: string
+  textColor: string
+  isVisible: boolean
+  isActive: boolean
+  isProgressVisible: boolean
+  position?: ButtonPosition
+  setText(text: string): void
+  setParams(params: {
+    text?: string
+    color?: string
+    text_color?: string
+    is_active?: boolean
+    is_visible?: boolean
+    position?: ButtonPosition
+  }): void
+  show(): void
+  hide(): void
+  enable(): void
+  disable(): void
+  showProgress(leaveActive?: boolean): void
+  hideProgress(): void
+  onClick(handler: () => void): void
+  offClick(handler: () => void): void
 }
 
 interface CallbackStorageApi {
@@ -271,6 +304,54 @@ function buildLocation(manager: TelegramLocationManager): LocationFeature {
   }
 }
 
+/**
+ * Wraps Telegram MainButton / SecondaryButton into a `ButtonDriver`.
+ * Captures theme defaults so clearing `color` / `textColor` / `position` restores them.
+ */
+export function wrapBottomButton(api: TelegramBottomButton, withPosition: boolean): ButtonDriver {
+  const defaultColor = api.color
+  const defaultTextColor = api.textColor
+  const defaultPosition = api.position
+  return {
+    sync(state: ButtonState) {
+      const params: Parameters<TelegramBottomButton['setParams']>[0] = {
+        text: state.text,
+        color: state.color ?? defaultColor,
+        text_color: state.textColor ?? defaultTextColor,
+        is_active: !state.disabled && !state.loading,
+        is_visible: state.visible,
+      }
+      if (withPosition) {
+        params.position = state.position ?? defaultPosition ?? 'left'
+      }
+      api.setParams(params)
+      if (state.loading) api.showProgress(false)
+      else api.hideProgress()
+      if (state.visible) api.show()
+      else api.hide()
+    },
+    hide() {
+      api.hideProgress()
+      api.hide()
+    },
+    onClick(handler) {
+      api.onClick(handler)
+      return () => api.offClick(handler)
+    },
+  }
+}
+
+function buildDrivers(webApp: TelegramWebApp): ControlDrivers | undefined {
+  const drivers: ControlDrivers = {}
+  if (webApp.MainButton) {
+    drivers.mainButton = wrapBottomButton(webApp.MainButton, false)
+  }
+  if (webApp.isVersionAtLeast('7.10') && webApp.SecondaryButton) {
+    drivers.secondaryButton = wrapBottomButton(webApp.SecondaryButton, true)
+  }
+  return drivers.mainButton || drivers.secondaryButton ? drivers : undefined
+}
+
 function buildFeatures(webApp: TelegramWebApp): Partial<FeatureMap> {
   const theme: ThemeFeature = {
     colorScheme: () => webApp.colorScheme,
@@ -371,6 +452,11 @@ export const telegramAdapter: PlatformAdapter<TelegramWebApp> = {
       signedPayload: webApp.initData ? { kind: 'telegram-init-data', raw: webApp.initData } : undefined,
       extras: chat ? { telegram: chat } : undefined,
     }
-    return { launch, features: buildFeatures(webApp), native: webApp }
+    return {
+      launch,
+      features: buildFeatures(webApp),
+      drivers: buildDrivers(webApp),
+      native: webApp,
+    }
   },
 }

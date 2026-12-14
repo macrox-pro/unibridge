@@ -26,21 +26,28 @@ Decision:
   features into silent no-ops.
 - **Keep unibridge UI-kit-free.** Neither `@unibridge/core` nor framework packages ship visual
   buttons, modals, or CSS themes.
-- **Put headless controllers in `@unibridge/core` (framework-agnostic).** For host chrome
-  (`backButton`, `mainButton`, `secondaryButton`, `dialog`), expose pure TypeScript external stores
-  (`subscribe` + immutable `getSnapshot` + LIFO ownership stack + `'pending' | 'native' | 'fallback'`
+- **Public umbrella naming is `controls`** (`createControls`, `useControl`, `<ControlSlot>`,
+  `ControlMode`) — not `chrome` — to avoid confusion with the Google Chrome browser. Screen hooks
+  stay flat: `useBackButton`, `useMainButton`, `useSecondaryButton`, `useDialog`.
+- **Put headless controllers in `@unibridge/core` (framework-agnostic).** Entry point:
+  `createControls(bridge, options?)`. For host controls (`backButton`, `mainButton`,
+  `secondaryButton`, `dialog`), expose pure TypeScript external stores (`subscribe` + immutable
+  `getSnapshot` + LIFO ownership stack / FIFO dialog queue + `'pending' | 'native' | 'fallback'`
   mode). When the connected adapter supplies a native driver, the controller drives the host and
   suppresses fallback rendering; when absent, it exposes the normalized state and action handler
   for the application's fallback renderer.
-- **Preserve single-platform bundle isolation.** Native chrome drivers attach inside each
-  platform's lazy adapter (`<id>.adapter.ts`), never via static imports in the controller. Single-
-  platform Vite builds (`build:vk`, `build:max`, `build:telegram`) continue to drop unused hosts.
+- **Preserve single-platform bundle isolation.** Native button drivers (`MainButton` /
+  `SecondaryButton`) attach inside Telegram's lazy adapter onto `AdapterSession.drivers`, never via
+  static imports in the controller. Single-platform Vite builds (`build:vk`, `build:max`,
+  `build:telegram`) continue to drop unused hosts.
 - **Use Inversion of Control (IoC) in framework packages.** Each framework adapter binds the same
   core stores to its native reactivity and slot primitives:
   - `@unibridge/react`: `useSyncExternalStore` (with SSR `getServerSnapshot`), Provider fallback
-    registry or layout `<ChromeSlot>` / render-prop, and headless hooks.
+    registry or layout `<ControlSlot>` / render-prop, and headless hooks. `<ControlSlot>` renders
+    `null` when `mode !== 'fallback'` or the control is inactive.
   - `@unibridge/vue`: `shallowRef` + `onScopeDispose`, `provide`/`inject` plugin or provider with
-    idiomatic named scoped slots (`#main-button="state"`), component registry, and composables.
+    idiomatic named scoped slots (`#main-button="state"`), component registry, and composables
+    (next roadmap slice).
 - **Resolve `safeArea` in layers.** Precedence: developer override → live host insets (Telegram,
   VK) → CSS `env(safe-area-inset-*)` (MAX, browser/PWA). Expose both a reactive snapshot API and
   an opt-in CSS custom property sync (`--ub-safe-top` / `-right` / `-bottom` / `-left`) to prevent

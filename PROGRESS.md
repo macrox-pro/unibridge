@@ -2,6 +2,15 @@
 
 Session handoff log. Newest entry first. Update before ending a session.
 
+## 2026-12-14: Host controls & React fallback providers (slice 2)
+
+Done: `createControls(bridge)` with LIFO button/back controllers and FIFO dialog; Telegram
+`MainButton`/`SecondaryButton` drivers on `AdapterSession.drivers`; React `ControlsContext`,
+`<ControlSlot>`, `useControl` / `useMainButton` / `useSecondaryButton` / `useDialog`, upgraded
+`useBackButton`, provider `fallbacks`+`controls`; playground demos; docs (ADR 0007, fallback-
+providers, telegram, mapping, ARCHITECTURE, ROADMAP, manual-verification). Locked public naming
+is `controls` (not chrome). Gate: `yarn format && yarn verify` exit 0.
+
 ## 2026-12-14: S00–S19 FeatureMap.safeArea
 
 Done: Planning rule in `AGENTS.md`; `safeArea` on Telegram (>= 8.0) and VK/OK iOS; `resolveSafeArea` + `syncSafeAreaCss` + React `useSafeArea` / provider `safeArea`; docs + playground. Gate: `yarn verify` exit 0. ROADMAP next = host chrome controllers.

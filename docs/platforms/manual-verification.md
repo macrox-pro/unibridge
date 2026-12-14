@@ -46,24 +46,27 @@ in `PROGRESS.md`. Attach the Session JSON and Result log.
 
 ### Checklist
 
-| Action                        | Expected (see mapping)                                                           | Pass | Fail | Notes |
-| ----------------------------- | -------------------------------------------------------------------------------- | ---- | ---- | ----- |
-| Session platform              | `telegram`                                                                       |      |      |       |
-| startParam                    | equals deep-link value                                                           |      |      |       |
-| Capabilities                  | storage / cloudStorage / secureStorage / dialog / qr / phone per Bot API version |      |      |       |
-| Ready                         | `[ok] lifecycle.ready`                                                           |      |      |       |
-| Open link                     | opens HTTPS page                                                                 |      |      |       |
-| Open with tryInstantView      | does not throw; Instant View when client supports it                             |      |      |       |
-| Haptics                       | impact / notification / selection succeed on supported clients                   |      |      |       |
-| Back button                   | press increments counter                                                         |      |      |       |
-| Closing confirmation          | enable then try close (prompt when supported)                                    |      |      |       |
-| storage Set/Get/Remove        | works when capability `yes` (Bot API ≥ 9.0)                                      |      |      |       |
-| cloudStorage Set/Get/Remove   | works when capability `yes` (Bot API ≥ 6.9)                                      |      |      |       |
-| secureStorage Set/Get/Remove  | works when capability `yes` (Bot API ≥ 9.0)                                      |      |      |       |
-| Request phone                 | resolves `{}` or `[err user_declined]` (number goes to the bot)                  |      |      |       |
-| Dialog alert / confirm / show | native UI; confirm false is not an error                                         |      |      |       |
-| QR scan                       | returns text or `user_declined`                                                  |      |      |       |
-| safeArea (Bot API ≥ 8.0)      | capability `yes`; Session shows source/total insets                              |      |      |       |
+| Action                           | Expected (see mapping)                                                            | Pass | Fail | Notes |
+| -------------------------------- | --------------------------------------------------------------------------------- | ---- | ---- | ----- |
+| Session platform                 | `telegram`                                                                        |      |      |       |
+| startParam                       | equals deep-link value                                                            |      |      |       |
+| Capabilities                     | storage / cloudStorage / secureStorage / dialog / qr / phone per Bot API version  |      |      |       |
+| Ready                            | `[ok] lifecycle.ready`                                                            |      |      |       |
+| Open link                        | opens HTTPS page                                                                  |      |      |       |
+| Open with tryInstantView         | does not throw; Instant View when client supports it                              |      |      |       |
+| Haptics                          | impact / notification / selection succeed on supported clients                    |      |      |       |
+| Back button                      | press increments counter                                                          |      |      |       |
+| mainButton (native)              | Toggle mainButton shows Telegram MainButton; rename updates label without flicker |      |      |       |
+| secondaryButton (Bot API ≥ 7.10) | Toggle secondaryButton shows SecondaryButton; below 7.10 uses fallback slot       |      |      |       |
+| Closing confirmation             | enable then try close (prompt when supported)                                     |      |      |       |
+| storage Set/Get/Remove           | works when capability `yes` (Bot API ≥ 9.0)                                       |      |      |       |
+| cloudStorage Set/Get/Remove      | works when capability `yes` (Bot API ≥ 6.9)                                       |      |      |       |
+| secureStorage Set/Get/Remove     | works when capability `yes` (Bot API ≥ 9.0)                                       |      |      |       |
+| Request phone                    | resolves `{}` or `[err user_declined]` (number goes to the bot)                   |      |      |       |
+| Dialog alert / confirm / show    | native UI; confirm false is not an error                                          |      |      |       |
+| Controls dialog (useDialog)      | same as FeatureMap dialog while native; no window.alert                           |      |      |       |
+| QR scan                          | returns text or `user_declined`                                                   |      |      |       |
+| safeArea (Bot API ≥ 8.0)         | capability `yes`; Session shows source/total insets                               |      |      |       |
 
 ---
 
@@ -76,18 +79,21 @@ in `PROGRESS.md`. Attach the Session JSON and Result log.
 
 ### Checklist
 
-| Action                  | Expected (see mapping)                             | Pass | Fail | Notes |
-| ----------------------- | -------------------------------------------------- | ---- | ---- | ----- |
-| Session platform        | `vk`                                               |      |      |       |
-| extras.vk.client        | `vk`                                               |      |      |       |
-| cloudStorage            | capability `yes`; Set/Get/Remove work              |      |      |       |
-| storage / secureStorage | capability `no`                                    |      |      |       |
-| phone                   | returns `phone` + proof or `user_declined`         |      |      |       |
-| haptics                 | works when host supports Taptic; rigid/soft mapped |      |      |       |
-| qr                      | works when capability `yes`                        |      |      |       |
-| dialog                  | capability `no`                                    |      |      |       |
-| theme                   | follows VK appearance when config events fire      |      |      |       |
-| safeArea (iOS)          | capability `yes` after inset event; Session total  |      |      |       |
+| Action                   | Expected (see mapping)                             | Pass | Fail | Notes |
+| ------------------------ | -------------------------------------------------- | ---- | ---- | ----- |
+| Session platform         | `vk`                                               |      |      |       |
+| extras.vk.client         | `vk`                                               |      |      |       |
+| cloudStorage             | capability `yes`; Set/Get/Remove work              |      |      |       |
+| storage / secureStorage  | capability `no`                                    |      |      |       |
+| phone                    | returns `phone` + proof or `user_declined`         |      |      |       |
+| haptics                  | works when host supports Taptic; rigid/soft mapped |      |      |       |
+| qr                       | works when capability `yes`                        |      |      |       |
+| dialog                   | capability `no`                                    |      |      |       |
+| fallback mainButton      | Toggle mainButton shows playground fallback button |      |      |       |
+| fallback secondaryButton | Toggle secondaryButton shows fallback button       |      |      |       |
+| fallback dialog          | Controls dialog alert shows provider overlay       |      |      |       |
+| theme                    | follows VK appearance when config events fire      |      |      |       |
+| safeArea (iOS)           | capability `yes` after inset event; Session total  |      |      |       |
 
 ---
 
@@ -128,8 +134,10 @@ in `PROGRESS.md`. Attach the Session JSON and Result log.
 | qr                                | Scan works; camera-only option uses `fileSelect=false` |      |      |       |
 | phone                             | returns `phone` + proof fields or `user_declined`      |      |      |       |
 | dialog                            | capability `no`                                        |      |      |       |
+| native backButton                 | press increments counter; mode `native` in Session     |      |      |       |
+| fallback main/secondary/dialog    | Toggle buttons + Controls dialog use fallback UI       |      |      |       |
 | Haptic impact (MAX fallback)      | succeeds on mobile with `disableVibrationFallback`     |      |      |       |
-| backButton / closingConfirmation  | present                                                |      |      |       |
+| closingConfirmation               | present                                                |      |      |       |
 
 ---
 

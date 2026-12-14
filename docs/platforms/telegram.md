@@ -14,7 +14,8 @@ Labels: `universal`, `nativeOf`, `not wrapped`.
 ## Chrome and gestures
 
 - `BackButton.*` — universal — backButton (Bot API >= 6.1)
-- `MainButton.*` / `SecondaryButton.*` — not wrapped — host chrome driver + fallback provider scheduled (see ADR 0007)
+- `MainButton.*` — host control driver — `createControls().mainButton` (native mode via `AdapterSession.drivers`)
+- `SecondaryButton.*` — host control driver — `createControls().secondaryButton` when Bot API >= 7.10 (else fallback mode)
 - `SettingsButton.*` — nativeOf
 - `safeAreaInset` / `contentSafeAreaInset` (`safeAreaChanged` / `contentSafeAreaChanged`, >= 8.0) — universal — safeArea.get / subscribe
 - `enableClosingConfirmation` / `disableClosingConfirmation` — universal — closingConfirmation (>= 6.2)

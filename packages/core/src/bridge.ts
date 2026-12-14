@@ -6,6 +6,7 @@ import type {
   AdapterContext,
   AdapterSession,
   AnyPlatformId,
+  ControlDrivers,
   Environment,
   FeatureMap,
   FeatureName,
@@ -16,6 +17,19 @@ import type {
   SdkUrls,
   Unsubscribe,
 } from './types'
+
+/** Internal session lookup for `createControls` (not part of the public Bridge API). */
+const sessionByBridge = new WeakMap<object, () => AdapterSession | undefined>()
+
+/** Reads the current adapter session for a bridge created by `createBridge`. */
+export function getBridgeSession(bridge: object): AdapterSession | undefined {
+  return sessionByBridge.get(bridge)?.()
+}
+
+/** Convenience helper used by `createControls` to read native button drivers. */
+export function getBridgeDrivers(bridge: object): ControlDrivers | undefined {
+  return getBridgeSession(bridge)?.drivers
+}
 
 export type BridgeStatus = 'idle' | 'connecting' | 'ready' | 'error'
 
@@ -178,5 +192,6 @@ export function createBridge(options: CreateBridgeOptions = {}): Bridge {
       state = { status: 'idle', platform: platformId, launch: undefined, error: undefined }
     },
   }
+  sessionByBridge.set(bridge, () => session)
   return bridge
 }
