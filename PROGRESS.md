@@ -2,6 +2,10 @@
 
 Session handoff log. Newest entry first. Update before ending a session.
 
+## 2026-12-14: S00–S19 FeatureMap.safeArea
+
+Done: Planning rule in `AGENTS.md`; `safeArea` on Telegram (>= 8.0) and VK/OK iOS; `resolveSafeArea` + `syncSafeAreaCss` + React `useSafeArea` / provider `safeArea`; docs + playground. Gate: `yarn verify` exit 0. ROADMAP next = host chrome controllers.
+
 ## 2026-12-14: Codebase refactoring pass
 
 Done: Extracted shared core helpers (`toLocation`, `normalizeShare`, `ensureSdk`, `mapWebAppUser`, `readChatExtras`, `wrapBackButton`, `readSession`/`writeSession`); replaced deprecated `unescape()` fallback in `storage.ts`; fixed VK theme listener cleanup on `dispose()`, Telegram `LocationManager.init` sync-throw recovery, and React `useBackButton` inline-handler re-render flicker; split `adapters.test.ts` per platform and made playground `FEATURE_NAMES` compile-time exhaustive. Gate: `yarn verify` exit 0.

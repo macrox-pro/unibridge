@@ -242,6 +242,43 @@ export interface LocationFeature {
   get(): Promise<Location>
 }
 
+export interface Insets {
+  top: number
+  right: number
+  bottom: number
+  left: number
+}
+
+/** Host-reported safe-area layers (hardware/OS + host chrome). */
+export interface SafeAreaLayers {
+  device: Insets
+  content: Insets
+}
+
+/**
+ * Layered safe-area snapshot used by resolvers and CSS sync.
+ * `source` summarises which layer won at least one edge.
+ */
+export interface SafeArea {
+  source: 'override' | 'host' | 'css-env' | 'none'
+  /** Hardware/OS safe area (notch, status bar, home indicator). */
+  device: Insets
+  /** Host UI chrome safe area (Telegram header/bar; zeros where host has none). */
+  content: Insets
+  /** Combined inset per side — what app content should pad against. */
+  total: Insets
+}
+
+/**
+ * Host-reported insets only. Layered fallback (override / CSS env) lives in
+ * `resolveSafeArea` and framework bindings, not in this feature.
+ */
+export interface SafeAreaFeature {
+  /** `undefined` until this host has reported insets. */
+  get(): SafeAreaLayers | undefined
+  subscribe(handler: (value: SafeAreaLayers | undefined) => void): Unsubscribe
+}
+
 /**
  * Universal feature surface. Extend it with module augmentation to add custom
  * features for your own platforms:
@@ -270,6 +307,7 @@ export interface FeatureMap {
   qr: QrFeature
   share: ShareFeature
   location: LocationFeature
+  safeArea: SafeAreaFeature
 }
 
 export type FeatureName = keyof FeatureMap

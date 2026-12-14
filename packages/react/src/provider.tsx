@@ -1,9 +1,16 @@
-import { createBridge } from '@unibridge/core'
-import type { Bridge, CreateBridgeOptions } from '@unibridge/core'
+import { createBridge, syncSafeAreaCss } from '@unibridge/core'
+import type { Bridge, CreateBridgeOptions, Insets } from '@unibridge/core'
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 
-import { BridgeContext } from './context'
+import { BridgeContext, SafeAreaInsetsContext } from './context'
+
+export interface UnibridgeSafeAreaOptions {
+  /** Sync `--ub-safe-*` CSS custom properties onto `document.documentElement`. Default `false`. */
+  cssVars?: boolean
+  /** Partial inset overrides applied by `useSafeArea` and `syncSafeAreaCss`. */
+  insets?: Partial<Insets>
+}
 
 export interface UnibridgeProviderProps {
   /** Ready-made bridge. Takes precedence over `options`. */
@@ -12,10 +19,12 @@ export interface UnibridgeProviderProps {
   options?: CreateBridgeOptions
   /** Start connecting on mount. Default `true`. */
   autoConnect?: boolean
+  /** Layered safe-area options (overrides + optional CSS custom properties). */
+  safeArea?: UnibridgeSafeAreaOptions
   children?: ReactNode
 }
 
-export function UnibridgeProvider({ bridge, options, autoConnect = true, children }: UnibridgeProviderProps) {
+export function UnibridgeProvider({ bridge, options, autoConnect = true, safeArea, children }: UnibridgeProviderProps) {
   // `options` is read once on mount; pass a ready-made `bridge` to change it later.
   const [created] = useState(() => (bridge ? undefined : createBridge(options)))
   const instance = bridge ?? created
@@ -28,5 +37,14 @@ export function UnibridgeProvider({ bridge, options, autoConnect = true, childre
       })
   }, [instance, autoConnect])
 
-  return <BridgeContext value={instance}>{children}</BridgeContext>
+  useEffect(() => {
+    if (!safeArea?.cssVars) return undefined
+    return syncSafeAreaCss(instance, document.documentElement, safeArea.insets)
+  }, [instance, safeArea?.cssVars, safeArea?.insets])
+
+  return (
+    <BridgeContext value={instance}>
+      <SafeAreaInsetsContext value={safeArea?.insets}>{children}</SafeAreaInsetsContext>
+    </BridgeContext>
+  )
 }

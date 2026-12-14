@@ -60,6 +60,21 @@ Passing output is silent; read failures completely before changing code.
 
 Never commit or push unless the human asked. Never skip hooks or verification.
 
+## Planning
+
+A plan's todos are the build order. Each todo is one step and one outcome.
+
+- Types and `FeatureMap` are their own todo.
+- Each pure helper is its own todo and includes that helper's tests.
+- Each platform adapter is its own todo. Its tests are the next todo. A missing feature on a
+  platform is a test todo, not folded into another adapter.
+- The React hook and the provider are separate todos when both change.
+- Each doc file is its own todo.
+- The playground is its own todo.
+- `yarn verify` is its own last todo.
+- Do not put two platforms in one todo. Do not put docs or the playground in the same todo as
+  library code.
+
 ## Read next
 
 - `CONCEPTION.md`: what the product is and why.

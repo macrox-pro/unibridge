@@ -1,4 +1,4 @@
-export { BridgeContext } from './context'
-export { useBackButton, useBridge, useBridgeState, useColorScheme, useFeature, useLaunch } from './hooks'
+export { BridgeContext, SafeAreaInsetsContext } from './context'
+export { useBackButton, useBridge, useBridgeState, useColorScheme, useFeature, useLaunch, useSafeArea } from './hooks'
 export { UnibridgeProvider } from './provider'
-export type { UnibridgeProviderProps } from './provider'
+export type { UnibridgeProviderProps, UnibridgeSafeAreaOptions } from './provider'

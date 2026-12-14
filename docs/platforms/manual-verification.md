@@ -63,6 +63,7 @@ in `PROGRESS.md`. Attach the Session JSON and Result log.
 | Request phone                 | resolves `{}` or `[err user_declined]` (number goes to the bot)                  |      |      |       |
 | Dialog alert / confirm / show | native UI; confirm false is not an error                                         |      |      |       |
 | QR scan                       | returns text or `user_declined`                                                  |      |      |       |
+| safeArea (Bot API ≥ 8.0)      | capability `yes`; Session shows source/total insets                              |      |      |       |
 
 ---
 
@@ -86,6 +87,7 @@ in `PROGRESS.md`. Attach the Session JSON and Result log.
 | qr                      | works when capability `yes`                        |      |      |       |
 | dialog                  | capability `no`                                    |      |      |       |
 | theme                   | follows VK appearance when config events fire      |      |      |       |
+| safeArea (iOS)          | capability `yes` after inset event; Session total  |      |      |       |
 
 ---
 
