@@ -26,19 +26,23 @@ Ordered backlog. The human reorders; the planner turns the top item into a task 
 - `FeatureMap.share` for link/text: MAX `shareContent` (mobile), VK/OK `VKWebAppShare`.
 - Telegram stays absent (`shareMessage` / `shareToStory` are different APIs).
 
+## Done (host chrome & fallback providers architecture)
+
+- Architecture guide (`docs/architecture/fallback-providers.md`) and [ADR 0007](../decisions/0007-host-chrome-and-fallback-providers.md) covering framework-agnostic headless controllers, IoC fallback providers/slots for React and Vue, and layered safe-area resolution for mini-apps + PWA.
+
 ## Next
 
 1. Feature growth: geolocation (`LocationManager` on Telegram, `VKWebAppGetGeodata` on VK; absent on OK host and MAX inventory).
-2. `@unibridge/vue` on the same core contract.
-3. Dev-mode mock host: simulate each platform in a plain browser.
-4. Release automation: changesets, provenance publishing.
-5. Replace the browser-less manual checks with an end-to-end test (Playwright) over the playground variants.
-6. Published package to verify `signedPayload` (lifted from the example).
+2. Safe-area insets: universal `safeArea` capability (Telegram `safeAreaInset` + `contentSafeAreaInset`; VK `VKWebAppUpdateConfig.insets` / `VKWebAppUpdateInsets`) + layered CSS `env(safe-area-inset-*)` and provider override fallback (see [ADR 0007](../decisions/0007-host-chrome-and-fallback-providers.md) and `docs/architecture/fallback-providers.md`).
+3. Host chrome headless controllers & React fallback providers (`backButton`, `mainButton`, `secondaryButton`, `dialog`): framework-free LIFO stores in `@unibridge/core` + adapter-attached native drivers + IoC fallback registry / `<ChromeSlot>` in `@unibridge/react` (zero bundled UI components; full PWA fallback).
+4. `@unibridge/vue` on the same core contract (including `provide`/`inject` plugin, `shallowRef` composables, and scoped-slot fallback providers).
+5. Dev-mode mock host: simulate each platform in a plain browser.
+6. Release automation: changesets, provenance publishing.
+7. Replace the browser-less manual checks with an end-to-end test (Playwright) over the playground variants.
+8. Published package to verify `signedPayload` (lifted from the example).
 
 ## Later
 
 - Human checklist in real clients (deferred). Playground console and `docs/platforms/manual-verification.md` are already on main.
-- Safe-area insets: only Telegram documents `safeAreaInset` / `contentSafeAreaInset`; MAX/VK inventories have no matching insets API.
-- Main/Secondary button: Telegram-only host chrome; stay `nativeOf` / not wrapped until a second host documents the same concept.
 - Payments: Telegram `openInvoice` vs VK pay/order boxes; no shared model yet ([CONCEPTION.md](../../CONCEPTION.md) non-goal until clear).
 - Docs site, examples per platform, size budget gate per variant.

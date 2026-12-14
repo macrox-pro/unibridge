@@ -106,3 +106,4 @@ Playground scripts: `build:all`, `build:telegram`, `build:vk`, `build:max`.
 Add a platform: create a `PlatformDefinition`, pass it in `createBridge({ platforms: [...getBuiltinPlatforms(), mine] })`.
 Add a feature: augment `FeatureMap` via `declare module '@unibridge/core'` and fill it in the adapter.
 Add a framework package (Vue): wrap `bridge.subscribe/getState`; no core change needed.
+Host chrome fallbacks and layered safe-area resolution (React, Vue, PWA): see `docs/architecture/fallback-providers.md` and `docs/decisions/0007-host-chrome-and-fallback-providers.md`.

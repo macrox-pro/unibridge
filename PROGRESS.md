@@ -2,6 +2,10 @@
 
 Session handoff log. Newest entry first. Update before ending a session.
 
+## 2026-12-14: Host chrome & fallback providers architecture (ADR 0007)
+
+Done: Researched cross-framework fallback patterns (React, Vue, PWA); added `docs/decisions/0007-host-chrome-and-fallback-providers.md` and `docs/architecture/fallback-providers.md`; documented VK `insets` / `VKWebAppUpdateInsets` and Telegram `safeAreaInset` / `contentSafeAreaInset` in platform inventories; updated `docs/plans/ROADMAP.md` (safe-area + host chrome headless controllers & fallback providers + Vue parity) and `ARCHITECTURE.md`. Gate: `yarn verify` exit 0.
+
 ## 2026-12-14: F01–F14 FeatureMap.share (link/text)
 
 Done: `share` on MAX mobile (`shareContent`) and VK/OK (`VKWebAppShare`); Telegram/browser absent; docs + playground; ROADMAP next = geolocation. Gate: `yarn verify` exit 0.
