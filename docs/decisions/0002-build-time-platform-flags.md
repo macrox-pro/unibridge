@@ -13,4 +13,4 @@ An undefined flag means enabled.
 Alternatives rejected: separate entry points per platform (breaks the shared default and
 multiplies the API surface); runtime-only lazy loading (still ships the chunks).
 
-Consequences: Verified by `yarn check:bundles`. VK and OK share one adapter chunk.
+Consequences: Verified by `yarn check:bundles`. OK is part of the VK adapter, not a separate flag.

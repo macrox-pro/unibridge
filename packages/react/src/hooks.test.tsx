@@ -6,11 +6,18 @@ import { describe, expect, it, vi } from 'vitest'
 import { useBackButton, useBridgeState, useFeature } from './hooks'
 import { UnibridgeProvider } from './provider'
 
-function makeBridge(): {
+function makeBridge(options?: { withCloud?: boolean }): {
   bridge: Bridge
   backButton: { show: ReturnType<typeof vi.fn>; hide: ReturnType<typeof vi.fn>; press?: () => void }
+  cloudStorage: { get: ReturnType<typeof vi.fn>; set: ReturnType<typeof vi.fn>; remove: ReturnType<typeof vi.fn> }
 } {
   const backButton = { show: vi.fn(), hide: vi.fn(), press: undefined as undefined | (() => void) }
+  const cloudStorage = {
+    limits: Object.freeze({}),
+    get: vi.fn(async () => null),
+    set: vi.fn(async () => {}),
+    remove: vi.fn(async () => {}),
+  }
   const demo = definePlatform({
     id: 'demo',
     detect: () => true,
@@ -29,12 +36,13 @@ function makeBridge(): {
               }
             },
           },
+          ...(options?.withCloud ? { cloudStorage } : {}),
         },
         native: {},
       }),
     }),
   })
-  return { bridge: createBridge({ platforms: [demo] }), backButton }
+  return { bridge: createBridge({ platforms: [demo] }), backButton, cloudStorage }
 }
 
 function Status() {
@@ -93,5 +101,33 @@ describe('UnibridgeProvider and hooks', () => {
       </UnibridgeProvider>,
     )
     await waitFor(() => expect(bridge.getState().status).toBe('error'))
+  })
+
+  it("useFeature('cloudStorage') is the object when ready and undefined otherwise", async () => {
+    const { bridge, cloudStorage } = makeBridge({ withCloud: true })
+    function Cloud() {
+      const cloud = useFeature('cloudStorage')
+      return <p>{cloud ? 'cloud' : 'no-cloud'}</p>
+    }
+    render(
+      <UnibridgeProvider bridge={bridge}>
+        <Cloud />
+      </UnibridgeProvider>,
+    )
+    expect(screen.getByText('no-cloud')).toBeTruthy()
+    await waitFor(() => expect(screen.getByText('cloud')).toBeTruthy())
+    expect(bridge.feature('cloudStorage')).toBe(cloudStorage)
+
+    const without = makeBridge()
+    function Empty() {
+      const cloud = useFeature('cloudStorage')
+      return <p>{cloud ? 'cloud' : 'no-cloud'}</p>
+    }
+    render(
+      <UnibridgeProvider bridge={without.bridge}>
+        <Empty />
+      </UnibridgeProvider>,
+    )
+    await waitFor(() => expect(screen.getByText('no-cloud')).toBeTruthy())
   })
 })

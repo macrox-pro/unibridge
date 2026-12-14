@@ -15,7 +15,7 @@ packages/
         index.ts         getBuiltinPlatforms(): reads compile-time flags
         <id>.ts          PlatformDefinition: detect() + lazy load()
         <id>.adapter.ts  Adapter: connect() -> launch info + features + native SDK
-        vk-family.adapter.ts   Shared VK/OK adapter built on @vkontakte/vk-bridge
+        vk.adapter.ts      VK Bridge adapter; OK is the same bridge with a smaller feature set
         browser.ts       Fallback adapter for plain browsers
       vite/index.ts      unibridge() Vite plugin (entry "@unibridge/core/vite")
   react/                 @unibridge/react: UnibridgeProvider + hooks
@@ -46,25 +46,29 @@ have the shape `useSyncExternalStore` needs, so the React layer is a thin wrappe
 - `PlatformDefinition { id, detect(env), load() }`: registration record. `detect` is
   synchronous and cheap; `load` returns the adapter lazily.
 - `PlatformAdapter { id, connect(ctx) }` resolves to `AdapterSession { launch, features, native, dispose? }`.
-- `FeatureMap`: lifecycle, links, haptics, backButton, closingConfirmation, theme, storage, phone.
-  Adapters fill only the features the live client supports (version gates are applied there).
-- `LaunchInfo`: normalised platform, OS, user, locale, start param, plus `signedPayload`
-  (`telegram-init-data`, `max-init-data`, `vk-launch-params`) for backend verification.
+- `FeatureMap`: lifecycle, links, haptics, backButton, closingConfirmation, theme, storage,
+  cloudStorage, secureStorage, phone, dialog, qr. Adapters fill only the features the live
+  client supports (version gates are applied there).
+- Platform-only call parameters pass through optional objects keyed by platform id
+  (`OpenLinkOptions`, `HapticOptions`, `QrScanOptions`).
+- `bridge.nativeOf(id)` returns the typed raw SDK for one platform and throws
+  `platform_unavailable` when another platform is connected.
+- `LaunchInfo`: normalised platform, OS, user, locale, start param, `extras`, plus
+  `signedPayload` (`telegram-init-data`, `max-init-data`, `vk-launch-params`) for backend
+  verification.
 
 ## Detection
 
-| Platform | Signal                                                                                                                                                                    |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Telegram | URL hash has `tgWebAppData` or `tgWebAppPlatform`, or the same in sessionStorage `__telegram__initParams`                                                                 |
-| MAX      | URL hash (or sessionStorage) has `WebAppData` or `WebAppPlatform`                                                                                                         |
-| VK / OK  | Query has `vk_app_id` and `sign`; `vk_client=ok` (or `vk_platform` ending `_ok`) selects OK. The raw query is cached in sessionStorage because in-app navigation drops it |
-| browser  | None of the above (fallback, can be disabled)                                                                                                                             |
-
-Order matters only where signals overlap: OK is tested before VK.
+| Platform | Signal                                                                                                                                                                                                                         |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Telegram | URL hash has `tgWebAppData` or `tgWebAppPlatform`, or the same in sessionStorage `__telegram__initParams`                                                                                                                      |
+| MAX      | URL hash (or sessionStorage) has `WebAppData` or `WebAppPlatform`                                                                                                                                                              |
+| VK       | Query has `vk_app_id` and `sign`, including an OK host (`vk_client=ok` or `vk_platform` ending `_ok`). The raw query is cached in sessionStorage because in-app navigation drops it. `launch.extras.vk.client` is `ok` or `vk` |
+| browser  | None of the above (fallback, can be disabled)                                                                                                                                                                                  |
 
 ## Build variants (single-platform bundles)
 
-1. The `unibridge()` Vite plugin defines `__UNIBRIDGE_TELEGRAM__`, `_VK__`, `_OK__`, `_MAX__`
+1. The `unibridge()` Vite plugin defines `__UNIBRIDGE_TELEGRAM__`, `_VK__`, `_MAX__`
    as booleans. Source of truth, in order: plugin option, `UNIBRIDGE_PLATFORMS` env
    (comma-separated), Vite `--mode` when it equals a platform id, otherwise all.
 2. `getBuiltinPlatforms()` guards each platform with `typeof __FLAG__ === 'undefined' || __FLAG__`.
@@ -74,11 +78,10 @@ Order matters only where signals overlap: OK is tested before VK.
 4. `yarn check:bundles` fails if a variant contains another platform's marker string or
    lacks its own.
 
-Notes: the VK and OK variants share one adapter chunk (they use the same protocol), so a
-`vk` bundle contains OK-handling branches; this is accepted. The library itself is built
-without the flags so consumers decide.
+The VK bundle includes the OK-host branches, because OK is the same platform. The library itself
+is built without the flags so consumers decide.
 
-Playground scripts: `build:all`, `build:telegram`, `build:vk`, `build:ok`, `build:max`.
+Playground scripts: `build:all`, `build:telegram`, `build:vk`, `build:max`.
 
 ## Packaging
 
@@ -95,7 +98,7 @@ Playground scripts: `build:all`, `build:telegram`, `build:vk`, `build:ok`, `buil
 - Detection and adapters are tested with a fake `window` (`test-utils.ts`), and `@vkontakte/vk-bridge` is mocked.
 - React hooks are tested with Testing Library against a fake platform.
 - Bundle content is verified by `scripts/check-bundles.mjs` on real build output.
-- Not covered automatically: behavior inside real Telegram/VK/OK/MAX clients. Check manually with the playground.
+- Not covered automatically: behavior inside real Telegram, VK (including an OK host) and MAX clients. Check manually with the playground.
 
 ## Extending
 

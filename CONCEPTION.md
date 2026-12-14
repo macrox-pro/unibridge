@@ -2,7 +2,7 @@
 
 ## Problem
 
-Mini-app platforms (Telegram, VK, OK, MAX) offer similar capabilities through different,
+Mini-app platforms (Telegram, VK, MAX) offer similar capabilities through different,
 incompatible bridges: different globals, launch-data formats, event models, and version
 gates. Teams that ship one app to several platforms write and maintain an adapter layer
 per platform, and they ship every platform's code to every user.
@@ -57,7 +57,7 @@ coding model implements. Roles and model tiers are defined in `docs/agents/workf
 
 ## Success criteria for v0
 
-- Telegram, VK, OK and MAX launch data and the eight universal features work through one API.
+- Telegram, VK (including an OK host) and MAX launch data and the universal features work through one API.
 - A playground app builds in five variants; single-platform bundles contain no code of other platforms (checked by `yarn check:bundles`).
 - A custom platform can be added without changing the library.
 - The React package exposes state through `useSyncExternalStore` with no tearing.

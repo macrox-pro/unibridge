@@ -5,5 +5,4 @@
  */
 declare const __UNIBRIDGE_TELEGRAM__: boolean | undefined
 declare const __UNIBRIDGE_VK__: boolean | undefined
-declare const __UNIBRIDGE_OK__: boolean | undefined
 declare const __UNIBRIDGE_MAX__: boolean | undefined

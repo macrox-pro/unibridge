@@ -29,9 +29,9 @@ describe('platform detection', () => {
     expect(bridge.platform).toBe('max')
   })
 
-  it('detects VK and tells OK apart by vk_client', () => {
+  it('detects VK, including an OK host', () => {
     expect(createBridge({ env: fakeEnv({ search: VK_QUERY }) }).platform).toBe('vk')
-    expect(createBridge({ env: fakeEnv({ search: `${VK_QUERY}&vk_client=ok` }) }).platform).toBe('ok')
+    expect(createBridge({ env: fakeEnv({ search: `${VK_QUERY}&vk_client=ok` }) }).platform).toBe('vk')
   })
 
   it('remembers VK launch parameters after the query string is gone', () => {
@@ -60,7 +60,7 @@ describe('platform detection', () => {
   })
 
   it('includes every built-in platform when no build flags are defined', () => {
-    expect(getBuiltinPlatforms().map((p) => p.id)).toEqual(['telegram', 'max', 'ok', 'vk'])
+    expect(getBuiltinPlatforms().map((p) => p.id)).toEqual(['telegram', 'max', 'vk'])
   })
 })
 

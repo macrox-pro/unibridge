@@ -19,7 +19,6 @@ const EXPECTED = {
   telegram: ['telegram'],
   max: ['max'],
   vk: ['vk-family'],
-  ok: ['vk-family'],
 }
 
 function readAll(dir) {

@@ -1,0 +1,47 @@
+# MAX Bridge methods
+
+Labels: `universal`, `nativeOf`, `not wrapped`. Methods refer to `window.WebApp`.
+
+## Core
+
+- `ready` — universal — lifecycle.ready
+- `close` — universal — lifecycle.close
+- `openLink` — universal — links.openLink
+- `openMaxLink` — nativeOf
+- `getLaunchContext` — nativeOf
+- `getViewportSize` — nativeOf
+- `requestScreenMaxBrightness` / `restoreScreenBrightness` — nativeOf
+- `enableVerticalSwipes` / `disableVerticalSwipes` — nativeOf
+- `lockOrientation` / `unlockOrientation` — nativeOf
+
+## Chrome and dialogs
+
+- `BackButton.show/hide/onClick/offClick/isVisible` — universal — backButton
+- `enableClosingConfirmation` / `disableClosingConfirmation` — universal — closingConfirmation
+- Native alert/confirm/popup — not wrapped — MAX Bridge does not expose Telegram-style dialogs; `dialog` is absent
+
+## Feedback and QR
+
+- `HapticFeedback.impactOccurred/notificationOccurred/selectionChanged` — universal — haptics on ios/android; option `max.disableVibrationFallback`
+- `openCodeReader(fileSelect?)` — universal — qr.scan; option `max.fileSelect` (default `true`)
+
+## Storage and biometrics
+
+- `DeviceStorage.*` — universal — storage on ios/android
+- `SecureStorage.*` — universal — secureStorage on ios/android; max 10 keys
+- `BiometricManager.*` — not wrapped — biometrics scheduled later
+- `NfcManager.*` — not wrapped — NFC is Android-only and single-platform
+- `PermissionsManager.*` — nativeOf — camera/mic access for getUserMedia flows
+
+## Sharing and files
+
+- `shareContent` / `shareMaxContent` — not wrapped — share scheduled later
+- `downloadFile` — not wrapped — download scheduled later
+- `requestContact` — universal — phone.request; returns `phone` plus proof fields
+
+## Data
+
+- `initData` / `initDataUnsafe` — universal — launch.user, startParam, signedPayload, extras.max
+- `platform` / `version` — used for feature gates (haptics/storage only on mobile)
+
+Source: https://dev.max.ru/docs/webapps/bridge and `https://st.max.ru/js/max-web-app.js`.

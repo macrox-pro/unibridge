@@ -4,7 +4,7 @@ import { resolvePlatforms, unibridge } from './index'
 
 describe('resolvePlatforms', () => {
   it('keeps every platform by default', () => {
-    expect(resolvePlatforms({}, 'production', undefined)).toEqual(['telegram', 'vk', 'ok', 'max'])
+    expect(resolvePlatforms({}, 'production', undefined)).toEqual(['telegram', 'vk', 'max'])
   })
 
   it('uses the Vite mode when it is a platform id', () => {
@@ -13,7 +13,7 @@ describe('resolvePlatforms', () => {
 
   it('prefers the option, then the environment variable, then the mode', () => {
     expect(resolvePlatforms({ platforms: ['max'] }, 'telegram', 'vk')).toEqual(['max'])
-    expect(resolvePlatforms({}, 'telegram', 'vk, ok')).toEqual(['vk', 'ok'])
+    expect(resolvePlatforms({}, 'telegram', 'vk, max')).toEqual(['vk', 'max'])
   })
 
   it('rejects unknown platform ids', () => {
@@ -23,7 +23,7 @@ describe('resolvePlatforms', () => {
 
 describe('unibridge plugin', () => {
   it('defines one boolean flag per platform', () => {
-    const plugin = unibridge({ platforms: ['vk', 'ok'] })
+    const plugin = unibridge({ platforms: ['vk'] })
     const config = (plugin.config as (c: object, e: { mode: string; command: string }) => { define: object })(
       {},
       { mode: 'production', command: 'build' },
@@ -31,7 +31,6 @@ describe('unibridge plugin', () => {
     expect(config.define).toEqual({
       __UNIBRIDGE_TELEGRAM__: 'false',
       __UNIBRIDGE_VK__: 'true',
-      __UNIBRIDGE_OK__: 'true',
       __UNIBRIDGE_MAX__: 'false',
     })
   })

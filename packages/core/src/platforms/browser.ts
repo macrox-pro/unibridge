@@ -1,3 +1,4 @@
+import { createStorage } from '../storage'
 import type { AdapterSession, FeatureMap, PlatformAdapter } from '../types'
 import { createMediaQueryTheme } from '../utils'
 
@@ -23,12 +24,14 @@ export const browserAdapter: PlatformAdapter<Window | undefined> = {
       }
     })()
     if (local) {
-      features.storage = {
-        scope: 'device',
-        get: async (key) => local.getItem(key),
-        set: async (key, value) => local.setItem(key, value),
-        remove: async (key) => local.removeItem(key),
-      }
+      features.storage = createStorage(
+        {},
+        {
+          get: async (key) => local.getItem(key),
+          set: async (key, value) => local.setItem(key, value),
+          remove: async (key) => local.removeItem(key),
+        },
+      )
     }
 
     return {

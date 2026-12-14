@@ -1,10 +1,9 @@
 import type { PlatformDefinition } from '../types'
 import { maxPlatform } from './max'
-import { okPlatform } from './ok'
 import { telegramPlatform } from './telegram'
 import { vkPlatform } from './vk'
 
-export { maxPlatform, okPlatform, telegramPlatform, vkPlatform }
+export { maxPlatform, telegramPlatform, vkPlatform }
 
 /**
  * Built-in platforms enabled for this build. Each condition is a compile-time
@@ -16,8 +15,6 @@ export function getBuiltinPlatforms(): PlatformDefinition[] {
   const platforms: PlatformDefinition[] = []
   if (typeof __UNIBRIDGE_TELEGRAM__ === 'undefined' || __UNIBRIDGE_TELEGRAM__) platforms.push(telegramPlatform)
   if (typeof __UNIBRIDGE_MAX__ === 'undefined' || __UNIBRIDGE_MAX__) platforms.push(maxPlatform)
-  // OK is checked before VK because both read the same launch parameters.
-  if (typeof __UNIBRIDGE_OK__ === 'undefined' || __UNIBRIDGE_OK__) platforms.push(okPlatform)
   if (typeof __UNIBRIDGE_VK__ === 'undefined' || __UNIBRIDGE_VK__) platforms.push(vkPlatform)
   return platforms
 }

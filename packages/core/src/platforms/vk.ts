@@ -1,11 +1,11 @@
 import type { PlatformDefinition } from '../types'
-import { isOkLaunch, readVkLaunch } from './vk-launch'
+import { readVkLaunch } from './vk-launch'
 
+/** VK and OK. OK is the same bridge (`vk_client=ok` or a `vk_platform` ending in `_ok`). */
 export const vkPlatform: PlatformDefinition = {
   id: 'vk',
   detect(env) {
-    const launch = readVkLaunch(env)
-    return launch !== undefined && !isOkLaunch(launch)
+    return readVkLaunch(env) !== undefined
   },
-  load: () => import('./vk-family.adapter').then((m) => m.createVkFamilyAdapter('vk')),
+  load: () => import('./vk.adapter').then((module) => module.vkAdapter),
 }

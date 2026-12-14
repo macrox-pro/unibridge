@@ -6,6 +6,7 @@ export type UnibridgeErrorCode =
   | 'unsupported_feature'
   | 'user_declined'
   | 'request_failed'
+  | 'invalid_argument'
 
 export class UnibridgeError extends Error {
   readonly code: UnibridgeErrorCode

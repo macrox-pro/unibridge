@@ -3,7 +3,7 @@ import type { Environment } from '../types'
 const STORAGE_KEY = 'unibridge:vk-launch'
 
 export interface VkLaunch {
-  /** Raw query string without the leading `?`. Signed by VK/OK with `sign`. */
+  /** Raw query string without the leading `?`. Signed by the VK Bridge host (VK or OK) with `sign`. */
   raw: string
   params: URLSearchParams
 }
@@ -13,7 +13,7 @@ function isLaunch(params: URLSearchParams): boolean {
 }
 
 /**
- * Reads VK/OK launch parameters from the URL. Mini apps lose the query string after
+ * Reads VK Bridge launch parameters from the URL, including an OK host. Mini apps lose the query string after
  * in-app navigation, so the first successful read is kept in sessionStorage.
  */
 export function readVkLaunch(env: Environment): VkLaunch | undefined {

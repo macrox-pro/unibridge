@@ -1,6 +1,6 @@
 # AGENTS.md
 
-unibridge: one bridge API for mini-apps on Telegram, VK, OK and MAX, extensible to more
+unibridge: one bridge API for mini-apps on Telegram, VK (including OK) and MAX, extensible to more
 platforms. Packages: `@unibridge/core`, `@unibridge/react`. Vite only.
 
 Keep this file short. Add a rule only after an agent failed without it; delete rules that
@@ -66,4 +66,5 @@ Never commit or push unless the human asked. Never skip hooks or verification.
 - `docs/agents/workflow.md`: roles, task states, model routing.
 - `docs/agents/harness.md`: gates, loop limits, escalation.
 - `docs/platforms/mapping.md`: per-platform capability matrix and API mapping.
+- `docs/platforms/methods.md`: universal vs options vs `nativeOf`, plus per-platform inventories.
 - `docs/plans/ROADMAP.md`: ordered backlog. `docs/decisions/`: ADRs.
