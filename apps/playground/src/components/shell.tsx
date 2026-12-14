@@ -13,7 +13,9 @@ export function Shell(props: {
   platform: string | null | undefined
   collecting: boolean
   summary: ReportSummary | null
+  hasReport: boolean
   onCollect: () => void
+  onCopyReport: () => void
   session: ReactNode
   capabilities: ReactNode
   hostControls: ReactNode
@@ -89,14 +91,34 @@ export function Shell(props: {
       <div className="sticky bottom-0 z-40 border-t border-mist-200 bg-white/95 px-4 py-3 backdrop-blur md:hidden dark:border-mist-800 dark:bg-mist-950/95">
         <div className={cn('mx-auto flex max-w-7xl flex-col', controlGap)}>
           {props.summary ? <SummaryBadges summary={props.summary} /> : null}
-          <ActionButton
-            testId="collect-report-mobile"
-            label={props.collecting ? 'Collecting…' : 'Collect report'}
-            disabled={props.collecting}
-            variant="primary"
-            className="w-full"
-            onClick={props.onCollect}
-          />
+          {props.hasReport ? (
+            <div className={cn('flex', controlGap)}>
+              <ActionButton
+                testId="collect-report-mobile"
+                label={props.collecting ? 'Refreshing…' : 'Refresh report'}
+                disabled={props.collecting}
+                variant="primary"
+                className="min-w-0 flex-1"
+                onClick={props.onCollect}
+              />
+              <ActionButton
+                testId="copy-report-mobile"
+                label="Copy report"
+                disabled={props.collecting}
+                className="min-w-0 flex-1"
+                onClick={props.onCopyReport}
+              />
+            </div>
+          ) : (
+            <ActionButton
+              testId="collect-report-mobile"
+              label={props.collecting ? 'Collecting…' : 'Collect report'}
+              disabled={props.collecting}
+              variant="primary"
+              className="w-full"
+              onClick={props.onCollect}
+            />
+          )}
         </div>
       </div>
     </div>

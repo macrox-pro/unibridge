@@ -3,8 +3,9 @@
 Private demo app and manual verification console for unibridge. It shows the session,
 every `FeatureMap` capability (`yes` / `no` per host), action buttons for each feature, host
 controls with fallbacks, and a result log. **Collect report** writes one JSON on the device
-(clipboard and a download): session snapshot, safe API probes (`probed`), and `needs-human`
-rows. Nothing is uploaded.
+(clipboard via Collect / Refresh / Copy report): session snapshot, safe API probes (`probed`), and
+`needs-human` rows. Nothing is uploaded. On narrow viewports the sticky bar switches to
+**Refresh report** + **Copy report** after the first collect.
 
 UI is built with **Tailwind CSS v4.3** via `@tailwindcss/vite` (no PostCSS config), kebab-case
 modules under `src/components/` / `src/hooks/` / `src/lib/report/`, and class merging through
