@@ -207,9 +207,11 @@ function buildLocation(manager: TelegramLocationManager): LocationFeature {
         try {
           manager.init(() => resolve())
         } catch (cause) {
-          initTask = undefined
           reject(new UnibridgeError('request_failed', 'Telegram LocationManager.init failed', { cause }))
         }
+      }).catch((error: unknown) => {
+        initTask = undefined
+        throw error
       })
     }
     return initTask

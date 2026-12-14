@@ -1,14 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { createBridge } from '../bridge'
 import { fakeEnv } from '../test-utils'
-
-const sdk = vi.hoisted(() => ({
-  send: vi.fn(),
-  subscribe: vi.fn(),
-  supports: vi.fn(() => true),
-}))
-vi.mock('@vkontakte/vk-bridge', () => ({ default: sdk }))
 
 describe('Telegram adapter', () => {
   function telegramEnv(
@@ -96,7 +89,7 @@ describe('Telegram adapter', () => {
     expect(bridge.require('storage').limits.maxTotalBytes).toBe(5_242_880)
   })
 
-  it('exposes device storage limits and no cloud storage on early 9.x wait — cloud at 6.9', async () => {
+  it('exposes storage, cloudStorage and secureStorage on Telegram 9.1', async () => {
     const { env } = telegramEnv('9.1')
     const bridge = createBridge({ env })
     await bridge.connect()
@@ -171,8 +164,11 @@ describe('Telegram adapter', () => {
     expect(WebApp.LocationManager.getLocation).toHaveBeenCalledTimes(2)
   })
 
-  it('maps Telegram location errors and omits null accuracy', async () => {
+  it('maps Telegram location errors, omits null accuracy, and recovers from sync init throws', async () => {
     const { env, WebApp } = telegramEnv('8.0')
+    WebApp.LocationManager.init.mockImplementationOnce(() => {
+      throw new Error('bridge busy')
+    })
     WebApp.LocationManager.getLocation.mockImplementation((cb: (data: unknown) => void) => {
       cb({
         latitude: 1,
@@ -189,6 +185,8 @@ describe('Telegram adapter', () => {
     })
     const bridge = createBridge({ env })
     await bridge.connect()
+
+    await expect(bridge.require('location').get()).rejects.toMatchObject({ code: 'request_failed' })
     await expect(bridge.require('location').get()).resolves.toEqual({ lat: 1, lng: 2 })
 
     WebApp.LocationManager.getLocation.mockImplementation((cb: (data: unknown) => void) => {
@@ -392,276 +390,5 @@ describe('Telegram adapter', () => {
     const bridge = createBridge({ env })
     await bridge.connect()
     await expect(bridge.require('qr').scan()).rejects.toMatchObject({ code: 'user_declined' })
-  })
-})
-
-describe('MAX adapter', () => {
-  function maxEnv(platform: string, extra?: { chat_type?: string; chat_instance?: string }) {
-    const WebApp = {
-      initData: 'query_id=1&hash=abc',
-      initDataUnsafe: {
-        start_param: 'go',
-        ...(extra?.chat_type ? { chat_type: extra.chat_type } : {}),
-        ...(extra?.chat_instance ? { chat_instance: extra.chat_instance } : {}),
-        user: { id: 9, first_name: 'Bob' },
-      },
-      platform,
-      version: '26.1',
-      ready: vi.fn(),
-      close: vi.fn(),
-      openLink: vi.fn(),
-      enableClosingConfirmation: vi.fn(),
-      disableClosingConfirmation: vi.fn(),
-      requestContact: vi.fn(async () => ({ phone: '+7000', hash: 'h', auth_date: 5 })),
-      openCodeReader: vi.fn(async () => ({ value: 'qr' })),
-      shareContent: vi.fn(async (): Promise<{ status: 'shared' | 'cancelled' }> => ({ status: 'shared' })),
-      HapticFeedback: {
-        impactOccurred: vi.fn(async () => {}),
-        notificationOccurred: vi.fn(async () => {}),
-        selectionChanged: vi.fn(async () => {}),
-      },
-      BackButton: { show: vi.fn(), hide: vi.fn(), onClick: vi.fn(), offClick: vi.fn() },
-      DeviceStorage: {
-        setItem: vi.fn(async () => {}),
-        getItem: vi.fn(async () => ({ value: 'v' })),
-        removeItem: vi.fn(async () => {}),
-      },
-      SecureStorage: {
-        setItem: vi.fn(async () => {}),
-        getItem: vi.fn(async () => ({ value: 's' })),
-        removeItem: vi.fn(async () => {}),
-      },
-    }
-    return { WebApp, env: fakeEnv({ hash: `#WebAppData=x&WebAppPlatform=${platform}`, globals: { WebApp } }) }
-  }
-
-  it('maps launch data and the phone proof', async () => {
-    const { env } = maxEnv('ios')
-    const bridge = createBridge({ env })
-    const launch = await bridge.connect()
-    expect(launch).toMatchObject({ platform: 'max', os: 'ios', user: { id: '9' }, startParam: 'go' })
-    await expect(bridge.require('phone').request()).resolves.toEqual({
-      phone: '+7000',
-      proof: { hash: 'h', auth_date: 5 },
-    })
-    await expect(bridge.require('storage').get('k')).resolves.toBe('v')
-  })
-
-  it('offers haptics, storage and share on mobile clients only', async () => {
-    const mobile = createBridge({ env: maxEnv('android').env })
-    await mobile.connect()
-    expect(mobile.supports('haptics')).toBe(true)
-    expect(mobile.supports('secureStorage')).toBe(true)
-    expect(mobile.supports('share')).toBe(true)
-    expect(mobile.supports('location')).toBe(false)
-    expect(mobile.require('secureStorage').limits.maxKeys).toBe(10)
-    await expect(mobile.require('secureStorage').get('k')).resolves.toBe('s')
-
-    const desktop = createBridge({ env: maxEnv('desktop').env })
-    await desktop.connect()
-    expect(desktop.supports('haptics')).toBe(false)
-    expect(desktop.supports('storage')).toBe(false)
-    expect(desktop.supports('secureStorage')).toBe(false)
-    expect(desktop.supports('share')).toBe(false)
-    expect(desktop.supports('location')).toBe(false)
-  })
-
-  it('shares through shareContent and maps cancelled to user_declined', async () => {
-    const { env, WebApp } = maxEnv('ios')
-    const bridge = createBridge({ env })
-    await bridge.connect()
-    await bridge.require('share').share({ link: 'https://example.com', text: 'hi' })
-    expect(WebApp.shareContent).toHaveBeenCalledWith({ link: 'https://example.com', text: 'hi' })
-    await expect(bridge.require('share').share({})).rejects.toMatchObject({ code: 'invalid_argument' })
-
-    WebApp.shareContent.mockResolvedValueOnce({ status: 'cancelled' as const })
-    await expect(bridge.require('share').share({ text: 'x' })).rejects.toMatchObject({ code: 'user_declined' })
-  })
-
-  it('passes disableVibrationFallback through on mobile', async () => {
-    const { env, WebApp } = maxEnv('ios')
-    const bridge = createBridge({ env })
-    await bridge.connect()
-    const haptics = bridge.require('haptics')
-    haptics.impact('light', { max: { disableVibrationFallback: true } })
-    expect(WebApp.HapticFeedback.impactOccurred).toHaveBeenCalledWith('light', true)
-    haptics.impact('light')
-    expect(WebApp.HapticFeedback.impactOccurred).toHaveBeenCalledWith('light', false)
-    haptics.notification('success', { max: { disableVibrationFallback: true } })
-    expect(WebApp.HapticFeedback.notificationOccurred).toHaveBeenCalledWith('success', true)
-    haptics.selection({ max: { disableVibrationFallback: true } })
-    expect(WebApp.HapticFeedback.selectionChanged).toHaveBeenCalledWith(true)
-  })
-
-  it('puts MAX chat fields into extras.max', async () => {
-    const { env } = maxEnv('ios', { chat_type: 'group', chat_instance: 'm1' })
-    const bridge = createBridge({ env })
-    const launch = await bridge.connect()
-    expect(launch.extras).toEqual({ max: { chatType: 'group', chatInstance: 'm1' } })
-    expect(launch.extras?.telegram).toBeUndefined()
-  })
-
-  it('MAX and VK do not expose dialog', async () => {
-    const max = createBridge({ env: maxEnv('ios').env })
-    await max.connect()
-    expect(max.supports('dialog')).toBe(false)
-  })
-
-  it('MAX scan passes fileSelect and reads value', async () => {
-    const { env, WebApp } = maxEnv('ios')
-    const bridge = createBridge({ env })
-    await bridge.connect()
-    await expect(bridge.require('qr').scan()).resolves.toBe('qr')
-    expect(WebApp.openCodeReader).toHaveBeenCalledWith(true)
-    WebApp.openCodeReader.mockClear()
-    await expect(bridge.require('qr').scan({ max: { fileSelect: false } })).resolves.toBe('qr')
-    expect(WebApp.openCodeReader).toHaveBeenCalledWith(false)
-  })
-})
-
-describe('VK and OK adapter', () => {
-  beforeEach(() => {
-    sdk.send.mockReset()
-    sdk.subscribe.mockReset()
-    sdk.supports.mockReset()
-    sdk.supports.mockReturnValue(true)
-    sdk.send.mockImplementation(async (method: string) => {
-      if (method === 'VKWebAppGetUserInfo') return { first_name: 'Ivan', last_name: 'P', photo_200: 'p.png' }
-      if (method === 'VKWebAppStorageGet') return { keys: [{ key: 'k', value: 'v' }] }
-      if (method === 'VKWebAppGetPhoneNumber') return { phone_number: '+7111', sign: 's' }
-      if (method === 'VKWebAppOpenCodeReader') return { code_data: 'vk-qr' }
-      if (method === 'VKWebAppGetGeodata') return { available: 1, lat: 55.75, long: 37.62, accuracy: 15 }
-      return { result: true }
-    })
-  })
-
-  const query = '?vk_app_id=1&vk_user_id=7&vk_platform=mobile_iphone&vk_language=ru&sign=abc&vk_ref=feat'
-
-  it('initialises VK, maps launch params and exposes account storage', async () => {
-    const bridge = createBridge({ env: fakeEnv({ search: query, hash: '#promo' }) })
-    const launch = await bridge.connect()
-    expect(sdk.send).toHaveBeenCalledWith('VKWebAppInit')
-    expect(launch).toMatchObject({
-      platform: 'vk',
-      os: 'ios',
-      locale: 'ru',
-      startParam: 'promo',
-      user: { id: '7', firstName: 'Ivan' },
-      signedPayload: { kind: 'vk-launch-params', raw: query.slice(1) },
-      extras: { vk: { client: 'vk', ref: 'feat', appId: '1', platform: 'mobile_iphone' } },
-    })
-    expect(bridge.supports('storage')).toBe(false)
-    expect(bridge.supports('cloudStorage')).toBe(true)
-    await expect(bridge.require('cloudStorage').get('k')).resolves.toBe('v')
-    await expect(bridge.require('phone').request()).resolves.toEqual({ phone: '+7111', proof: { sign: 's' } })
-    expect(bridge.supports('backButton')).toBe(false)
-  })
-
-  it('exposes cloud storage and reads an empty value as null', async () => {
-    sdk.send.mockImplementation(async (method: string) => {
-      if (method === 'VKWebAppStorageGet') return { keys: [{ key: 'k', value: '' }] }
-      return { result: true }
-    })
-    const bridge = createBridge({ env: fakeEnv({ search: query }) })
-    await bridge.connect()
-    expect(bridge.supports('storage')).toBe(false)
-    expect(bridge.supports('cloudStorage')).toBe(true)
-    await expect(bridge.require('cloudStorage').get('k')).resolves.toBeNull()
-  })
-
-  it('keeps an OK host on the vk platform without storage or phone, and haptics on iOS only', async () => {
-    const ios = createBridge({ env: fakeEnv({ search: `${query}&vk_client=ok` }) })
-    await ios.connect()
-    expect(ios.platform).toBe('vk')
-    expect(ios.supports('storage')).toBe(false)
-    expect(ios.supports('cloudStorage')).toBe(false)
-    expect(ios.supports('phone')).toBe(false)
-    expect(ios.supports('share')).toBe(true)
-    expect(ios.supports('location')).toBe(false)
-    expect(ios.supports('haptics')).toBe(true)
-    expect(ios.launch.extras).toEqual({
-      vk: { client: 'ok', ref: 'feat', appId: '1', platform: 'mobile_iphone' },
-    })
-
-    const android = createBridge({
-      env: fakeEnv({ search: query.replace('mobile_iphone', 'mobile_android') + '&vk_client=ok' }),
-    })
-    await android.connect()
-    expect(android.supports('haptics')).toBe(false)
-  })
-
-  it('shares through VKWebAppShare with defined fields only', async () => {
-    const bridge = createBridge({ env: fakeEnv({ search: query }) })
-    await bridge.connect()
-    expect(bridge.supports('share')).toBe(true)
-    await bridge.require('share').share({ link: 'https://example.com', text: 'hi' }, { vk: { userId: 42 } })
-    expect(sdk.send).toHaveBeenCalledWith('VKWebAppShare', {
-      link: 'https://example.com',
-      text: 'hi',
-      user_id: 42,
-    })
-    await expect(bridge.require('share').share({})).rejects.toMatchObject({ code: 'invalid_argument' })
-
-    sdk.send.mockRejectedValueOnce({
-      error_type: 'client_error',
-      error_data: { error_reason: 'User denied' },
-    })
-    await expect(bridge.require('share').share({ link: 'https://example.com' })).rejects.toMatchObject({
-      code: 'user_declined',
-    })
-  })
-
-  it('maps haptic styles that VK lacks', async () => {
-    const bridge = createBridge({ env: fakeEnv({ search: query }) })
-    await bridge.connect()
-    bridge.require('haptics').impact('rigid')
-    expect(sdk.send).toHaveBeenCalledWith('VKWebAppTapticImpactOccurred', { style: 'heavy' })
-  })
-
-  it('nativeOf throws platform_unavailable for a different platform', async () => {
-    const bridge = createBridge({ env: fakeEnv({ search: query }) })
-    await bridge.connect()
-    expect(() => bridge.nativeOf('telegram')).toThrow(expect.objectContaining({ code: 'platform_unavailable' }))
-  })
-
-  it('MAX and VK do not expose dialog', async () => {
-    const bridge = createBridge({ env: fakeEnv({ search: query }) })
-    await bridge.connect()
-    expect(bridge.supports('dialog')).toBe(false)
-  })
-
-  it('VK scan uses OpenCodeReader', async () => {
-    const bridge = createBridge({ env: fakeEnv({ search: query }) })
-    await bridge.connect()
-    await expect(bridge.require('qr').scan()).resolves.toBe('vk-qr')
-    expect(sdk.send).toHaveBeenCalledWith('VKWebAppOpenCodeReader')
-    expect(sdk.send).not.toHaveBeenCalledWith('VKWebAppOpenQR')
-
-    sdk.supports.mockImplementation(((method: string) => method !== 'VKWebAppOpenCodeReader') as typeof sdk.supports)
-    const no = createBridge({ env: fakeEnv({ search: query }) })
-    await no.connect()
-    expect(no.supports('qr')).toBe(false)
-  })
-
-  it('reads VK geodata and maps unavailable and declined errors', async () => {
-    const bridge = createBridge({ env: fakeEnv({ search: query }) })
-    await bridge.connect()
-    expect(bridge.supports('location')).toBe(true)
-    await expect(bridge.require('location').get()).resolves.toEqual({ lat: 55.75, lng: 37.62, accuracy: 15 })
-    expect(sdk.send).toHaveBeenCalledWith('VKWebAppGetGeodata')
-
-    sdk.send.mockResolvedValueOnce({ available: 0 })
-    await expect(bridge.require('location').get()).rejects.toMatchObject({ code: 'request_failed' })
-
-    sdk.send.mockRejectedValueOnce({
-      error_type: 'client_error',
-      error_data: { error_reason: 'User denied' },
-    })
-    await expect(bridge.require('location').get()).rejects.toMatchObject({ code: 'user_declined' })
-
-    sdk.supports.mockImplementation(((method: string) => method !== 'VKWebAppGetGeodata') as typeof sdk.supports)
-    const no = createBridge({ env: fakeEnv({ search: query }) })
-    await no.connect()
-    expect(no.supports('location')).toBe(false)
   })
 })
