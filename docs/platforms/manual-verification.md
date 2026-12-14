@@ -173,7 +173,7 @@ in `PROGRESS.md`. Attach the report JSON.
 | Open with tryInstantView         | does not throw; Instant View when client supports it                                  |      |      |       |
 | Haptics                          | impact / notification / selection succeed on supported clients                        |      |      |       |
 | Back button                      | off by default (Telegram shows ✕); Toggle backButton → Back; press increments counter |      |      |       |
-| mainButton (native)              | Toggle mainButton shows Telegram MainButton; rename updates label without flicker     |      |      |       |
+| mainButton (native)              | off by default; Toggle mainButton shows Telegram MainButton; rename without flicker   |      |      |       |
 | secondaryButton (Bot API ≥ 7.10) | Toggle secondaryButton shows SecondaryButton; below 7.10 uses fallback slot           |      |      |       |
 | Closing confirmation             | enable then try close (prompt when supported)                                         |      |      |       |
 | storage Set/Get/Remove           | works when capability `yes` (Bot API ≥ 9.0)                                           |      |      |       |

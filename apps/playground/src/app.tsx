@@ -46,7 +46,7 @@ export function App() {
   const [backPresses, setBackPresses] = useState(0)
   // Off by default so Telegram keeps the host close control until Back is toggled on.
   const [backEnabled, setBackEnabled] = useState(false)
-  const [mainEnabled, setMainEnabled] = useState(true)
+  const [mainEnabled, setMainEnabled] = useState(false)
   const [secondaryEnabled, setSecondaryEnabled] = useState(false)
   const [mainLabel, setMainLabel] = useState('Main action')
 
