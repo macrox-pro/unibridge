@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 
 import { cn } from '../lib/cn'
 import type { ReportSummary } from '../report'
@@ -20,13 +20,19 @@ export function Shell(props: {
   resultLog: ReactNode
   report: ReactNode
 }) {
-  const dark = props.scheme === 'dark'
+  // Keep the pre-paint bootstrap (prefers-color-scheme) until the host scheme is known —
+  // otherwise React would briefly strip `.dark` and flash white.
+  const [bootDark] = useState(() => document.documentElement.classList.contains('dark'))
+  const dark = props.scheme === 'dark' ? true : props.scheme === 'light' ? false : bootDark
 
   useEffect(() => {
+    if (props.scheme !== 'dark' && props.scheme !== 'light') return
     const root = document.documentElement
-    root.classList.toggle('dark', dark)
-    root.style.colorScheme = dark ? 'dark' : 'light'
-  }, [dark])
+    const nextDark = props.scheme === 'dark'
+    root.classList.toggle('dark', nextDark)
+    root.classList.toggle('light', !nextDark)
+    root.style.colorScheme = nextDark ? 'dark' : 'light'
+  }, [props.scheme])
 
   const statusTone = props.status === 'ready' ? 'emerald' : props.status === 'error' ? 'rose' : 'amber'
 

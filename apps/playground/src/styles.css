@@ -39,6 +39,16 @@
     background-color: var(--color-mist-950);
     color: var(--color-mist-50);
   }
+
+  /* Match the index.html bootstrap until `.dark` / `.light` is applied. */
+  @media (prefers-color-scheme: dark) {
+    html:not(.light),
+    html:not(.light) body {
+      background-color: var(--color-mist-950);
+      color: var(--color-mist-50);
+      color-scheme: dark;
+    }
+  }
 }
 
 @theme {
