@@ -8,6 +8,7 @@ import type {
   ColorScheme,
   FeatureMap,
   LaunchInfo,
+  Location,
   OperatingSystem,
   PlatformAdapter,
   ThemeFeature,
@@ -194,6 +195,31 @@ export const vkAdapter: PlatformAdapter<VkBridge> = {
           throw wrapFailure('VKWebAppShare failed', cause)
         }
       },
+    }
+
+    if (client === 'vk' && bridge.supports('VKWebAppGetGeodata')) {
+      features.location = {
+        async get() {
+          try {
+            const data = await bridge.send('VKWebAppGetGeodata')
+            if (!data.available) {
+              throw new UnibridgeError('request_failed', 'VK location services are unavailable')
+            }
+            const { lat, long: lng, accuracy } = data
+            if (typeof lat !== 'number' || !Number.isFinite(lat) || typeof lng !== 'number' || !Number.isFinite(lng)) {
+              throw new UnibridgeError('request_failed', 'VKWebAppGetGeodata returned invalid coordinates')
+            }
+            const location: Location = { lat, lng }
+            if (typeof accuracy === 'number' && Number.isFinite(accuracy) && accuracy >= 0) {
+              location.accuracy = accuracy
+            }
+            return location
+          } catch (cause) {
+            if (cause instanceof UnibridgeError) throw cause
+            throw wrapFailure('VKWebAppGetGeodata failed', cause)
+          }
+        },
+      }
     }
 
     return { launch, features, native: bridge }

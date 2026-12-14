@@ -10,6 +10,7 @@ Labels: `universal`, `nativeOf`, `not wrapped`. Methods refer to `window.WebApp`
 - `openMaxLink` — nativeOf
 - `getLaunchContext` — nativeOf
 - `getViewportSize` — nativeOf
+- Geolocation — absent — MAX Bridge has no WebApp location API (`request_geo_location` is a bot keyboard button only)
 - `requestScreenMaxBrightness` / `restoreScreenBrightness` — nativeOf
 - `enableVerticalSwipes` / `disableVerticalSwipes` — nativeOf
 - `lockOrientation` / `unlockOrientation` — nativeOf

@@ -8,6 +8,8 @@ import type {
   FeatureMap,
   ImpactStyle,
   LaunchInfo,
+  Location,
+  LocationFeature,
   OperatingSystem,
   PlatformAdapter,
   QrFeature,
@@ -83,6 +85,29 @@ export interface TelegramWebApp {
     getItem(key: string, callback: (error: string | null, value: string | null) => void): void
     removeItem(key: string, callback?: (error: string | null, ok: boolean | null) => void): void
   }
+  LocationManager?: TelegramLocationManager
+}
+
+export interface TelegramLocationData {
+  latitude: number
+  longitude: number
+  altitude: number | null
+  course: number | null
+  speed: number | null
+  horizontal_accuracy: number | null
+  vertical_accuracy: number | null
+  course_accuracy: number | null
+  speed_accuracy: number | null
+}
+
+export interface TelegramLocationManager {
+  isInited: boolean
+  isLocationAvailable: boolean
+  isAccessRequested: boolean
+  isAccessGranted: boolean
+  init(callback?: () => void): TelegramLocationManager
+  getLocation(callback: (data: TelegramLocationData | null) => void): TelegramLocationManager
+  openSettings(): TelegramLocationManager
 }
 
 function mapOs(platform: string): OperatingSystem {
@@ -201,6 +226,57 @@ function buildQr(webApp: TelegramWebApp): QrFeature {
   }
 }
 
+function mapTelegramLocation(data: {
+  latitude: number
+  longitude: number
+  horizontal_accuracy: number | null
+}): Location {
+  const { latitude: lat, longitude: lng, horizontal_accuracy } = data
+  if (typeof lat !== 'number' || !Number.isFinite(lat) || typeof lng !== 'number' || !Number.isFinite(lng)) {
+    throw new UnibridgeError('request_failed', 'Telegram LocationManager returned invalid coordinates')
+  }
+  const location: Location = { lat, lng }
+  if (typeof horizontal_accuracy === 'number' && Number.isFinite(horizontal_accuracy) && horizontal_accuracy >= 0) {
+    location.accuracy = horizontal_accuracy
+  }
+  return location
+}
+
+function buildLocation(manager: TelegramLocationManager): LocationFeature {
+  let initPromise: Promise<void> | undefined
+  const ensureInited = () => {
+    if (manager.isInited) return Promise.resolve()
+    if (!initPromise) {
+      initPromise = new Promise((resolve) => {
+        manager.init(() => resolve())
+      })
+    }
+    return initPromise
+  }
+
+  return {
+    async get() {
+      await ensureInited()
+      if (!manager.isLocationAvailable) {
+        throw new UnibridgeError('request_failed', 'Telegram location services are unavailable')
+      }
+      return new Promise((resolve, reject) => {
+        manager.getLocation((data) => {
+          if (data === null) {
+            reject(new UnibridgeError('user_declined', 'The user declined to share the location'))
+            return
+          }
+          try {
+            resolve(mapTelegramLocation(data))
+          } catch (error) {
+            reject(error)
+          }
+        })
+      })
+    },
+  }
+}
+
 function buildFeatures(webApp: TelegramWebApp): Partial<FeatureMap> {
   const features: Partial<FeatureMap> = {
     lifecycle: { ready: () => webApp.ready(), close: () => webApp.close() },
@@ -277,6 +353,10 @@ function buildFeatures(webApp: TelegramWebApp): Partial<FeatureMap> {
   if (webApp.isVersionAtLeast('9.0')) {
     features.storage = createStorage({ maxTotalBytes: 5 * 1024 * 1024 }, wrapCallbackStorage(webApp.DeviceStorage))
     features.secureStorage = createStorage({ maxKeys: 10 }, wrapCallbackStorage(webApp.SecureStorage))
+  }
+
+  if (webApp.isVersionAtLeast('8.0') && webApp.LocationManager) {
+    features.location = buildLocation(webApp.LocationManager)
   }
 
   return features

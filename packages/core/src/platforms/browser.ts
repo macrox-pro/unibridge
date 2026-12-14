@@ -1,5 +1,6 @@
+import { UnibridgeError } from '../errors'
 import { createStorage } from '../storage'
-import type { AdapterSession, FeatureMap, PlatformAdapter } from '../types'
+import type { AdapterSession, FeatureMap, Location, PlatformAdapter } from '../types'
 import { createMediaQueryTheme } from '../utils'
 
 /**
@@ -32,6 +33,44 @@ export const browserAdapter: PlatformAdapter<Window | undefined> = {
           remove: async (key) => local.removeItem(key),
         },
       )
+    }
+
+    const geo = win?.navigator?.geolocation
+    if (geo) {
+      features.location = {
+        get() {
+          return new Promise((resolve, reject) => {
+            geo.getCurrentPosition(
+              (position) => {
+                const { latitude: lat, longitude: lng, accuracy } = position.coords
+                if (
+                  typeof lat !== 'number' ||
+                  !Number.isFinite(lat) ||
+                  typeof lng !== 'number' ||
+                  !Number.isFinite(lng)
+                ) {
+                  reject(new UnibridgeError('request_failed', 'Browser geolocation returned invalid coordinates'))
+                  return
+                }
+                const location: Location = { lat, lng }
+                if (typeof accuracy === 'number' && Number.isFinite(accuracy) && accuracy >= 0) {
+                  location.accuracy = accuracy
+                }
+                resolve(location)
+              },
+              (error) => {
+                if (error.code === 1) {
+                  reject(
+                    new UnibridgeError('user_declined', 'The user declined to share the location', { cause: error }),
+                  )
+                  return
+                }
+                reject(new UnibridgeError('request_failed', 'Browser geolocation failed', { cause: error }))
+              },
+            )
+          })
+        },
+      }
     }
 
     return {

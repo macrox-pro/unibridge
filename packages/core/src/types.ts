@@ -226,6 +226,22 @@ export interface ShareFeature {
   share(request: ShareRequest, options?: ShareOptions): Promise<void>
 }
 
+export interface Location {
+  lat: number
+  lng: number
+  /** Horizontal accuracy radius in meters, when reported by the host. */
+  accuracy?: number
+}
+
+export interface LocationFeature {
+  /**
+   * Requests a single location fix.
+   * Rejects `user_declined` when the user refuses access.
+   * Rejects `request_failed` when location services are unavailable or fail.
+   */
+  get(): Promise<Location>
+}
+
 /**
  * Universal feature surface. Extend it with module augmentation to add custom
  * features for your own platforms:
@@ -253,6 +269,7 @@ export interface FeatureMap {
   dialog: DialogFeature
   qr: QrFeature
   share: ShareFeature
+  location: LocationFeature
 }
 
 export type FeatureName = keyof FeatureMap

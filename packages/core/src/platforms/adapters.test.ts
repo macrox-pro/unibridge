@@ -56,6 +56,23 @@ describe('Telegram adapter', () => {
       DeviceStorage: { setItem: vi.fn(), getItem: vi.fn(), removeItem: vi.fn() },
       CloudStorage: { setItem: vi.fn(), getItem: vi.fn(), removeItem: vi.fn() },
       SecureStorage: { setItem: vi.fn(), getItem: vi.fn(), removeItem: vi.fn() },
+      LocationManager: {
+        isInited: false,
+        isLocationAvailable: true,
+        isAccessRequested: false,
+        isAccessGranted: false,
+        init: vi.fn(function (this: { isInited: boolean }, cb?: () => void) {
+          this.isInited = true
+          cb?.()
+          return this
+        }),
+        getLocation: vi.fn(function (this: object, _cb: (data: unknown) => void) {
+          return this
+        }),
+        openSettings: vi.fn(function (this: object) {
+          return this
+        }),
+      },
     }
     const hash = extra?.hash ?? '#tgWebAppData=x&tgWebAppPlatform=ios'
     const env = fakeEnv({ hash, globals: { Telegram: { WebApp } } })
@@ -114,6 +131,75 @@ describe('Telegram adapter', () => {
     const bridge = createBridge({ env })
     await bridge.connect()
     expect(bridge.supports('share')).toBe(false)
+  })
+
+  it('exposes location on Bot API >= 8.0 even when availability starts false', async () => {
+    const { env, WebApp } = telegramEnv('8.0')
+    WebApp.LocationManager.isLocationAvailable = false
+    const bridge = createBridge({ env })
+    await bridge.connect()
+    expect(bridge.supports('location')).toBe(true)
+
+    const old = createBridge({ env: telegramEnv('7.10').env })
+    await old.connect()
+    expect(old.supports('location')).toBe(false)
+  })
+
+  it('shares one LocationManager.init across parallel get calls', async () => {
+    const { env, WebApp } = telegramEnv('8.0')
+    WebApp.LocationManager.getLocation.mockImplementation((cb: (data: unknown) => void) => {
+      cb({
+        latitude: 55.75,
+        longitude: 37.62,
+        altitude: null,
+        course: null,
+        speed: null,
+        horizontal_accuracy: 12,
+        vertical_accuracy: null,
+        course_accuracy: null,
+        speed_accuracy: null,
+      })
+      return WebApp.LocationManager
+    })
+    const bridge = createBridge({ env })
+    await bridge.connect()
+    const location = bridge.require('location')
+    const [a, b] = await Promise.all([location.get(), location.get()])
+    expect(a).toEqual({ lat: 55.75, lng: 37.62, accuracy: 12 })
+    expect(b).toEqual({ lat: 55.75, lng: 37.62, accuracy: 12 })
+    expect(WebApp.LocationManager.init).toHaveBeenCalledTimes(1)
+    expect(WebApp.LocationManager.getLocation).toHaveBeenCalledTimes(2)
+  })
+
+  it('maps Telegram location errors and omits null accuracy', async () => {
+    const { env, WebApp } = telegramEnv('8.0')
+    WebApp.LocationManager.getLocation.mockImplementation((cb: (data: unknown) => void) => {
+      cb({
+        latitude: 1,
+        longitude: 2,
+        altitude: null,
+        course: null,
+        speed: null,
+        horizontal_accuracy: null,
+        vertical_accuracy: null,
+        course_accuracy: null,
+        speed_accuracy: null,
+      })
+      return WebApp.LocationManager
+    })
+    const bridge = createBridge({ env })
+    await bridge.connect()
+    await expect(bridge.require('location').get()).resolves.toEqual({ lat: 1, lng: 2 })
+
+    WebApp.LocationManager.getLocation.mockImplementation((cb: (data: unknown) => void) => {
+      cb(null)
+      return WebApp.LocationManager
+    })
+    await expect(bridge.require('location').get()).rejects.toMatchObject({ code: 'user_declined' })
+
+    WebApp.LocationManager.isLocationAvailable = false
+    await expect(bridge.require('location').get()).rejects.toMatchObject({ code: 'request_failed' })
+    expect(WebApp.LocationManager.getLocation).toHaveBeenCalledTimes(2)
   })
 
   it('forwards tryInstantView only when asked', async () => {
@@ -367,6 +453,7 @@ describe('MAX adapter', () => {
     expect(mobile.supports('haptics')).toBe(true)
     expect(mobile.supports('secureStorage')).toBe(true)
     expect(mobile.supports('share')).toBe(true)
+    expect(mobile.supports('location')).toBe(false)
     expect(mobile.require('secureStorage').limits.maxKeys).toBe(10)
     await expect(mobile.require('secureStorage').get('k')).resolves.toBe('s')
 
@@ -376,6 +463,7 @@ describe('MAX adapter', () => {
     expect(desktop.supports('storage')).toBe(false)
     expect(desktop.supports('secureStorage')).toBe(false)
     expect(desktop.supports('share')).toBe(false)
+    expect(desktop.supports('location')).toBe(false)
   })
 
   it('shares through shareContent and maps cancelled to user_declined', async () => {
@@ -442,6 +530,7 @@ describe('VK and OK adapter', () => {
       if (method === 'VKWebAppStorageGet') return { keys: [{ key: 'k', value: 'v' }] }
       if (method === 'VKWebAppGetPhoneNumber') return { phone_number: '+7111', sign: 's' }
       if (method === 'VKWebAppOpenCodeReader') return { code_data: 'vk-qr' }
+      if (method === 'VKWebAppGetGeodata') return { available: 1, lat: 55.75, long: 37.62, accuracy: 15 }
       return { result: true }
     })
   })
@@ -488,6 +577,7 @@ describe('VK and OK adapter', () => {
     expect(ios.supports('cloudStorage')).toBe(false)
     expect(ios.supports('phone')).toBe(false)
     expect(ios.supports('share')).toBe(true)
+    expect(ios.supports('location')).toBe(false)
     expect(ios.supports('haptics')).toBe(true)
     expect(ios.launch.extras).toEqual({
       vk: { client: 'ok', ref: 'feat', appId: '1', platform: 'mobile_iphone' },
@@ -551,5 +641,27 @@ describe('VK and OK adapter', () => {
     const no = createBridge({ env: fakeEnv({ search: query }) })
     await no.connect()
     expect(no.supports('qr')).toBe(false)
+  })
+
+  it('reads VK geodata and maps unavailable and declined errors', async () => {
+    const bridge = createBridge({ env: fakeEnv({ search: query }) })
+    await bridge.connect()
+    expect(bridge.supports('location')).toBe(true)
+    await expect(bridge.require('location').get()).resolves.toEqual({ lat: 55.75, lng: 37.62, accuracy: 15 })
+    expect(sdk.send).toHaveBeenCalledWith('VKWebAppGetGeodata')
+
+    sdk.send.mockResolvedValueOnce({ available: 0 })
+    await expect(bridge.require('location').get()).rejects.toMatchObject({ code: 'request_failed' })
+
+    sdk.send.mockRejectedValueOnce({
+      error_type: 'client_error',
+      error_data: { error_reason: 'User denied' },
+    })
+    await expect(bridge.require('location').get()).rejects.toMatchObject({ code: 'user_declined' })
+
+    sdk.supports.mockImplementation(((method: string) => method !== 'VKWebAppGetGeodata') as typeof sdk.supports)
+    const no = createBridge({ env: fakeEnv({ search: query }) })
+    await no.connect()
+    expect(no.supports('location')).toBe(false)
   })
 })

@@ -44,8 +44,50 @@ describe('platform detection', () => {
     const launch = await bridge.connect()
     expect(launch).toMatchObject({ platform: 'browser', os: 'web' })
     expect(bridge.supports('share')).toBe(false)
+    expect(bridge.supports('location')).toBe(false)
     expect(bridge.supports('links')).toBe(true)
     expect(bridge.supports('haptics')).toBe(false)
+  })
+
+  it('reads browser geolocation when navigator.geolocation is present', async () => {
+    const getCurrentPosition = vi.fn((success: PositionCallback, error?: PositionErrorCallback) => {
+      success({
+        coords: {
+          latitude: 10,
+          longitude: 20,
+          accuracy: 5,
+          altitude: null,
+          altitudeAccuracy: null,
+          heading: null,
+          speed: null,
+          toJSON() {
+            return this
+          },
+        },
+        timestamp: 1,
+        toJSON() {
+          return this
+        },
+      })
+      void error
+    })
+    const bridge = createBridge({
+      env: fakeEnv({ globals: { navigator: { language: 'en', geolocation: { getCurrentPosition } } } }),
+    })
+    await bridge.connect()
+    expect(bridge.supports('location')).toBe(true)
+    await expect(bridge.require('location').get()).resolves.toEqual({ lat: 10, lng: 20, accuracy: 5 })
+    expect(getCurrentPosition).toHaveBeenCalledTimes(1)
+
+    getCurrentPosition.mockImplementationOnce((_ok: PositionCallback, error?: PositionErrorCallback) => {
+      error?.({ code: 1, message: 'denied', PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 })
+    })
+    await expect(bridge.require('location').get()).rejects.toMatchObject({ code: 'user_declined' })
+
+    getCurrentPosition.mockImplementationOnce((_ok: PositionCallback, error?: PositionErrorCallback) => {
+      error?.({ code: 2, message: 'unavailable', PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 })
+    })
+    await expect(bridge.require('location').get()).rejects.toMatchObject({ code: 'request_failed' })
   })
 
   it('fails with platform_not_detected when the fallback is off', async () => {
