@@ -13,6 +13,8 @@ const MIME: Record<string, string> = {
   '.css': 'text/css; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.json': 'application/json',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
+  '.png': 'image/png',
 }
 
 function serveDir(dir: string, port: number): Promise<Server> {
@@ -48,6 +50,11 @@ for (const [index, variant] of variants.entries()) {
     })
     await page.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'networkidle' })
     await expect(page.getByTestId('status')).toBeVisible()
+    const manifestHref = await page.locator('link[rel="manifest"]').getAttribute('href')
+    expect(manifestHref, `${variant} missing link[rel=manifest]`).toBeTruthy()
+    const manifestUrl = new URL(manifestHref!, `http://127.0.0.1:${port}/`)
+    const manifestResponse = await page.request.get(manifestUrl.toString())
+    expect(manifestResponse.status(), `${variant} manifest HTTP status`).toBe(200)
     expect(errors, errors.join('\n')).toEqual([])
     await page.close()
     await new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())))

@@ -93,19 +93,22 @@ tuna http --file-server-spa apps/playground/dist/all
 ## Browser / standalone PWA
 
 The same playground (or your app) on platform `browser` exercises fallbacks and CSS safe-area
-without a mini-app host. unibridge does **not** ship a service worker; for installable PWAs use
-[`vite-plugin-pwa`](https://vite-pwa-org.netlify.app/) in the **application** Vite config next to
-`unibridge()`. Architecture notes: [fallback-providers.md §9](../architecture/fallback-providers.md#9-standalone-pwa-with-vite-pwa).
+without a mini-app host. unibridge itself does **not** ship a service worker in published
+packages; the **playground** production builds already wire
+[`vite-plugin-pwa`](https://vite-pwa-org.netlify.app/) next to `unibridge()` (`registerType:
+'autoUpdate'`, SW disabled in `vite dev`). Consumer apps that need an installable PWA should add
+the same plugin in their own Vite config. Architecture notes:
+[fallback-providers.md §9](../architecture/fallback-providers.md#9-standalone-pwa-with-vite-pwa).
 
 Quick check (no platform cabinets):
 
-1. Open the playground over HTTPS (Tuna or `vite preview` on localhost).
+1. Open the playground over HTTPS (Tuna or `vite preview` / a built `dist/*` variant on localhost).
 2. Session: `platform` is `browser`.
 3. Toggle main/secondary/back and Controls dialog — expect `mode: fallback` UI.
 4. With `viewport-fit=cover`, Session / CSS `--ub-safe-*` reflect `env(safe-area-inset-*)` on
    notched devices (zeros on desktop).
-5. Optional: add `VitePWA` only in a consumer app (not required for this checklist); install from
-   the browser menu and re-check fallbacks in standalone display mode.
+5. From a production playground build, install from the browser menu (manifest + SW) and re-check
+   fallbacks in standalone display mode.
 
 ## Report template
 

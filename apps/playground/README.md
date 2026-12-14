@@ -6,6 +6,12 @@ controls with fallbacks, and a result log. **Collect report** writes one JSON on
 (clipboard and a download): session snapshot, safe API probes (`probed`), and `needs-human`
 rows. Nothing is uploaded.
 
+UI is built with **Tailwind CSS v4.3** via `@tailwindcss/vite` (no PostCSS config), kebab-case
+modules under `src/components/` / `src/hooks/` / `src/report/`, and class merging through
+`clsx` + `tailwind-merge` (`src/lib/cn.ts`). Production builds include a **Vite PWA** manifest and
+service worker (`vite-plugin-pwa`, `registerType: 'autoUpdate'`); the SW is **off** in `vite
+dev` so `?mock=` and Playwright stay stable.
+
 ## Run
 
 ```sh
@@ -29,8 +35,9 @@ Full tunnel notes and checklist: [manual-verification.md](../../docs/platforms/m
 that host.
 
 Opening the same URL in a normal browser exercises platform `browser` (fallback controls + CSS
-safe-area). The playground itself does **not** ship `vite-plugin-pwa`; for installable consumer
-apps see [fallback-providers §9](../../docs/architecture/fallback-providers.md#9-standalone-pwa-with-vite-pwa)
+safe-area). After `yarn build:apps`, production `dist/*` variants are installable as a
+standalone PWA (manifest + Workbox SW). Architecture notes:
+[fallback-providers §9](../../docs/architecture/fallback-providers.md#9-standalone-pwa-with-vite-pwa)
 and the [browser / PWA checklist](../../docs/platforms/manual-verification.md#browser--standalone-pwa).
 
 ## Build variants

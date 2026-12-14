@@ -1,0 +1,78 @@
+import type { ReactNode } from 'react'
+
+import { cn } from '../lib/cn'
+import type { ReportSummary } from '../report'
+import { SummaryBadges } from './report-panel'
+import { ActionButton } from './ui/action-button'
+import { Badge } from './ui/badge'
+
+export function Shell(props: {
+  scheme: string | null | undefined
+  status: string
+  platform: string | null | undefined
+  collecting: boolean
+  summary: ReportSummary | null
+  onCollect: () => void
+  session: ReactNode
+  capabilities: ReactNode
+  hostControls: ReactNode
+  actions: ReactNode
+  resultLog: ReactNode
+  report: ReactNode
+}) {
+  const dark = props.scheme === 'dark'
+
+  return (
+    <div
+      className={cn(
+        dark && 'dark',
+        'min-h-dvh bg-mist-50 text-mist-950 dark:bg-mist-950 dark:text-mist-50',
+        'pt-(--ub-safe-top) pr-(--ub-safe-right) pb-(--ub-safe-bottom) pl-(--ub-safe-left)',
+      )}
+    >
+      <div className="mx-auto max-w-6xl px-4 py-4 md:px-6 md:py-6">
+        <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h1 className="text-xl font-semibold tracking-tight md:text-2xl">unibridge playground</h1>
+            <p className="mt-1 max-w-2xl text-sm text-mist-600 dark:text-mist-400">
+              Manual verification console. Open this URL from Telegram, VK, OK or MAX. Collect report writes a JSON file
+              on this device; it is not uploaded.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Badge tone="sky">{props.status}</Badge>
+            <Badge>{props.platform ?? 'none'}</Badge>
+            <Badge>{props.scheme ?? '-'}</Badge>
+          </div>
+        </header>
+
+        {/*
+          Single mount tree: mobile stacks in DOM order; md+ places Session/Capabilities/Report
+          in the left column and Host/Actions/Log in the right.
+        */}
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,23rem)_minmax(0,1fr)] md:items-start md:gap-6">
+          <div className="md:col-start-1 md:row-start-1">{props.session}</div>
+          <div className="md:col-start-1 md:row-start-2">{props.capabilities}</div>
+          <div className="md:col-start-2 md:row-start-1">{props.hostControls}</div>
+          <div className="md:col-start-2 md:row-start-2">{props.actions}</div>
+          <div className="md:col-start-2 md:row-start-3">{props.resultLog}</div>
+          <div className="md:col-start-1 md:row-start-3">{props.report}</div>
+        </div>
+      </div>
+
+      <div className="sticky bottom-0 z-40 border-t border-mist-200 bg-white/95 p-3 backdrop-blur md:hidden dark:border-mist-800 dark:bg-mist-950/95">
+        <div className="mx-auto flex max-w-6xl flex-col gap-2">
+          {props.summary ? <SummaryBadges summary={props.summary} /> : null}
+          <ActionButton
+            testId="collect-report-mobile"
+            label={props.collecting ? 'Collecting…' : 'Collect report'}
+            disabled={props.collecting}
+            variant="primary"
+            className="w-full"
+            onClick={props.onCollect}
+          />
+        </div>
+      </div>
+    </div>
+  )
+}
