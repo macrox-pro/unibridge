@@ -1,5 +1,5 @@
 import type { Bridge, BridgeState, ColorScheme, FeatureMap, FeatureName } from '@unibridge/core'
-import { useCallback, useContext, useEffect, useSyncExternalStore } from 'react'
+import { useCallback, useContext, useEffect, useRef, useSyncExternalStore } from 'react'
 
 import { BridgeContext } from './context'
 
@@ -38,13 +38,18 @@ export function useColorScheme(): ColorScheme | undefined {
 /** Shows the platform back button while mounted and runs `handler` on press (when supported). */
 export function useBackButton(handler: () => void, enabled = true): void {
   const backButton = useFeature('backButton')
+  const handlerRef = useRef(handler)
+  useEffect(() => {
+    handlerRef.current = handler
+  })
+
   useEffect(() => {
     if (!backButton || !enabled) return undefined
     backButton.show()
-    const off = backButton.onClick(handler)
+    const off = backButton.onClick(() => handlerRef.current())
     return () => {
       off()
       backButton.hide()
     }
-  }, [backButton, handler, enabled])
+  }, [backButton, enabled])
 }
