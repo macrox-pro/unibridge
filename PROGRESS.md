@@ -2,11 +2,14 @@
 
 Session handoff log. Newest entry first. Update before ending a session.
 
-## 2026-12-14: Joint release 0.2.0 (bump)
+## 2026-12-14: Joint release 0.2.0 — published
 
-Done: Bumped `@unibridge/core`, `react`, `vue`, `signed-payload` to `0.2.0`. Human already
-bootstrapped npm packages + Trusted Publisher for vue and signed-payload. Next after merge:
-tag `v0.2.0` and watch Release workflow.
+Done: Tag `v0.2.0` → Release
+https://github.com/macrox-pro/unibridge/actions/runs/49322958226 (success). npm `latest` is
+`0.2.0` for `@unibridge/core`, `react`, `vue`, and `signed-payload` (CI publish, Trusted
+Publisher). Bootstrap leftovers on npm: dist-tag `stage` on vue and signed-payload (`0.1.1`)
+and `0.0.0-stage` on react/vue/signed-payload; optional human cleanup:
+`npm dist-tag rm @unibridge/vue stage` (same for signed-payload). Next: pick from ROADMAP Later.
 
 ## 2026-12-14: Delete finished task files after validation
 
