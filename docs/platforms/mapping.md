@@ -59,6 +59,9 @@ Platform failures keep the original error in `cause`.
 
 ## Known gaps and unverified points
 
+Human checklist and how to record Pass/Fail:
+[manual-verification.md](manual-verification.md).
+
 - Real-client behavior is untested; only fakes and mocks are covered by automated tests.
 - MAX `DeviceStorage.getItem` and `requestContact` response shapes are inferred from the SDK source.
 - An OK host is `platform === 'vk'` with `launch.extras.vk.client === 'ok'`. It has no cloud storage or phone, uses the system color scheme, and exposes haptics on iOS only.
