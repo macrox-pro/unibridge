@@ -30,8 +30,8 @@ export function Shell(props: {
         'pt-(--ub-safe-top) pr-(--ub-safe-right) pb-(--ub-safe-bottom) pl-(--ub-safe-left)',
       )}
     >
-      <div className="mx-auto max-w-6xl px-4 py-4 md:px-6 md:py-6">
-        <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
+      <div className="mx-auto max-w-7xl px-4 py-4 md:px-6 md:py-6">
+        <header className="mb-4 flex flex-wrap items-start justify-between gap-3 md:mb-6">
           <div>
             <h1 className="text-xl font-semibold tracking-tight md:text-2xl">unibridge playground</h1>
             <p className="mt-1 max-w-2xl text-sm text-mist-600 dark:text-mist-400">
@@ -47,21 +47,28 @@ export function Shell(props: {
         </header>
 
         {/*
-          Single mount tree: mobile stacks in DOM order; md+ places Session/Capabilities/Report
-          in the left column and Host/Actions/Log in the right.
+          Independent column stacks avoid shared grid row tracks (no vertical holes).
+          Report sits full-width under both columns as a console strip, not a side card.
         */}
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,23rem)_minmax(0,1fr)] md:items-start md:gap-6">
-          <div className="md:col-start-1 md:row-start-1">{props.session}</div>
-          <div className="md:col-start-1 md:row-start-2">{props.capabilities}</div>
-          <div className="md:col-start-2 md:row-start-1">{props.hostControls}</div>
-          <div className="md:col-start-2 md:row-start-2">{props.actions}</div>
-          <div className="md:col-start-2 md:row-start-3">{props.resultLog}</div>
-          <div className="md:col-start-1 md:row-start-3">{props.report}</div>
+        <div className="flex flex-col gap-4 md:gap-6">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] md:items-start md:gap-6">
+            <div className="flex min-w-0 flex-col gap-4">
+              {props.session}
+              {props.capabilities}
+            </div>
+            <div className="flex min-w-0 flex-col gap-4">
+              {props.hostControls}
+              {props.actions}
+              {props.resultLog}
+            </div>
+          </div>
+
+          <div className="min-w-0">{props.report}</div>
         </div>
       </div>
 
       <div className="sticky bottom-0 z-40 border-t border-mist-200 bg-white/95 p-3 backdrop-blur md:hidden dark:border-mist-800 dark:bg-mist-950/95">
-        <div className="mx-auto flex max-w-6xl flex-col gap-2">
+        <div className="mx-auto flex max-w-7xl flex-col gap-2">
           {props.summary ? <SummaryBadges summary={props.summary} /> : null}
           <ActionButton
             testId="collect-report-mobile"
