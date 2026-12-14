@@ -1,6 +1,6 @@
 # AGENTS.md
 
-unibridge: one bridge API for mini-apps on Telegram, VK, OK and MAX, extensible to more
+unibridge: one bridge API for mini-apps on Telegram, VK (including OK) and MAX, extensible to more
 platforms. Packages: `@unibridge/core`, `@unibridge/react`. Vite only.
 
 Keep this file short. Add a rule only after an agent failed without it; delete rules that

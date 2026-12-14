@@ -2,6 +2,15 @@
 
 Session handoff log. Newest entry first. Update before ending a session.
 
+## 2026-12-14: OK is a VK host, not a platform
+
+Done:
+
+- Removed platform id `ok`, the OK Vite flag, and the playground `ok` build.
+- An OK launch (`vk_client=ok` or `vk_platform` ending `_ok`) stays `platform: 'vk'`.
+- `launch.extras.vk.client` is `'ok'` or `'vk'`.
+- On an OK host: no `cloudStorage`, no `phone`, system theme, haptics on iOS only.
+
 ## 2026-12-13: universal contract slice (P01–P36)
 
 Done:

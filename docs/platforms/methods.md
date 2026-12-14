@@ -7,7 +7,7 @@ A mini-app reaches the host in exactly one of three ways. Prefer the first that 
 2. **platform options** — optional second argument keyed by platform id
    (`{ telegram: { … } }`, `{ max: { … } }`). Other adapters ignore foreign keys. Options never
    change the result type.
-3. **nativeOf** — `bridge.nativeOf('telegram' | 'vk' | 'ok' | 'max' | 'browser')` for methods that
+3. **nativeOf** — `bridge.nativeOf('telegram' | 'vk' | 'max' | 'browser')` for methods that
    exist on one platform only. Throws `platform_unavailable` when the connected platform differs.
 
 Methods marked **not wrapped** stay off the universal surface on purpose (wrong semantics, UI
@@ -18,7 +18,6 @@ Inventories:
 
 - [telegram.md](telegram.md)
 - [max.md](max.md)
-- [vk.md](vk.md)
-- [ok.md](ok.md)
+- [vk.md](vk.md) (OK is the same bridge; `launch.extras.vk.client === 'ok'`)
 
 Cross-platform matrix: [mapping.md](mapping.md).

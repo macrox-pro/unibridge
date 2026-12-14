@@ -1,5 +1,9 @@
 # VK Bridge methods
 
+OK uses this same bridge. The platform id stays `vk`. `launch.extras.vk.client` is `ok` when
+`vk_client=ok` or `vk_platform` ends with `_ok`. On that host, `cloudStorage` and `phone` are
+absent, the theme follows the system scheme, and haptics exist on iOS only.
+
 Each `RequestPropsMap` method has exactly one label.
 
 - `VKWebAppInit` — universal — lifecycle (sent on connect; ready is a no-op)
@@ -29,7 +33,7 @@ Each `RequestPropsMap` method has exactly one label.
 - `VKWebAppGetGeodata` — not wrapped — no shared cross-platform concept in this slice
 - `VKWebAppGetGrantedPermissions` — not wrapped — no shared cross-platform concept in this slice
 - `VKWebAppGetPersonalCard` — not wrapped — no shared cross-platform concept in this slice
-- `VKWebAppGetPhoneNumber` — universal — phone.request
+- `VKWebAppGetPhoneNumber` — universal — phone.request (absent when `client` is `ok`)
 - `VKWebAppGetUserInfo` — universal — populates launch.user (best effort)
 - `VKWebAppJoinGroup` — not wrapped — no shared cross-platform concept in this slice
 - `VKWebAppLeaveGroup` — not wrapped — no shared cross-platform concept in this slice
@@ -59,10 +63,10 @@ Each `RequestPropsMap` method has exactly one label.
 - `VKWebAppShowWallPostBox` — not wrapped — no shared cross-platform concept in this slice
 - `VKWebAppShowSubscriptionBox` — not wrapped — no shared cross-platform concept in this slice
 - `VKWebAppOpenWallPost` — not wrapped — no shared cross-platform concept in this slice
-- `VKWebAppStorageGet` — universal — cloudStorage.get
+- `VKWebAppStorageGet` — universal — cloudStorage.get (absent when `client` is `ok`)
 - `VKWebAppStorageGetKeys` — not wrapped — list/pagination not in StorageFeature yet
-- `VKWebAppStorageSet` — universal — cloudStorage.set / remove (empty value)
-- `VKWebAppTapticImpactOccurred` — universal — haptics.impact (rigid→heavy, soft→light)
+- `VKWebAppStorageSet` — universal — cloudStorage.set / remove (empty value; absent when `client` is `ok`)
+- `VKWebAppTapticImpactOccurred` — universal — haptics.impact (rigid→heavy, soft→light; OK host is iOS only)
 - `VKWebAppTapticNotificationOccurred` — universal — haptics.notification
 - `VKWebAppTapticSelectionChanged` — universal — haptics.selection
 - `VKWebAppAddToFavorites` — not wrapped — no shared cross-platform concept in this slice

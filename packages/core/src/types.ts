@@ -7,7 +7,7 @@
  */
 
 /** Platforms that ship with the library. */
-export type PlatformId = 'telegram' | 'vk' | 'ok' | 'max'
+export type PlatformId = 'telegram' | 'vk' | 'max'
 
 /**
  * Any platform id, including `browser` (the development fallback) and ids of
@@ -47,8 +47,12 @@ export interface SignedPayload {
 export interface LaunchExtras {
   telegram?: { chatType?: string; chatInstance?: string }
   max?: { chatType?: string; chatInstance?: string }
-  vk?: { ref?: string; appId?: string; platform?: string }
-  ok?: { ref?: string; appId?: string; platform?: string }
+  /**
+   * VK Bridge launch fields. `client` is `ok` when the host is OK
+   * (`vk_client=ok` or `vk_platform` ending in `_ok`). OK is the same platform id
+   * (`vk`) with a smaller feature set.
+   */
+  vk?: { client: 'vk' | 'ok'; ref?: string; appId?: string; platform?: string }
 }
 
 export interface LaunchInfo {
@@ -57,7 +61,7 @@ export interface LaunchInfo {
   /** Version of the host client (Telegram Mini Apps version, MAX app version, ...). */
   clientVersion?: string
   user?: UnibridgeUser
-  /** Deep-link parameter (`startapp`, URL hash on VK/OK). */
+  /** Deep-link parameter (`startapp`, URL hash on VK). */
   startParam?: string
   locale?: string
   signedPayload?: SignedPayload
@@ -238,7 +242,6 @@ export interface NativeMap {
   telegram: unknown
   max: unknown
   vk: unknown
-  ok: unknown
   browser: unknown
 }
 

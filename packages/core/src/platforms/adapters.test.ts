@@ -179,7 +179,6 @@ describe('Telegram adapter', () => {
     const launch = await bridge.connect()
     expect(launch.extras).toEqual({ telegram: { chatType: 'private', chatInstance: 'ci' } })
     expect(launch.extras?.vk).toBeUndefined()
-    expect(launch.extras?.ok).toBeUndefined()
     expect(launch.extras?.max).toBeUndefined()
   })
 
@@ -437,7 +436,7 @@ describe('VK and OK adapter', () => {
       startParam: 'promo',
       user: { id: '7', firstName: 'Ivan' },
       signedPayload: { kind: 'vk-launch-params', raw: query.slice(1) },
-      extras: { vk: { ref: 'feat', appId: '1', platform: 'mobile_iphone' } },
+      extras: { vk: { client: 'vk', ref: 'feat', appId: '1', platform: 'mobile_iphone' } },
     })
     expect(bridge.supports('storage')).toBe(false)
     expect(bridge.supports('cloudStorage')).toBe(true)
@@ -458,16 +457,17 @@ describe('VK and OK adapter', () => {
     await expect(bridge.require('cloudStorage').get('k')).resolves.toBeNull()
   })
 
-  it('gives OK no storage or phone, and haptics on iOS only', async () => {
+  it('keeps an OK host on the vk platform without storage or phone, and haptics on iOS only', async () => {
     const ios = createBridge({ env: fakeEnv({ search: `${query}&vk_client=ok` }) })
     await ios.connect()
-    expect(ios.platform).toBe('ok')
+    expect(ios.platform).toBe('vk')
     expect(ios.supports('storage')).toBe(false)
     expect(ios.supports('cloudStorage')).toBe(false)
     expect(ios.supports('phone')).toBe(false)
     expect(ios.supports('haptics')).toBe(true)
-    expect(ios.launch.extras).toEqual({ ok: { ref: 'feat', appId: '1', platform: 'mobile_iphone' } })
-    expect(ios.launch.extras?.vk).toBeUndefined()
+    expect(ios.launch.extras).toEqual({
+      vk: { client: 'ok', ref: 'feat', appId: '1', platform: 'mobile_iphone' },
+    })
 
     const android = createBridge({
       env: fakeEnv({ search: query.replace('mobile_iphone', 'mobile_android') + '&vk_client=ok' }),

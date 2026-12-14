@@ -1,6 +1,6 @@
 import type { Plugin } from 'vite'
 
-export const BUILTIN_PLATFORM_IDS = ['telegram', 'vk', 'ok', 'max'] as const
+export const BUILTIN_PLATFORM_IDS = ['telegram', 'vk', 'max'] as const
 
 export type BuiltinPlatformId = (typeof BUILTIN_PLATFORM_IDS)[number]
 

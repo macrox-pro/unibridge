@@ -1,7 +1,7 @@
 {
   "name": "unibridge-monorepo",
   "private": true,
-  "description": "Unified bridge for mini-app platforms: Telegram, VK, OK, MAX (extensible).",
+  "description": "Unified bridge for mini-app platforms: Telegram, VK (including OK), MAX (extensible).",
   "license": "MIT",
   "type": "module",
   "packageManager": "yarn@4.19.0",

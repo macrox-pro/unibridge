@@ -3,7 +3,7 @@ export type { Bridge, BridgeState, BridgeStatus, CreateBridgeOptions } from './b
 export { createEnvironment } from './environment'
 export { isUnibridgeError, UnibridgeError } from './errors'
 export type { UnibridgeErrorCode } from './errors'
-export { getBuiltinPlatforms, maxPlatform, okPlatform, telegramPlatform, vkPlatform } from './platforms/index'
+export { getBuiltinPlatforms, maxPlatform, telegramPlatform, vkPlatform } from './platforms/index'
 export { assertDialog } from './dialog'
 export { createStorage } from './storage'
 export type { StorageBackend } from './storage'
