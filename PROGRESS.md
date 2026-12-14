@@ -2,6 +2,12 @@
 
 Session handoff log. Newest entry first. Update before ending a session.
 
+## 2026-12-14: Playground storage feedback + copy alert
+
+Done: Storage rows show last action (Set wrote / Get read / Remove) and value as string or
+`undefined`. Successful Copy report (and Collect auto-copy) shows
+`dialog.alert('Report copied to the clipboard')`.
+
 ## 2026-12-14: Telegram cloudStorage empty value = absent
 
 Done: Telegram `CloudStorage.getItem` returns `""` for a missing key. Set

@@ -113,9 +113,10 @@ Quick check (no platform cabinets):
 ## Report template
 
 After each host, press **Collect report** in the playground. It stays on the device: the JSON
-is copied to the clipboard (Collect / Refresh also copy; use **Copy report** to copy again). On
-phone widths the sticky bar becomes **Refresh report** + **Copy report** after the first collect.
-It is not uploaded.
+is copied to the clipboard (Collect / Refresh also copy; use **Copy report** to copy again). A
+host dialog confirms a successful copy. On phone widths the sticky bar becomes **Refresh report**
+
+- **Copy report** after the first collect. It is not uploaded.
 
 The file includes:
 

@@ -1,6 +1,6 @@
-import type { FeatureMap } from '@unibridge/core'
+import type { FeatureMap, StorageFeature } from '@unibridge/core'
 import { useFeature } from '@unibridge/react'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import { cn } from '../lib/cn'
 import { ActionButton } from './ui/action-button'
@@ -107,12 +107,14 @@ export function ActionsPanel(props: {
           />
         </Section>
 
-        <Section title="Storage">
-          <div className={cn('flex w-full flex-col', controlGap)}>
-            <StorageRow name="storage" feature={storage} runAction={runAction} appendLog={appendLog} />
-            <StorageRow name="cloudStorage" feature={cloudStorage} runAction={runAction} appendLog={appendLog} />
-            <StorageRow name="secureStorage" feature={secureStorage} runAction={runAction} appendLog={appendLog} />
-          </div>
+        <Section title="Storage" stack>
+          <p className="text-xs text-mist-500 dark:text-mist-400">
+            Demo key <span className="font-mono text-mist-700 dark:text-mist-300">{DEMO_KEY}</span>. Value updates under
+            each store after Set / Get / Remove.
+          </p>
+          <StorageRow name="storage" feature={storage} runAction={runAction} appendLog={appendLog} />
+          <StorageRow name="cloudStorage" feature={cloudStorage} runAction={runAction} appendLog={appendLog} />
+          <StorageRow name="secureStorage" feature={secureStorage} runAction={runAction} appendLog={appendLog} />
         </Section>
 
         <Section title="Phone, QR, share, location">
@@ -174,14 +176,17 @@ export function ActionsPanel(props: {
   )
 }
 
-function Section(props: { title: string; children: ReactNode }) {
+function Section(props: { title: string; stack?: boolean; children: ReactNode }) {
   return (
     <div className={cn('flex flex-col', controlGap)}>
       <h3 className="text-xs font-semibold tracking-wide text-mist-500 uppercase dark:text-mist-400">{props.title}</h3>
-      <div className={cn('flex flex-wrap', controlGap)}>{props.children}</div>
+      <div className={cn(props.stack ? 'flex flex-col' : 'flex flex-wrap', controlGap)}>{props.children}</div>
     </div>
   )
 }
+
+/** `undefined` = not read yet; `null` = absent; string = stored value. */
+type StoredView = string | null | undefined
 
 function StorageRow(props: {
   name: 'storage' | 'cloudStorage' | 'secureStorage'
@@ -190,48 +195,92 @@ function StorageRow(props: {
   appendLog: (line: string) => void
 }) {
   const { name, feature, runAction, appendLog } = props
+  const [value, setValue] = useState<StoredView>(undefined)
   const title = !feature ? UNSUPPORTED : undefined
 
   return (
     <div
       className={cn(
-        'flex flex-wrap items-center justify-between rounded-lg border border-mist-200/80 bg-mist-50/50 px-3 py-2 dark:border-mist-800/80 dark:bg-mist-950/40',
+        'flex w-full flex-col rounded-lg border border-mist-200/80 bg-mist-50/50 px-3 py-2 dark:border-mist-800/80 dark:bg-mist-950/40',
         controlGap,
       )}
     >
-      <span className="font-mono text-xs font-medium text-mist-800 dark:text-mist-200">{name}</span>
-      <div className={cn('flex flex-wrap', controlGap)}>
-        <ActionButton
-          label="Set"
-          size="sm"
-          disabled={!feature}
-          title={title}
-          onClick={() =>
-            void runAction(`${name}.set`, async () => {
-              await feature!.set(DEMO_KEY, String(Date.now()))
-            })
-          }
-        />
-        <ActionButton
-          label="Get"
-          size="sm"
-          disabled={!feature}
-          title={title}
-          onClick={() =>
-            void runAction(`${name}.get`, async () => {
-              const value = await feature!.get(DEMO_KEY)
-              appendLog(`[detail] ${name}.get → ${JSON.stringify(value)}`)
-            })
-          }
-        />
-        <ActionButton
-          label="Remove"
-          size="sm"
-          disabled={!feature}
-          title={title}
-          onClick={() => void runAction(`${name}.remove`, async () => feature!.remove(DEMO_KEY))}
-        />
+      <div className={cn('flex flex-wrap items-center justify-between', controlGap)}>
+        <span className="font-mono text-xs font-medium text-mist-800 dark:text-mist-200">{name}</span>
+        <div className={cn('flex flex-wrap', controlGap)}>
+          <ActionButton
+            label="Set"
+            size="sm"
+            disabled={!feature}
+            title={title}
+            onClick={() =>
+              void runAction(`${name}.set`, async () => {
+                const next = String(Date.now())
+                await feature!.set(DEMO_KEY, next)
+                setValue(next)
+                appendLog(`[detail] ${name}.set ${DEMO_KEY}=${JSON.stringify(next)}`)
+              })
+            }
+          />
+          <ActionButton
+            label="Get"
+            size="sm"
+            disabled={!feature}
+            title={title}
+            onClick={() =>
+              void runAction(`${name}.get`, async () => {
+                const got = await feature!.get(DEMO_KEY)
+                setValue(got)
+                appendLog(`[detail] ${name}.get → ${JSON.stringify(got)}`)
+              })
+            }
+          />
+          <ActionButton
+            label="Remove"
+            size="sm"
+            disabled={!feature}
+            title={title}
+            onClick={() =>
+              void runAction(`${name}.remove`, async () => {
+                await feature!.remove(DEMO_KEY)
+                setValue(null)
+                appendLog(`[detail] ${name}.remove ${DEMO_KEY}`)
+              })
+            }
+          />
+        </div>
       </div>
+      <StorageValue feature={feature} value={value} />
     </div>
+  )
+}
+
+function StorageValue(props: { feature: StorageFeature | undefined; value: StoredView }) {
+  if (!props.feature) {
+    return <p className="text-xs text-mist-400 dark:text-mist-500">Unsupported on this host</p>
+  }
+
+  if (props.value === undefined) {
+    return (
+      <p className="text-xs text-mist-500 dark:text-mist-400">
+        Value: <span className="text-mist-400 italic dark:text-mist-500">not read yet — press Get or Set</span>
+      </p>
+    )
+  }
+
+  if (props.value === null) {
+    return (
+      <p className="text-xs text-mist-500 dark:text-mist-400">
+        Value: <span className="font-medium text-amber-700 dark:text-amber-300">null</span>{' '}
+        <span className="text-mist-400 dark:text-mist-500">(absent)</span>
+      </p>
+    )
+  }
+
+  return (
+    <p className="min-w-0 text-xs text-mist-500 dark:text-mist-400">
+      Value:{' '}
+      <span className="break-all font-mono font-medium text-emerald-700 dark:text-emerald-300">{props.value}</span>
+    </p>
   )
 }

@@ -101,6 +101,7 @@ export function App() {
     features,
     replaceLog,
     appendLog,
+    onCopied: () => dialog.alert('Report copied to the clipboard'),
   })
 
   return (
