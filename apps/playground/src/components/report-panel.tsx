@@ -1,5 +1,5 @@
 import { cn } from '../lib/cn'
-import type { CheckDisposition, ReportCheck, ReportSummary, VerificationReport } from '../report'
+import type { CheckDisposition, ReportCheck, ReportSummary, VerificationReport } from '../lib/report'
 import { ActionButton } from './ui/action-button'
 import { Badge } from './ui/badge'
 import { CodeBlock } from './ui/code-block'

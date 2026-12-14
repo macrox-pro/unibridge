@@ -5,7 +5,7 @@ Session handoff log. Newest entry first. Update before ending a session.
 ## 2026-12-14: Playground Tailwind v4.3 + Vite PWA + report refactor
 
 Done: `@tailwindcss/vite` + `vite-plugin-pwa` + `clsx`/`tailwind-merge` in `apps/playground` only;
-kebab-case UI (`components/`, `hooks/`, `report/*`); `safeArea.cssVars`; mobile sticky Collect +
+kebab-case UI (`components/`, `hooks/`, `lib/report/*`); `safeArea.cssVars`; mobile sticky Collect +
 md two-column; e2e manifest MIME/200 check; docs updated. UX follow-up: independent column stacks
 (no shared row holes); Verification report is a full-width strip under the console.
 

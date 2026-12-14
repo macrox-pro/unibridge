@@ -7,7 +7,7 @@ controls with fallbacks, and a result log. **Collect report** writes one JSON on
 rows. Nothing is uploaded.
 
 UI is built with **Tailwind CSS v4.3** via `@tailwindcss/vite` (no PostCSS config), kebab-case
-modules under `src/components/` / `src/hooks/` / `src/report/`, and class merging through
+modules under `src/components/` / `src/hooks/` / `src/lib/report/`, and class merging through
 `clsx` + `tailwind-merge` (`src/lib/cn.ts`). Production builds include a **Vite PWA** manifest and
 service worker (`vite-plugin-pwa`, `registerType: 'autoUpdate'`); the SW is **off** in `vite
 dev` so `?mock=` and Playwright stay stable.

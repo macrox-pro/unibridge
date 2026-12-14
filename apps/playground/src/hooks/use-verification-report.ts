@@ -9,7 +9,7 @@ import {
   type ProbeTarget,
   type ReportSummary,
   type VerificationReport,
-} from '../report'
+} from '../lib/report'
 
 export interface UseVerificationReportOptions {
   bridge: Bridge

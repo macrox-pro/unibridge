@@ -1,7 +1,7 @@
 import { isUnibridgeError } from '@unibridge/core'
 import { useCallback, useState } from 'react'
 
-import { formatError } from '../report'
+import { formatError } from '../lib/report'
 
 export function usePlaygroundLog() {
   const [log, setLog] = useState<string[]>([])
