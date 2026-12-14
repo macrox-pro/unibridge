@@ -37,13 +37,16 @@ export function App() {
   const secureStorage = useFeature('secureStorage')
   const safeArea = useSafeArea()
   const dialog = useDialog()
+  const backControl = useControl('backButton')
   const mainControl = useControl('mainButton')
   const secondaryControl = useControl('secondaryButton')
   const dialogControl = useControl('dialog')
 
   const { log, appendLog, clearLog, replaceLog, runAction, copyText } = usePlaygroundLog()
   const [backPresses, setBackPresses] = useState(0)
-  const [mainEnabled, setMainEnabled] = useState(true)
+  // Off by default so Telegram keeps the host close control until Back is toggled on.
+  const [backEnabled, setBackEnabled] = useState(false)
+  const [mainEnabled, setMainEnabled] = useState(false)
   const [secondaryEnabled, setSecondaryEnabled] = useState(false)
   const [mainLabel, setMainLabel] = useState('Main action')
 
@@ -53,7 +56,7 @@ export function App() {
       appendLog(`[ok] backButton pressed (#${next})`)
       return next
     })
-  })
+  }, backEnabled)
 
   useMainButton(
     mainEnabled
@@ -81,11 +84,20 @@ export function App() {
   )
   const controls = useMemo(
     () => ({
+      back: { mode: backControl.mode, visible: backControl.visible },
       main: { mode: mainControl.mode, visible: mainControl.visible },
       secondary: { mode: secondaryControl.mode, visible: secondaryControl.visible },
       dialog: { mode: dialogControl.mode },
     }),
-    [mainControl.mode, mainControl.visible, secondaryControl.mode, secondaryControl.visible, dialogControl.mode],
+    [
+      backControl.mode,
+      backControl.visible,
+      mainControl.mode,
+      mainControl.visible,
+      secondaryControl.mode,
+      secondaryControl.visible,
+      dialogControl.mode,
+    ],
   )
 
   const report = useVerificationReport({
@@ -130,12 +142,16 @@ export function App() {
       capabilities={<CapabilitiesPanel bridge={bridge} ready={ready} />}
       hostControls={
         <HostControlsPanel
+          backEnabled={backEnabled}
+          backMode={backControl.mode}
+          backVisible={backControl.visible}
           mainEnabled={mainEnabled}
           mainMode={mainControl.mode}
           mainVisible={mainControl.visible}
           secondaryMode={secondaryControl.mode}
           secondaryVisible={secondaryControl.visible}
           dialogMode={dialogControl.mode}
+          onToggleBack={() => setBackEnabled((value) => !value)}
           onToggleMain={() => setMainEnabled((value) => !value)}
           onRenameMain={() => setMainLabel((value) => (value === 'Main action' ? 'Confirm' : 'Main action'))}
           onToggleSecondary={() => setSecondaryEnabled((value) => !value)}

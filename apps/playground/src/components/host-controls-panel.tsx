@@ -9,12 +9,16 @@ import { Badge } from './ui/badge'
 import { Panel, controlGap, panelGap } from './ui/panel'
 
 export function HostControlsPanel(props: {
+  backEnabled: boolean
+  backMode: string
+  backVisible: boolean
   mainEnabled: boolean
   mainMode: string
   mainVisible: boolean
   secondaryMode: string
   secondaryVisible: boolean
   dialogMode: string
+  onToggleBack: () => void
   onToggleMain: () => void
   onRenameMain: () => void
   onToggleSecondary: () => void
@@ -25,6 +29,9 @@ export function HostControlsPanel(props: {
   return (
     <Panel title="Host controls">
       <div data-testid="controls-mode" className={cn('flex flex-wrap items-center font-mono text-xs', controlGap)}>
+        <Badge tone={props.backMode === 'native' ? 'emerald' : 'amber'}>
+          back={props.backMode}/{props.backVisible ? 'visible' : 'hidden'}
+        </Badge>
         <Badge tone={props.mainMode === 'native' ? 'emerald' : 'amber'}>
           main={props.mainMode}/{props.mainVisible ? 'visible' : 'hidden'}
         </Badge>
@@ -36,6 +43,15 @@ export function HostControlsPanel(props: {
 
       <div className={cn('flex flex-col', panelGap)}>
         <div className={cn('flex flex-wrap', controlGap)}>
+          <ActionButton
+            label="Toggle backButton"
+            title={
+              props.backEnabled
+                ? 'Hide back (Telegram restores the close control)'
+                : 'Show back (Telegram replaces the close control)'
+            }
+            onClick={props.onToggleBack}
+          />
           <ActionButton label="Toggle mainButton" onClick={props.onToggleMain} />
           <ActionButton
             label="Rename mainButton"

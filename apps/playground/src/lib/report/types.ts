@@ -75,6 +75,7 @@ export interface VerificationReport {
     total: Insets
   }
   controls: {
+    back: { mode: string; visible: boolean }
     main: { mode: string; visible: boolean }
     secondary: { mode: string; visible: boolean }
     dialog: { mode: string }
