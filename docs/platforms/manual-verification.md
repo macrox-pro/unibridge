@@ -163,27 +163,27 @@ in `PROGRESS.md`. Attach the report JSON.
 
 ### Checklist
 
-| Action                           | Expected (see mapping)                                                            | Pass | Fail | Notes |
-| -------------------------------- | --------------------------------------------------------------------------------- | ---- | ---- | ----- |
-| Session platform                 | `telegram`                                                                        |      |      |       |
-| startParam                       | equals deep-link value                                                            |      |      |       |
-| Capabilities                     | storage / cloudStorage / secureStorage / dialog / qr / phone per Bot API version  |      |      |       |
-| Ready                            | `[ok] lifecycle.ready`                                                            |      |      |       |
-| Open link                        | opens HTTPS page                                                                  |      |      |       |
-| Open with tryInstantView         | does not throw; Instant View when client supports it                              |      |      |       |
-| Haptics                          | impact / notification / selection succeed on supported clients                    |      |      |       |
-| Back button                      | press increments counter                                                          |      |      |       |
-| mainButton (native)              | Toggle mainButton shows Telegram MainButton; rename updates label without flicker |      |      |       |
-| secondaryButton (Bot API ≥ 7.10) | Toggle secondaryButton shows SecondaryButton; below 7.10 uses fallback slot       |      |      |       |
-| Closing confirmation             | enable then try close (prompt when supported)                                     |      |      |       |
-| storage Set/Get/Remove           | works when capability `yes` (Bot API ≥ 9.0)                                       |      |      |       |
-| cloudStorage Set/Get/Remove      | works when capability `yes` (Bot API ≥ 6.9)                                       |      |      |       |
-| secureStorage Set/Get/Remove     | works when capability `yes` (Bot API ≥ 9.0)                                       |      |      |       |
-| Request phone                    | resolves `{}` or `[err user_declined]` (number goes to the bot)                   |      |      |       |
-| Dialog alert / confirm / show    | native UI; confirm false is not an error                                          |      |      |       |
-| Controls dialog (useDialog)      | same as FeatureMap dialog while native; no window.alert                           |      |      |       |
-| QR scan                          | returns text or `user_declined`                                                   |      |      |       |
-| safeArea (Bot API ≥ 8.0)         | capability `yes`; Session shows source/total insets                               |      |      |       |
+| Action                           | Expected (see mapping)                                                                | Pass | Fail | Notes |
+| -------------------------------- | ------------------------------------------------------------------------------------- | ---- | ---- | ----- |
+| Session platform                 | `telegram`                                                                            |      |      |       |
+| startParam                       | equals deep-link value                                                                |      |      |       |
+| Capabilities                     | storage / cloudStorage / secureStorage / dialog / qr / phone per Bot API version      |      |      |       |
+| Ready                            | `[ok] lifecycle.ready`                                                                |      |      |       |
+| Open link                        | opens HTTPS page                                                                      |      |      |       |
+| Open with tryInstantView         | does not throw; Instant View when client supports it                                  |      |      |       |
+| Haptics                          | impact / notification / selection succeed on supported clients                        |      |      |       |
+| Back button                      | off by default (Telegram shows ✕); Toggle backButton → Back; press increments counter |      |      |       |
+| mainButton (native)              | Toggle mainButton shows Telegram MainButton; rename updates label without flicker     |      |      |       |
+| secondaryButton (Bot API ≥ 7.10) | Toggle secondaryButton shows SecondaryButton; below 7.10 uses fallback slot           |      |      |       |
+| Closing confirmation             | enable then try close (prompt when supported)                                         |      |      |       |
+| storage Set/Get/Remove           | works when capability `yes` (Bot API ≥ 9.0)                                           |      |      |       |
+| cloudStorage Set/Get/Remove      | works when capability `yes` (Bot API ≥ 6.9)                                           |      |      |       |
+| secureStorage Set/Get/Remove     | works when capability `yes` (Bot API ≥ 9.0)                                           |      |      |       |
+| Request phone                    | resolves `{}` or `[err user_declined]` (number goes to the bot)                       |      |      |       |
+| Dialog alert / confirm / show    | native UI; confirm false is not an error                                              |      |      |       |
+| Controls dialog (useDialog)      | same as FeatureMap dialog while native; no window.alert                               |      |      |       |
+| QR scan                          | returns text or `user_declined`                                                       |      |      |       |
+| safeArea (Bot API ≥ 8.0)         | capability `yes`; Session shows source/total insets                                   |      |      |       |
 
 ---
 
@@ -244,17 +244,17 @@ in `PROGRESS.md`. Attach the report JSON.
 
 ### Checklist
 
-| Action                            | Expected (see mapping)                              | Pass | Fail | Notes |
-| --------------------------------- | --------------------------------------------------- | ---- | ---- | ----- |
-| Session platform                  | `max`                                               |      |      |       |
-| storage / secureStorage / haptics | `yes` on mobile; `no` on desktop/web                |      |      |       |
-| qr                                | Scan works (host defaults; MAX may offer file pick) |      |      |       |
-| phone                             | returns `phone` + proof fields or `user_declined`   |      |      |       |
-| dialog                            | capability `no`                                     |      |      |       |
-| native backButton                 | press increments counter; mode `native` in Session  |      |      |       |
-| fallback main/secondary/dialog    | Toggle buttons + Controls dialog use fallback UI    |      |      |       |
-| Haptic impact (MAX fallback)      | succeeds on mobile with `disableVibrationFallback`  |      |      |       |
-| closingConfirmation               | present                                             |      |      |       |
+| Action                            | Expected (see mapping)                                | Pass | Fail | Notes |
+| --------------------------------- | ----------------------------------------------------- | ---- | ---- | ----- |
+| Session platform                  | `max`                                                 |      |      |       |
+| storage / secureStorage / haptics | `yes` on mobile; `no` on desktop/web                  |      |      |       |
+| qr                                | Scan works (host defaults; MAX may offer file pick)   |      |      |       |
+| phone                             | returns `phone` + proof fields or `user_declined`     |      |      |       |
+| dialog                            | capability `no`                                       |      |      |       |
+| native backButton                 | Toggle backButton on; press increments; mode `native` |      |      |       |
+| fallback main/secondary/dialog    | Toggle buttons + Controls dialog use fallback UI      |      |      |       |
+| Haptic impact (MAX fallback)      | succeeds on mobile with `disableVibrationFallback`    |      |      |       |
+| closingConfirmation               | present                                               |      |      |       |
 
 ---
 

@@ -23,7 +23,11 @@ export function buildHumanChecks(snapshot: ReportSnapshot): ReportCheck[] {
     )
   }
   checks.push(
-    alwaysHuman(ready, 'backButton.press', 'Press the host or fallback back button and check the counter'),
+    alwaysHuman(
+      ready,
+      'backButton.press',
+      `mode ${controls.back.mode}, ${controls.back.visible ? 'visible' : 'hidden'}; Toggle backButton then press and check the counter`,
+    ),
     alwaysHuman(
       ready,
       'mainButton.appearance',

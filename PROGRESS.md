@@ -6,6 +6,8 @@ Session handoff log. Newest entry first. Update before ending a session.
 
 Done: Actions shows `tryInstantView` only on Telegram and `Haptic impact (MAX fallback)` only on
 MAX. Human-check rows for those options follow the same host gate. Manual-verification note.
+Toggle **backButton** (off by default) so Telegram keeps ✕ until Back is enabled; report
+`controls.back` + Host controls badge.
 
 ## 2026-12-15: Optional host theme colors + CSS bindings
 

@@ -49,6 +49,7 @@ function snapshot(overrides: Partial<ReportSnapshot> = {}): ReportSnapshot {
     supports: (name) => supported.has(name),
     safeArea: { source: 'host', total: { top: 44, right: 0, bottom: 34, left: 0 } },
     controls: {
+      back: { mode: 'native', visible: false },
       main: { mode: 'native', visible: true },
       secondary: { mode: 'fallback', visible: false },
       dialog: { mode: 'native' },
