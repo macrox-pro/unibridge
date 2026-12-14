@@ -93,6 +93,34 @@ describe('UnibridgeProvider and hooks', () => {
     expect(backButton.hide).toHaveBeenCalled()
   })
 
+  it('keeps the back button shown when the handler changes across renders', async () => {
+    const { bridge, backButton } = makeBridge()
+    const calls: string[] = []
+    function Screen({ tag }: { tag: string }) {
+      useBackButton(() => calls.push(tag))
+      return null
+    }
+    const view = render(
+      <UnibridgeProvider bridge={bridge}>
+        <Screen tag="first" />
+      </UnibridgeProvider>,
+    )
+    await waitFor(() => expect(backButton.show).toHaveBeenCalledTimes(1))
+
+    view.rerender(
+      <UnibridgeProvider bridge={bridge}>
+        <Screen tag="second" />
+      </UnibridgeProvider>,
+    )
+    expect(backButton.show).toHaveBeenCalledTimes(1)
+    expect(backButton.hide).not.toHaveBeenCalled()
+
+    act(() => backButton.press?.())
+    expect(calls).toEqual(['second'])
+    view.unmount()
+    expect(backButton.hide).toHaveBeenCalledTimes(1)
+  })
+
   it('surfaces connection errors through state without throwing', async () => {
     const bridge = createBridge({ platforms: [], fallback: false })
     render(

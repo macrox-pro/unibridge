@@ -1,14 +1,15 @@
 import bridge from '@vkontakte/vk-bridge'
+import type { VKBridgeSubscribeHandler } from '@vkontakte/vk-bridge'
 
 import { UnibridgeError } from '../errors'
-import { assertShareRequest } from '../share'
+import { toLocation } from '../location'
+import { normalizeShare } from '../share'
 import { createStorage } from '../storage'
 import type {
   AdapterSession,
   ColorScheme,
   FeatureMap,
   LaunchInfo,
-  Location,
   OperatingSystem,
   PlatformAdapter,
   ThemeFeature,
@@ -52,22 +53,29 @@ async function readUser(id: string): Promise<UnibridgeUser> {
   return user
 }
 
-function vkTheme(env: Parameters<typeof createMediaQueryTheme>[0]): ThemeFeature {
+function createVkTheme(env: Parameters<typeof createMediaQueryTheme>[0]): { theme: ThemeFeature; dispose: () => void } {
   const fallback = createMediaQueryTheme(env)
   let current: ColorScheme | undefined
   const handlers = new Set<(scheme: ColorScheme) => void>()
-  bridge.subscribe((event) => {
+  const listener: VKBridgeSubscribeHandler = (event) => {
     if (event.detail.type !== 'VKWebAppUpdateConfig') return
     const appearance = (event.detail.data as { appearance?: string }).appearance
     if (appearance !== 'light' && appearance !== 'dark') return
     current = appearance
     for (const handler of handlers) handler(appearance)
-  })
+  }
+  bridge.subscribe(listener)
   return {
-    colorScheme: () => current ?? fallback.colorScheme(),
-    subscribe(handler) {
-      handlers.add(handler)
-      return () => handlers.delete(handler)
+    theme: {
+      colorScheme: () => current ?? fallback.colorScheme(),
+      subscribe(handler) {
+        handlers.add(handler)
+        return () => handlers.delete(handler)
+      },
+    },
+    dispose() {
+      handlers.clear()
+      bridge.unsubscribe(listener)
     },
   }
 }
@@ -123,8 +131,11 @@ export const vkAdapter: PlatformAdapter<VkBridge> = {
       links: { openLink: (url) => void env.window?.open(url, '_blank', 'noopener,noreferrer') },
     }
 
+    let dispose: (() => void) | undefined
     if (client === 'vk') {
-      features.theme = vkTheme(env)
+      const vkTheme = createVkTheme(env)
+      features.theme = vkTheme.theme
+      dispose = vkTheme.dispose
       features.cloudStorage = createStorage(
         { emptyValueIsAbsent: true },
         {
@@ -184,11 +195,11 @@ export const vkAdapter: PlatformAdapter<VkBridge> = {
 
     features.share = {
       async share(request, options) {
-        assertShareRequest(request)
-        const payload: { link?: string; text?: string; user_id?: number } = {}
-        if (request.link?.trim()) payload.link = request.link
-        if (request.text?.trim()) payload.text = request.text
-        if (options?.vk?.userId !== undefined) payload.user_id = options.vk.userId
+        const base = normalizeShare(request)
+        const payload: { link?: string; text?: string; user_id?: number } = {
+          ...base,
+          ...(options?.vk?.userId !== undefined ? { user_id: options.vk.userId } : {}),
+        }
         try {
           await bridge.send('VKWebAppShare', payload)
         } catch (cause) {
@@ -205,15 +216,7 @@ export const vkAdapter: PlatformAdapter<VkBridge> = {
             if (!data.available) {
               throw new UnibridgeError('request_failed', 'VK location services are unavailable')
             }
-            const { lat, long: lng, accuracy } = data
-            if (typeof lat !== 'number' || !Number.isFinite(lat) || typeof lng !== 'number' || !Number.isFinite(lng)) {
-              throw new UnibridgeError('request_failed', 'VKWebAppGetGeodata returned invalid coordinates')
-            }
-            const location: Location = { lat, lng }
-            if (typeof accuracy === 'number' && Number.isFinite(accuracy) && accuracy >= 0) {
-              location.accuracy = accuracy
-            }
-            return location
+            return toLocation(data.lat, data.long, data.accuracy, 'VKWebAppGetGeodata')
           } catch (cause) {
             if (cause instanceof UnibridgeError) throw cause
             throw wrapFailure('VKWebAppGetGeodata failed', cause)
@@ -222,6 +225,6 @@ export const vkAdapter: PlatformAdapter<VkBridge> = {
       }
     }
 
-    return { launch, features, native: bridge }
+    return { launch, features, native: bridge, dispose }
   },
 }

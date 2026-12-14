@@ -1,3 +1,4 @@
+import { readSession, writeSession } from '../environment'
 import type { Environment } from '../types'
 
 const STORAGE_KEY = 'unibridge:vk-launch'
@@ -19,21 +20,13 @@ function isLaunch(params: URLSearchParams): boolean {
 export function readVkLaunch(env: Environment): VkLaunch | undefined {
   const fromUrl = env.rawSearch.replace(/^\?/, '')
   if (isLaunch(env.search)) {
-    try {
-      env.session?.setItem(STORAGE_KEY, fromUrl)
-    } catch {
-      // Storage may be blocked in embedded contexts; the URL read still works.
-    }
+    writeSession(env, STORAGE_KEY, fromUrl)
     return { raw: fromUrl, params: env.search }
   }
-  try {
-    const stored = env.session?.getItem(STORAGE_KEY)
-    if (stored) {
-      const params = new URLSearchParams(stored)
-      if (isLaunch(params)) return { raw: stored, params }
-    }
-  } catch {
-    // Ignore unreadable storage.
+  const stored = readSession(env, STORAGE_KEY)
+  if (stored) {
+    const params = new URLSearchParams(stored)
+    if (isLaunch(params)) return { raw: stored, params }
   }
   return undefined
 }

@@ -1,5 +1,6 @@
 import { assertDialog } from '../dialog'
 import { UnibridgeError } from '../errors'
+import { toLocation } from '../location'
 import { createStorage } from '../storage'
 import type {
   AdapterSession,
@@ -8,14 +9,14 @@ import type {
   FeatureMap,
   ImpactStyle,
   LaunchInfo,
-  Location,
   LocationFeature,
   OperatingSystem,
   PlatformAdapter,
   QrFeature,
   ThemeFeature,
 } from '../types'
-import { loadScript } from '../utils'
+import { ensureSdk, mapWebAppUser, readChatExtras, wrapBackButton } from '../utils'
+import type { RawWebAppUser } from '../utils'
 
 export const TELEGRAM_SDK_URL = 'https://telegram.org/js/telegram-web-app.js'
 
@@ -26,14 +27,7 @@ export interface TelegramWebApp {
     start_param?: string
     chat_type?: string
     chat_instance?: string
-    user?: {
-      id: number
-      first_name?: string
-      last_name?: string
-      username?: string
-      language_code?: string
-      photo_url?: string
-    }
+    user?: RawWebAppUser
   }
   version: string
   platform: string
@@ -70,22 +64,16 @@ export interface TelegramWebApp {
     onClick(handler: () => void): void
     offClick(handler: () => void): void
   }
-  DeviceStorage: {
-    setItem(key: string, value: string, callback?: (error: string | null, ok: boolean | null) => void): void
-    getItem(key: string, callback: (error: string | null, value: string | null) => void): void
-    removeItem(key: string, callback?: (error: string | null, ok: boolean | null) => void): void
-  }
-  CloudStorage: {
-    setItem(key: string, value: string, callback?: (error: string | null, ok: boolean | null) => void): void
-    getItem(key: string, callback: (error: string | null, value: string | null) => void): void
-    removeItem(key: string, callback?: (error: string | null, ok: boolean | null) => void): void
-  }
-  SecureStorage: {
-    setItem(key: string, value: string, callback?: (error: string | null, ok: boolean | null) => void): void
-    getItem(key: string, callback: (error: string | null, value: string | null) => void): void
-    removeItem(key: string, callback?: (error: string | null, ok: boolean | null) => void): void
-  }
+  DeviceStorage: CallbackStorageApi
+  CloudStorage: CallbackStorageApi
+  SecureStorage: CallbackStorageApi
   LocationManager?: TelegramLocationManager
+}
+
+interface CallbackStorageApi {
+  setItem(key: string, value: string, callback?: (error: string | null, ok: boolean | null) => void): void
+  getItem(key: string, callback: (error: string | null, value: string | null) => void): void
+  removeItem(key: string, callback?: (error: string | null, ok: boolean | null) => void): void
 }
 
 export interface TelegramLocationData {
@@ -122,18 +110,6 @@ function getWebApp(env: Environment): TelegramWebApp | undefined {
   return (env.window as unknown as { Telegram?: { WebApp?: TelegramWebApp } } | undefined)?.Telegram?.WebApp
 }
 
-async function ensureWebApp(env: Environment, sdkUrl: string | false): Promise<TelegramWebApp> {
-  let webApp = getWebApp(env)
-  if (!webApp && sdkUrl !== false) {
-    await loadScript(env, sdkUrl)
-    webApp = getWebApp(env)
-  }
-  if (!webApp) {
-    throw new UnibridgeError('sdk_load_failed', 'window.Telegram.WebApp is not available')
-  }
-  return webApp
-}
-
 function storageCall<T>(run: (done: (error: string | null, value: T | null) => void) => void): Promise<T | null> {
   return new Promise((resolve, reject) => {
     try {
@@ -147,11 +123,7 @@ function storageCall<T>(run: (done: (error: string | null, value: T | null) => v
   })
 }
 
-function wrapCallbackStorage(api: {
-  setItem(key: string, value: string, callback?: (error: string | null, ok: boolean | null) => void): void
-  getItem(key: string, callback: (error: string | null, value: string | null) => void): void
-  removeItem(key: string, callback?: (error: string | null, ok: boolean | null) => void): void
-}) {
+function wrapCallbackStorage(api: CallbackStorageApi) {
   return {
     get: async (key: string) => (await storageCall<string>((done) => api.getItem(key, done))) ?? null,
     set: async (key: string, value: string) => void (await storageCall((done) => api.setItem(key, value, done))),
@@ -226,32 +198,23 @@ function buildQr(webApp: TelegramWebApp): QrFeature {
   }
 }
 
-function mapTelegramLocation(data: {
-  latitude: number
-  longitude: number
-  horizontal_accuracy: number | null
-}): Location {
-  const { latitude: lat, longitude: lng, horizontal_accuracy } = data
-  if (typeof lat !== 'number' || !Number.isFinite(lat) || typeof lng !== 'number' || !Number.isFinite(lng)) {
-    throw new UnibridgeError('request_failed', 'Telegram LocationManager returned invalid coordinates')
-  }
-  const location: Location = { lat, lng }
-  if (typeof horizontal_accuracy === 'number' && Number.isFinite(horizontal_accuracy) && horizontal_accuracy >= 0) {
-    location.accuracy = horizontal_accuracy
-  }
-  return location
-}
-
 function buildLocation(manager: TelegramLocationManager): LocationFeature {
-  let initPromise: Promise<void> | undefined
+  let initTask: Promise<void> | undefined
   const ensureInited = () => {
     if (manager.isInited) return Promise.resolve()
-    if (!initPromise) {
-      initPromise = new Promise((resolve) => {
-        manager.init(() => resolve())
+    if (!initTask) {
+      initTask = new Promise<void>((resolve, reject) => {
+        try {
+          manager.init(() => resolve())
+        } catch (cause) {
+          reject(new UnibridgeError('request_failed', 'Telegram LocationManager.init failed', { cause }))
+        }
+      }).catch((error: unknown) => {
+        initTask = undefined
+        throw error
       })
     }
-    return initPromise
+    return initTask
   }
 
   return {
@@ -261,23 +224,36 @@ function buildLocation(manager: TelegramLocationManager): LocationFeature {
         throw new UnibridgeError('request_failed', 'Telegram location services are unavailable')
       }
       return new Promise((resolve, reject) => {
-        manager.getLocation((data) => {
-          if (data === null) {
-            reject(new UnibridgeError('user_declined', 'The user declined to share the location'))
-            return
-          }
-          try {
-            resolve(mapTelegramLocation(data))
-          } catch (error) {
-            reject(error)
-          }
-        })
+        try {
+          manager.getLocation((data) => {
+            if (data === null) {
+              reject(new UnibridgeError('user_declined', 'The user declined to share the location'))
+              return
+            }
+            try {
+              resolve(toLocation(data.latitude, data.longitude, data.horizontal_accuracy, 'Telegram LocationManager'))
+            } catch (error) {
+              reject(error)
+            }
+          })
+        } catch (cause) {
+          reject(new UnibridgeError('request_failed', 'Telegram LocationManager.getLocation failed', { cause }))
+        }
       })
     },
   }
 }
 
 function buildFeatures(webApp: TelegramWebApp): Partial<FeatureMap> {
+  const theme: ThemeFeature = {
+    colorScheme: () => webApp.colorScheme,
+    subscribe(handler) {
+      const listener = () => handler(webApp.colorScheme)
+      webApp.onEvent('themeChanged', listener)
+      return () => webApp.offEvent('themeChanged', listener)
+    },
+  }
+
   const features: Partial<FeatureMap> = {
     lifecycle: { ready: () => webApp.ready(), close: () => webApp.close() },
     links: {
@@ -289,17 +265,8 @@ function buildFeatures(webApp: TelegramWebApp): Partial<FeatureMap> {
         webApp.openLink(url)
       },
     },
+    theme,
   }
-
-  const theme: ThemeFeature = {
-    colorScheme: () => webApp.colorScheme,
-    subscribe(handler) {
-      const listener = () => handler(webApp.colorScheme)
-      webApp.onEvent('themeChanged', listener)
-      return () => webApp.offEvent('themeChanged', listener)
-    },
-  }
-  features.theme = theme
 
   if (webApp.isVersionAtLeast('6.1')) {
     features.haptics = {
@@ -307,14 +274,7 @@ function buildFeatures(webApp: TelegramWebApp): Partial<FeatureMap> {
       notification: (type) => webApp.HapticFeedback.notificationOccurred(type),
       selection: () => webApp.HapticFeedback.selectionChanged(),
     }
-    features.backButton = {
-      show: () => webApp.BackButton.show(),
-      hide: () => webApp.BackButton.hide(),
-      onClick(handler) {
-        webApp.BackButton.onClick(handler)
-        return () => webApp.BackButton.offClick(handler)
-      },
-    }
+    features.backButton = wrapBackButton(webApp.BackButton)
   }
 
   if (webApp.isVersionAtLeast('6.2')) {
@@ -350,58 +310,36 @@ function buildFeatures(webApp: TelegramWebApp): Partial<FeatureMap> {
     )
   }
 
+  if (webApp.isVersionAtLeast('8.0') && webApp.LocationManager) {
+    features.location = buildLocation(webApp.LocationManager)
+  }
+
   if (webApp.isVersionAtLeast('9.0')) {
     features.storage = createStorage({ maxTotalBytes: 5 * 1024 * 1024 }, wrapCallbackStorage(webApp.DeviceStorage))
     features.secureStorage = createStorage({ maxKeys: 10 }, wrapCallbackStorage(webApp.SecureStorage))
-  }
-
-  if (webApp.isVersionAtLeast('8.0') && webApp.LocationManager) {
-    features.location = buildLocation(webApp.LocationManager)
   }
 
   return features
 }
 
 function readStartParam(webApp: TelegramWebApp, env: Environment): string | undefined {
-  const fromInit = webApp.initDataUnsafe.start_param
-  if (fromInit) return fromInit
-  const fromHash = env.hash.get('tgWebAppStartParam')
-  return fromHash || undefined
-}
-
-function readExtras(webApp: TelegramWebApp): LaunchInfo['extras'] {
-  const chatType = webApp.initDataUnsafe.chat_type
-  const chatInstance = webApp.initDataUnsafe.chat_instance
-  if (!chatType && !chatInstance) return undefined
-  return {
-    telegram: {
-      ...(chatType ? { chatType } : {}),
-      ...(chatInstance ? { chatInstance } : {}),
-    },
-  }
+  return webApp.initDataUnsafe.start_param || env.hash.get('tgWebAppStartParam') || undefined
 }
 
 export const telegramAdapter: PlatformAdapter<TelegramWebApp> = {
   id: 'telegram',
   async connect({ env, sdkUrls }): Promise<AdapterSession<TelegramWebApp>> {
-    const webApp = await ensureWebApp(env, sdkUrls.telegram ?? TELEGRAM_SDK_URL)
-    const user = webApp.initDataUnsafe.user
+    const webApp = await ensureSdk(env, sdkUrls.telegram ?? TELEGRAM_SDK_URL, getWebApp, 'window.Telegram.WebApp')
+    const chat = readChatExtras(webApp.initDataUnsafe)
     const launch: LaunchInfo = {
       platform: 'telegram',
       os: mapOs(webApp.platform),
       clientVersion: webApp.version,
       startParam: readStartParam(webApp, env),
-      locale: user?.language_code,
-      user: user && {
-        id: String(user.id),
-        firstName: user.first_name,
-        lastName: user.last_name,
-        username: user.username,
-        languageCode: user.language_code,
-        photoUrl: user.photo_url,
-      },
+      locale: webApp.initDataUnsafe.user?.language_code,
+      user: mapWebAppUser(webApp.initDataUnsafe.user),
       signedPayload: webApp.initData ? { kind: 'telegram-init-data', raw: webApp.initData } : undefined,
-      extras: readExtras(webApp),
+      extras: chat ? { telegram: chat } : undefined,
     }
     return { launch, features: buildFeatures(webApp), native: webApp }
   },
