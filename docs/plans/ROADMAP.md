@@ -40,14 +40,19 @@ Ordered backlog. The human reorders; the planner turns the top item into a task 
 - `FeatureMap.safeArea` host layers: Telegram `safeAreaInset` + `contentSafeAreaInset` (>= 8.0); VK/OK iOS `VKWebAppUpdateConfig.insets` / `VKWebAppUpdateInsets` (bottom > 150 clamped to 0).
 - Layered resolver + `syncSafeAreaCss` + React `useSafeArea` / provider `safeArea` (override → host → CSS `env()`). Absent as a host feature on MAX and browser.
 
+## Done (host controls & React fallback providers)
+
+- `createControls(bridge)` in `@unibridge/core`: LIFO `backButton` / `mainButton` / `secondaryButton`, FIFO `dialog`, modes `pending|native|fallback`.
+- Telegram `MainButton` / `SecondaryButton` (>= 7.10) attached as `AdapterSession.drivers` inside the lazy adapter (not FeatureMap).
+- `@unibridge/react`: `useControl`, `useMainButton`, `useSecondaryButton`, `useDialog`, LIFO `useBackButton`, `<ControlSlot>`, provider `fallbacks` / `controls`.
+
 ## Next
 
-1. Host chrome headless controllers & React fallback providers (`backButton`, `mainButton`, `secondaryButton`, `dialog`): framework-free LIFO stores in `@unibridge/core` + adapter-attached native drivers + IoC fallback registry / `<ChromeSlot>` in `@unibridge/react` (zero bundled UI components; full PWA fallback).
-2. `@unibridge/vue` on the same core contract (including `provide`/`inject` plugin, `shallowRef` composables, and scoped-slot fallback providers).
-3. Dev-mode mock host: simulate each platform in a plain browser.
-4. Release automation: changesets, provenance publishing.
-5. Replace the browser-less manual checks with an end-to-end test (Playwright) over the playground variants.
-6. Published package to verify `signedPayload` (lifted from the example).
+1. `@unibridge/vue` on the same core contract (including `provide`/`inject` plugin, `shallowRef` composables, and scoped-slot fallback providers).
+2. Dev-mode mock host: simulate each platform in a plain browser.
+3. Release automation: changesets, provenance publishing.
+4. Replace the browser-less manual checks with an end-to-end test (Playwright) over the playground variants.
+5. Published package to verify `signedPayload` (lifted from the example).
 
 ## Later
 

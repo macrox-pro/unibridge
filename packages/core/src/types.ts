@@ -344,11 +344,100 @@ export interface AdapterContext {
   sdkUrls: SdkUrls
 }
 
+export type ControlMode = 'pending' | 'native' | 'fallback'
+
+export type ControlName = 'backButton' | 'mainButton' | 'secondaryButton' | 'dialog'
+
+export interface ControlHandle<T> {
+  update(next: T): void
+  release(): void
+}
+
+export interface BackConfig {
+  visible?: boolean
+  onClick: () => void
+}
+
+export interface BackState {
+  mode: ControlMode
+  visible: boolean
+  press: () => void
+}
+
+export type ButtonPosition = 'left' | 'right' | 'top' | 'bottom'
+
+export interface ButtonConfig {
+  text: string
+  visible?: boolean
+  disabled?: boolean
+  loading?: boolean
+  color?: string
+  textColor?: string
+  position?: ButtonPosition
+  onClick: () => void
+}
+
+export interface ButtonState {
+  mode: ControlMode
+  visible: boolean
+  text: string
+  disabled: boolean
+  loading: boolean
+  color?: string
+  textColor?: string
+  position?: ButtonPosition
+  press: () => void
+}
+
+export type PendingDialog =
+  | { kind: 'alert'; message: string; resolve: () => void }
+  | { kind: 'confirm'; message: string; resolve: (ok: boolean) => void }
+  | { kind: 'show'; request: DialogRequest; resolve: (id: string | null) => void }
+
+export interface DialogState {
+  mode: ControlMode
+  current: PendingDialog | null
+}
+
+export interface ControlStateMap {
+  backButton: BackState
+  mainButton: ButtonState
+  secondaryButton: ButtonState
+  dialog: DialogState
+}
+
+/** Native bottom-button driver attached by a platform adapter (Telegram Main/SecondaryButton). */
+export interface ButtonDriver {
+  sync(state: ButtonState): void
+  hide(): void
+  onClick(handler: () => void): Unsubscribe
+}
+
+export interface ControlDrivers {
+  mainButton?: ButtonDriver
+  secondaryButton?: ButtonDriver
+}
+
+export interface ControlsOptions {
+  /**
+   * When `true` and `bridge.platform === 'browser'`, controls start in `'fallback'`
+   * instead of waiting for `'ready'`. Default `false`.
+   */
+  eagerFallback?: boolean
+  /**
+   * When `true`, `'error'` bridge status still activates `'fallback'` mode.
+   * Default `false`.
+   */
+  fallbackOnError?: boolean
+}
+
 export interface AdapterSession<TNative = unknown> {
   launch: LaunchInfo
   features: Partial<FeatureMap>
   /** The raw platform SDK handle, exposed through `bridge.native()`. */
   native: TNative
+  /** Optional native host-control drivers (attached inside lazy adapters only). */
+  drivers?: ControlDrivers
   dispose?(): void
 }
 

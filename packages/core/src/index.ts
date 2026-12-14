@@ -1,5 +1,7 @@
 export { createBridge, definePlatform } from './bridge'
 export type { Bridge, BridgeState, BridgeStatus, CreateBridgeOptions } from './bridge'
+export { createControls } from './controls/create-controls'
+export type { ControlApi, Controls, DialogControlApi } from './controls/create-controls'
 export { createEnvironment } from './environment'
 export { isUnibridgeError, UnibridgeError } from './errors'
 export type { UnibridgeErrorCode } from './errors'

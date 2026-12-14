@@ -1,8 +1,19 @@
 import { readCssSafeArea, resolveSafeArea } from '@unibridge/core'
-import type { Bridge, BridgeState, ColorScheme, FeatureMap, FeatureName, SafeArea } from '@unibridge/core'
-import { useCallback, useContext, useEffect, useRef, useSyncExternalStore } from 'react'
+import type {
+  Bridge,
+  BridgeState,
+  ButtonConfig,
+  ColorScheme,
+  ControlName,
+  ControlStateMap,
+  DialogFeature,
+  FeatureMap,
+  FeatureName,
+  SafeArea,
+} from '@unibridge/core'
+import { useCallback, useContext, useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 
-import { BridgeContext, SafeAreaInsetsContext } from './context'
+import { BridgeContext, ControlsContext, SafeAreaInsetsContext } from './context'
 
 const subscribeClient = () => () => {}
 const clientTrue = () => true
@@ -106,21 +117,134 @@ export function useSafeArea(): SafeArea {
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)
 }
 
-/** Shows the platform back button while mounted and runs `handler` on press (when supported). */
+function useControls() {
+  const controls = useContext(ControlsContext)
+  if (!controls) throw new Error('Controls hooks must be used inside <UnibridgeProvider>')
+  return controls
+}
+
+const PENDING_BACK = Object.freeze({ mode: 'pending' as const, visible: false, press: () => {} })
+const PENDING_BUTTON = Object.freeze({
+  mode: 'pending' as const,
+  visible: false,
+  text: '',
+  disabled: false,
+  loading: false,
+  press: () => {},
+})
+const PENDING_DIALOG = Object.freeze({ mode: 'pending' as const, current: null })
+
+function pendingSnapshot<K extends ControlName>(name: K): ControlStateMap[K] {
+  if (name === 'dialog') return PENDING_DIALOG as ControlStateMap[K]
+  if (name === 'backButton') return PENDING_BACK as ControlStateMap[K]
+  return PENDING_BUTTON as ControlStateMap[K]
+}
+
+/** Live snapshot of a host control store (`backButton`, `mainButton`, `secondaryButton`, `dialog`). */
+export function useControl<K extends ControlName>(name: K): ControlStateMap[K] {
+  const controls = useControls()
+  const control = controls[name]
+  const cacheRef = useRef<ControlStateMap[K] | undefined>(undefined)
+
+  const getSnapshot = useCallback((): ControlStateMap[K] => {
+    const next = control.getSnapshot() as ControlStateMap[K]
+    const cached = cacheRef.current
+    if (cached && cached === next) return cached
+    if (cached && snapshotsEqual(name, cached, next)) return cached
+    cacheRef.current = next
+    return next
+  }, [control, name])
+
+  const getServerSnapshot = useCallback(() => pendingSnapshot(name), [name])
+
+  return useSyncExternalStore(control.subscribe, getSnapshot, getServerSnapshot)
+}
+
+function snapshotsEqual<K extends ControlName>(name: K, a: ControlStateMap[K], b: ControlStateMap[K]): boolean {
+  if (a.mode !== b.mode) return false
+  if (name === 'dialog') {
+    return (a as ControlStateMap['dialog']).current === (b as ControlStateMap['dialog']).current
+  }
+  if (name === 'backButton') {
+    return (a as ControlStateMap['backButton']).visible === (b as ControlStateMap['backButton']).visible
+  }
+  const left = a as ControlStateMap['mainButton']
+  const right = b as ControlStateMap['mainButton']
+  return (
+    left.visible === right.visible &&
+    left.text === right.text &&
+    left.disabled === right.disabled &&
+    left.loading === right.loading &&
+    left.color === right.color &&
+    left.textColor === right.textColor &&
+    left.position === right.position
+  )
+}
+
+/** Acquires the LIFO `mainButton` while `config` is non-null; updates in place without flicker. */
+export function useMainButton(config: ButtonConfig | null | undefined): void {
+  useButtonControl('mainButton', config)
+}
+
+/** Acquires the LIFO `secondaryButton` while `config` is non-null; updates in place without flicker. */
+export function useSecondaryButton(config: ButtonConfig | null | undefined): void {
+  useButtonControl('secondaryButton', config)
+}
+
+function useButtonControl(name: 'mainButton' | 'secondaryButton', config: ButtonConfig | null | undefined): void {
+  const controls = useControls()
+  const handleRef = useRef<ReturnType<typeof controls.mainButton.acquire> | null>(null)
+  const active = config != null
+
+  // Release on unmount or when config becomes nullish (presence only — not identity).
+  useEffect(() => {
+    if (!active) {
+      handleRef.current?.release()
+      handleRef.current = null
+    }
+    return () => {
+      handleRef.current?.release()
+      handleRef.current = null
+    }
+  }, [active])
+
+  // Acquire once, then update in place so inline config objects do not flicker.
+  useEffect(() => {
+    if (!config) return
+    if (!handleRef.current) handleRef.current = controls[name].acquire(config)
+    else handleRef.current.update(config)
+  })
+}
+
+/**
+ * Shows the host back button while mounted and runs `handler` on press.
+ * Uses the LIFO `backButton` controller (native or fallback).
+ */
 export function useBackButton(handler: () => void, enabled = true): void {
-  const backButton = useFeature('backButton')
+  const controls = useControls()
   const handlerRef = useRef(handler)
   useEffect(() => {
     handlerRef.current = handler
   })
 
   useEffect(() => {
-    if (!backButton || !enabled) return undefined
-    backButton.show()
-    const off = backButton.onClick(() => handlerRef.current())
-    return () => {
-      off()
-      backButton.hide()
-    }
-  }, [backButton, enabled])
+    if (!enabled) return undefined
+    const handle = controls.backButton.acquire({
+      onClick: () => handlerRef.current(),
+    })
+    return () => handle.release()
+  }, [controls, enabled])
+}
+
+/** Stable `{ alert, confirm, show }` bound to the `dialog` controller. */
+export function useDialog(): DialogFeature {
+  const controls = useControls()
+  return useMemo(
+    () => ({
+      alert: (message: string) => controls.dialog.alert(message),
+      confirm: (message: string) => controls.dialog.confirm(message),
+      show: (request) => controls.dialog.show(request),
+    }),
+    [controls],
+  )
 }

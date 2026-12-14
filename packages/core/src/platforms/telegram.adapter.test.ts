@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { createBridge } from '../bridge'
+import { createControls } from '../controls/create-controls'
 import { fakeEnv } from '../test-utils'
 
 describe('Telegram adapter', () => {
@@ -48,6 +49,43 @@ describe('Telegram adapter', () => {
       closeScanQrPopup: vi.fn(),
       HapticFeedback: { impactOccurred: vi.fn(), notificationOccurred: vi.fn(), selectionChanged: vi.fn() },
       BackButton: { show: vi.fn(), hide: vi.fn(), onClick: vi.fn(), offClick: vi.fn() },
+      MainButton: {
+        text: '',
+        color: '#2481cc',
+        textColor: '#ffffff',
+        isVisible: false,
+        isActive: true,
+        isProgressVisible: false,
+        setText: vi.fn(),
+        setParams: vi.fn(),
+        show: vi.fn(),
+        hide: vi.fn(),
+        enable: vi.fn(),
+        disable: vi.fn(),
+        showProgress: vi.fn(),
+        hideProgress: vi.fn(),
+        onClick: vi.fn(),
+        offClick: vi.fn(),
+      },
+      SecondaryButton: {
+        text: '',
+        color: '#2481cc',
+        textColor: '#ffffff',
+        isVisible: false,
+        isActive: true,
+        isProgressVisible: false,
+        position: 'left' as const,
+        setText: vi.fn(),
+        setParams: vi.fn(),
+        show: vi.fn(),
+        hide: vi.fn(),
+        enable: vi.fn(),
+        disable: vi.fn(),
+        showProgress: vi.fn(),
+        hideProgress: vi.fn(),
+        onClick: vi.fn(),
+        offClick: vi.fn(),
+      },
       DeviceStorage: { setItem: vi.fn(), getItem: vi.fn(), removeItem: vi.fn() },
       CloudStorage: { setItem: vi.fn(), getItem: vi.fn(), removeItem: vi.fn() },
       SecureStorage: { setItem: vi.fn(), getItem: vi.fn(), removeItem: vi.fn() },
@@ -437,5 +475,73 @@ describe('Telegram adapter', () => {
     const bridge = createBridge({ env })
     await bridge.connect()
     await expect(bridge.require('qr').scan()).rejects.toMatchObject({ code: 'user_declined' })
+  })
+
+  it('attaches MainButton and SecondaryButton drivers for createControls native mode', async () => {
+    const { env, WebApp } = telegramEnv('7.10')
+    const bridge = createBridge({ env })
+    const controls = createControls(bridge)
+    await bridge.connect()
+    expect(controls.mainButton.getSnapshot().mode).toBe('native')
+    expect(controls.secondaryButton.getSnapshot().mode).toBe('native')
+    expect(controls.backButton.getSnapshot().mode).toBe('native')
+    expect(controls.dialog.getSnapshot().mode).toBe('native')
+
+    const onClick = vi.fn()
+    const handle = controls.mainButton.acquire({
+      text: 'Pay',
+      color: '#ff0000',
+      textColor: '#00ff00',
+      onClick,
+    })
+    expect(WebApp.MainButton.setParams).toHaveBeenCalledWith(
+      expect.objectContaining({
+        text: 'Pay',
+        color: '#ff0000',
+        text_color: '#00ff00',
+        is_visible: true,
+      }),
+    )
+    expect(WebApp.MainButton.show).toHaveBeenCalled()
+
+    handle.update({ text: 'Pay', loading: true, onClick })
+    expect(WebApp.MainButton.showProgress).toHaveBeenCalled()
+
+    handle.update({ text: 'Pay', onClick })
+    expect(WebApp.MainButton.hideProgress).toHaveBeenCalled()
+    // Clearing colors restores Telegram theme defaults captured at connect.
+    expect(WebApp.MainButton.setParams).toHaveBeenCalledWith(
+      expect.objectContaining({ color: '#2481cc', text_color: '#ffffff' }),
+    )
+
+    const clickHandler = WebApp.MainButton.onClick.mock.calls[0]?.[0] as (() => void) | undefined
+    clickHandler?.()
+    expect(onClick).toHaveBeenCalledTimes(1)
+
+    const secondary = controls.secondaryButton.acquire({
+      text: 'Cancel',
+      position: 'right',
+      onClick: () => {},
+    })
+    expect(WebApp.SecondaryButton.setParams).toHaveBeenCalledWith(
+      expect.objectContaining({ text: 'Cancel', position: 'right', is_visible: true }),
+    )
+    secondary.release()
+    handle.release()
+    controls.dispose()
+    bridge.dispose()
+  })
+
+  it('keeps secondaryButton in fallback below Bot API 7.10', async () => {
+    const { env, WebApp } = telegramEnv('6.9')
+    // SecondaryButton API is absent on older clients even when the mock object exists.
+    delete (WebApp as { SecondaryButton?: unknown }).SecondaryButton
+    const bridge = createBridge({ env })
+    const controls = createControls(bridge)
+    await bridge.connect()
+    expect(controls.mainButton.getSnapshot().mode).toBe('native')
+    expect(controls.secondaryButton.getSnapshot().mode).toBe('fallback')
+    controls.dispose()
+    bridge.dispose()
   })
 })

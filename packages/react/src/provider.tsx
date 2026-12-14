@@ -1,9 +1,25 @@
-import { createBridge, syncSafeAreaCss } from '@unibridge/core'
-import type { Bridge, CreateBridgeOptions, Insets } from '@unibridge/core'
-import { useEffect, useState } from 'react'
-import type { ReactNode } from 'react'
+import { createBridge, createControls, syncSafeAreaCss } from '@unibridge/core'
+import type {
+  BackState,
+  Bridge,
+  ButtonState,
+  Controls,
+  ControlsOptions,
+  CreateBridgeOptions,
+  DialogState,
+  Insets,
+} from '@unibridge/core'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import type { ComponentType, ReactNode } from 'react'
 
-import { BridgeContext, SafeAreaInsetsContext } from './context'
+import { BridgeContext, ControlsContext, SafeAreaInsetsContext } from './context'
+
+export interface ControlFallbacks {
+  backButton?: ComponentType<BackState>
+  mainButton?: ComponentType<ButtonState>
+  secondaryButton?: ComponentType<ButtonState>
+  dialog?: ComponentType<DialogState>
+}
 
 export interface UnibridgeSafeAreaOptions {
   /** Sync `--ub-safe-*` CSS custom properties onto `document.documentElement`. Default `false`. */
@@ -21,14 +37,94 @@ export interface UnibridgeProviderProps {
   autoConnect?: boolean
   /** Layered safe-area options (overrides + optional CSS custom properties). */
   safeArea?: UnibridgeSafeAreaOptions
+  /** Options forwarded to `createControls(bridge, controls)`. */
+  controls?: ControlsOptions
+  /** Visual fallback components rendered when a control is in `'fallback'` mode. */
+  fallbacks?: ControlFallbacks
   children?: ReactNode
 }
 
-export function UnibridgeProvider({ bridge, options, autoConnect = true, safeArea, children }: UnibridgeProviderProps) {
+function useControlOutlet<K extends 'backButton' | 'mainButton' | 'secondaryButton' | 'dialog'>(
+  controls: Controls,
+  name: K,
+) {
+  const cacheRef = useRef<{ state: ReturnType<Controls[K]['getSnapshot']>; hasSlot: boolean } | undefined>(undefined)
+  return useSyncExternalStore(
+    controls[name].subscribe,
+    () => {
+      const state = controls[name].getSnapshot() as ReturnType<Controls[K]['getSnapshot']>
+      const hasSlot = controls[name].hasActiveSlot()
+      const cached = cacheRef.current
+      if (cached && cached.state === state && cached.hasSlot === hasSlot) return cached
+      const next = { state, hasSlot }
+      cacheRef.current = next
+      return next
+    },
+    () => {
+      const state = controls[name].getSnapshot() as ReturnType<Controls[K]['getSnapshot']>
+      const hasSlot = controls[name].hasActiveSlot()
+      const cached = cacheRef.current
+      if (cached && cached.state === state && cached.hasSlot === hasSlot) return cached
+      const next = { state, hasSlot }
+      cacheRef.current = next
+      return next
+    },
+  )
+}
+
+function ProviderFallbackOutlet({ controls, fallbacks }: { controls: Controls; fallbacks: ControlFallbacks }) {
+  const back = useControlOutlet(controls, 'backButton')
+  const main = useControlOutlet(controls, 'mainButton')
+  const secondary = useControlOutlet(controls, 'secondaryButton')
+  const dialog = useControlOutlet(controls, 'dialog')
+
+  useEffect(() => {
+    if (!fallbacks.dialog) return undefined
+    return controls.dialog.registerRenderer()
+  }, [controls, fallbacks.dialog])
+
+  const nodes: ReactNode[] = []
+
+  if (fallbacks.backButton && back.state.mode === 'fallback' && back.state.visible && !back.hasSlot) {
+    const Back = fallbacks.backButton
+    nodes.push(<Back key="backButton" {...back.state} />)
+  }
+  if (fallbacks.mainButton && main.state.mode === 'fallback' && main.state.visible && !main.hasSlot) {
+    const Main = fallbacks.mainButton
+    nodes.push(<Main key="mainButton" {...main.state} />)
+  }
+  if (
+    fallbacks.secondaryButton &&
+    secondary.state.mode === 'fallback' &&
+    secondary.state.visible &&
+    !secondary.hasSlot
+  ) {
+    const Secondary = fallbacks.secondaryButton
+    nodes.push(<Secondary key="secondaryButton" {...secondary.state} />)
+  }
+  if (fallbacks.dialog && dialog.state.mode === 'fallback' && dialog.state.current !== null && !dialog.hasSlot) {
+    const Dialog = fallbacks.dialog
+    nodes.push(<Dialog key="dialog" {...dialog.state} />)
+  }
+
+  return <>{nodes}</>
+}
+
+export function UnibridgeProvider({
+  bridge,
+  options,
+  autoConnect = true,
+  safeArea,
+  controls: controlsOptions,
+  fallbacks,
+  children,
+}: UnibridgeProviderProps) {
   // `options` is read once on mount; pass a ready-made `bridge` to change it later.
   const [created] = useState(() => (bridge ? undefined : createBridge(options)))
   const instance = bridge ?? created
   if (!instance) throw new Error('UnibridgeProvider needs a `bridge` prop from the first render onward')
+
+  const [controls] = useState(() => createControls(instance, controlsOptions))
 
   useEffect(() => {
     if (autoConnect)
@@ -42,9 +138,20 @@ export function UnibridgeProvider({ bridge, options, autoConnect = true, safeAre
     return syncSafeAreaCss(instance, document.documentElement, safeArea.insets)
   }, [instance, safeArea?.cssVars, safeArea?.insets])
 
+  // StrictMode-safe: detach only unsubscribes the bridge; stacks and dialog queues survive remount.
+  useEffect(() => {
+    controls.attach()
+    return () => controls.detach()
+  }, [controls])
+
   return (
     <BridgeContext value={instance}>
-      <SafeAreaInsetsContext value={safeArea?.insets}>{children}</SafeAreaInsetsContext>
+      <ControlsContext value={controls}>
+        <SafeAreaInsetsContext value={safeArea?.insets}>
+          {children}
+          {fallbacks ? <ProviderFallbackOutlet controls={controls} fallbacks={fallbacks} /> : null}
+        </SafeAreaInsetsContext>
+      </ControlsContext>
     </BridgeContext>
   )
 }

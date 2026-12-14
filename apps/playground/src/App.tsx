@@ -1,7 +1,20 @@
 import { isUnibridgeError } from '@unibridge/core'
-import type { FeatureName } from '@unibridge/core'
-import { useBackButton, useBridge, useBridgeState, useColorScheme, useFeature, useSafeArea } from '@unibridge/react'
+import type { BackState, ButtonState, DialogState, FeatureName } from '@unibridge/core'
+import {
+  ControlSlot,
+  useBackButton,
+  useBridge,
+  useBridgeState,
+  useColorScheme,
+  useControl,
+  useDialog,
+  useFeature,
+  useMainButton,
+  useSafeArea,
+  useSecondaryButton,
+} from '@unibridge/react'
 import { useCallback, useState } from 'react'
+import type { CSSProperties } from 'react'
 
 /** Exhaustive list of `@unibridge/core` FeatureMap keys (compile error if any key is missing). */
 const ALL_FEATURES: Record<FeatureName, true> = {
@@ -41,14 +54,20 @@ export function App() {
   const cloudStorage = useFeature('cloudStorage')
   const secureStorage = useFeature('secureStorage')
   const phone = useFeature('phone')
-  const dialog = useFeature('dialog')
   const qr = useFeature('qr')
   const share = useFeature('share')
   const location = useFeature('location')
   const safeArea = useSafeArea()
+  const dialog = useDialog()
+  const mainControl = useControl('mainButton')
+  const secondaryControl = useControl('secondaryButton')
+  const dialogControl = useControl('dialog')
 
   const [log, setLog] = useState<string[]>([])
   const [backPresses, setBackPresses] = useState(0)
+  const [mainEnabled, setMainEnabled] = useState(true)
+  const [secondaryEnabled, setSecondaryEnabled] = useState(false)
+  const [mainLabel, setMainLabel] = useState('Main action')
 
   useBackButton(() => {
     setBackPresses((count) => {
@@ -57,6 +76,25 @@ export function App() {
       return next
     })
   })
+
+  useMainButton(
+    mainEnabled
+      ? {
+          text: mainLabel,
+          onClick: () => setLog((lines) => [`[ok] mainButton pressed (${mainLabel})`, ...lines]),
+        }
+      : null,
+  )
+
+  useSecondaryButton(
+    secondaryEnabled
+      ? {
+          text: 'Secondary',
+          position: 'left',
+          onClick: () => setLog((lines) => ['[ok] secondaryButton pressed', ...lines]),
+        }
+      : null,
+  )
 
   const appendLog = useCallback((line: string) => {
     setLog((lines) => [line, ...lines])
@@ -131,6 +169,40 @@ export function App() {
         {safeArea.total.bottom} left={safeArea.total.left}
       </p>
       <p>back presses: {backPresses}</p>
+      <p data-testid="controls-mode">
+        controls: main={mainControl.mode}/{mainControl.visible ? 'visible' : 'hidden'} secondary=
+        {secondaryControl.mode}/{secondaryControl.visible ? 'visible' : 'hidden'} dialog={dialogControl.mode}
+      </p>
+      <h2>Host controls</h2>
+      <ActionButton label="Toggle mainButton" disabled={false} onClick={() => setMainEnabled((value) => !value)} />
+      <ActionButton
+        label="Rename mainButton"
+        disabled={!mainEnabled}
+        onClick={() => setMainLabel((value) => (value === 'Main action' ? 'Confirm' : 'Main action'))}
+      />
+      <ActionButton
+        label="Toggle secondaryButton"
+        disabled={false}
+        onClick={() => setSecondaryEnabled((value) => !value)}
+      />
+      <ActionButton
+        label="Controls dialog alert"
+        disabled={false}
+        onClick={() => void runAction('controls.dialog.alert', () => dialog.alert('unibridge controls alert'))}
+      />
+      <ActionButton
+        label="Controls dialog confirm"
+        disabled={false}
+        onClick={() =>
+          void runAction('controls.dialog.confirm', async () => {
+            const accepted = await dialog.confirm('unibridge controls confirm?')
+            appendLog(`[detail] controls.dialog.confirm → ${accepted}`)
+          })
+        }
+      />
+      <ControlSlot name="backButton" render={(controlState) => <FallbackBackButton state={controlState} />} />
+      <ControlSlot name="mainButton" render={(controlState) => <FallbackMainButton state={controlState} />} />
+      <ControlSlot name="secondaryButton" render={(controlState) => <FallbackSecondaryButton state={controlState} />} />
       <h2>Actions</h2>
       <p style={{ fontSize: 14, color: '#555' }}>Disabled buttons mean the feature is unsupported on this host.</p>
       <h3>Lifecycle and links</h3>
@@ -210,25 +282,25 @@ export function App() {
       />
       <ActionButton
         label="Dialog alert"
-        disabled={!dialog}
-        onClick={() => void runAction('dialog.alert', () => dialog!.alert('unibridge alert'))}
+        disabled={false}
+        onClick={() => void runAction('dialog.alert', () => dialog.alert('unibridge alert'))}
       />
       <ActionButton
         label="Dialog confirm"
-        disabled={!dialog}
+        disabled={false}
         onClick={() =>
           void runAction('dialog.confirm', async () => {
-            const accepted = await dialog!.confirm('unibridge confirm?')
+            const accepted = await dialog.confirm('unibridge confirm?')
             appendLog(`[detail] dialog.confirm → ${accepted}`)
           })
         }
       />
       <ActionButton
         label="Dialog show (destructive)"
-        disabled={!dialog}
+        disabled={false}
         onClick={() =>
           void runAction('dialog.show', async () => {
-            const id = await dialog!.show({
+            const id = await dialog.show({
               title: 'unibridge',
               message: 'Choose an action',
               buttons: [
@@ -292,6 +364,102 @@ export function App() {
       </pre>
     </main>
   )
+}
+
+function FallbackBackButton(props: { state: BackState }) {
+  return (
+    <div style={{ margin: '8px 0' }}>
+      <button type="button" data-testid="fallback-back" onClick={props.state.press}>
+        ← Back (fallback)
+      </button>
+    </div>
+  )
+}
+
+function FallbackMainButton(props: { state: ButtonState }) {
+  return (
+    <div style={{ margin: '8px 0' }}>
+      <button
+        type="button"
+        data-testid="fallback-main"
+        disabled={props.state.disabled || props.state.loading}
+        onClick={props.state.press}
+        style={{
+          background: props.state.color ?? '#2481cc',
+          color: props.state.textColor ?? '#fff',
+          padding: '8px 16px',
+        }}
+      >
+        {props.state.loading ? '…' : props.state.text} (fallback)
+      </button>
+    </div>
+  )
+}
+
+function FallbackSecondaryButton(props: { state: ButtonState }) {
+  return (
+    <div style={{ margin: '8px 0' }}>
+      <button
+        type="button"
+        data-testid="fallback-secondary"
+        disabled={props.state.disabled || props.state.loading}
+        onClick={props.state.press}
+      >
+        {props.state.text} (fallback)
+      </button>
+    </div>
+  )
+}
+
+export function FallbackDialog(props: DialogState) {
+  const current = props.current
+  if (!current) return null
+  if (current.kind === 'alert') {
+    return (
+      <div data-testid="fallback-dialog" style={dialogOverlayStyle}>
+        <p>{current.message}</p>
+        <button type="button" onClick={() => current.resolve()}>
+          OK
+        </button>
+      </div>
+    )
+  }
+  if (current.kind === 'confirm') {
+    return (
+      <div data-testid="fallback-dialog" style={dialogOverlayStyle}>
+        <p>{current.message}</p>
+        <button type="button" onClick={() => current.resolve(false)}>
+          Cancel
+        </button>{' '}
+        <button type="button" onClick={() => current.resolve(true)}>
+          OK
+        </button>
+      </div>
+    )
+  }
+  return (
+    <div data-testid="fallback-dialog" style={dialogOverlayStyle}>
+      {current.request.title ? <h3>{current.request.title}</h3> : null}
+      <p>{current.request.message}</p>
+      {(current.request.buttons ?? [{ id: 'ok', text: 'OK' }]).map((button) => (
+        <button key={button.id} type="button" onClick={() => current.resolve(button.id)} style={{ marginRight: 8 }}>
+          {button.text ?? button.style ?? button.id}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+const dialogOverlayStyle: CSSProperties = {
+  position: 'fixed',
+  inset: 0,
+  background: 'rgba(0,0,0,0.45)',
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  justifyContent: 'center',
+  color: '#111',
+  zIndex: 1000,
 }
 
 function ActionButton(props: { label: string; disabled: boolean; onClick: () => void }) {

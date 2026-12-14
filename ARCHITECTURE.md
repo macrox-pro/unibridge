@@ -6,19 +6,20 @@
 packages/
   core/                  @unibridge/core
     src/
-      types.ts           Universal types, FeatureMap, adapter contracts
+      types.ts           Universal types, FeatureMap, adapter contracts, control types
       bridge.ts          createBridge(): detection, connect, state store, feature access
+      controls/          createControls(): LIFO buttons + FIFO dialog headless stores
       environment.ts     Captures window/location/sessionStorage (fakeable in tests)
       errors.ts          UnibridgeError + codes
       utils.ts           Script loader, media-query theme helper
       platforms/
         index.ts         getBuiltinPlatforms(): reads compile-time flags
         <id>.ts          PlatformDefinition: detect() + lazy load()
-        <id>.adapter.ts  Adapter: connect() -> launch info + features + native SDK
+        <id>.adapter.ts  Adapter: connect() -> launch info + features + drivers? + native SDK
         vk.adapter.ts      VK Bridge adapter; OK is the same bridge with a smaller feature set
         browser.ts       Fallback adapter for plain browsers
       vite/index.ts      unibridge() Vite plugin (entry "@unibridge/core/vite")
-  react/                 @unibridge/react: UnibridgeProvider + hooks
+  react/                 @unibridge/react: UnibridgeProvider, ControlSlot, control hooks
 apps/playground/         Demo app; builds the five variants used by bundle checks
 scripts/                 check-bundles.mjs, clean.mjs
 docs/                    agent workflow, platform mapping, plans, ADRs
@@ -45,10 +46,16 @@ have the shape `useSyncExternalStore` needs, so the React layer is a thin wrappe
 
 - `PlatformDefinition { id, detect(env), load() }`: registration record. `detect` is
   synchronous and cheap; `load` returns the adapter lazily.
-- `PlatformAdapter { id, connect(ctx) }` resolves to `AdapterSession { launch, features, native, dispose? }`.
+- `PlatformAdapter { id, connect(ctx) }` resolves to
+  `AdapterSession { launch, features, drivers?, native, dispose? }`.
 - `FeatureMap`: lifecycle, links, haptics, backButton, closingConfirmation, theme, storage,
   cloudStorage, secureStorage, phone, dialog, qr, share, location, safeArea. Adapters fill only the
   features the live client supports (version gates are applied there).
+- `createControls(bridge)`: framework-free host-control stores (`backButton`, `mainButton`,
+  `secondaryButton`, `dialog`) with `'pending' | 'native' | 'fallback'` modes. Telegram attaches
+  `MainButton` / `SecondaryButton` drivers on `AdapterSession.drivers` inside its lazy adapter.
+- `@unibridge/react` exports `useControl`, `useMainButton`, `useSecondaryButton`, `useDialog`,
+  upgraded `useBackButton`, `<ControlSlot>`, and `UnibridgeProvider` `fallbacks` / `controls`.
 - Platform-only call parameters pass through optional objects keyed by platform id
   (`OpenLinkOptions`, `HapticOptions`, `QrScanOptions`).
 - `bridge.nativeOf(id)` returns the typed raw SDK for one platform and throws
