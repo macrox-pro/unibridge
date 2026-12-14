@@ -4,10 +4,12 @@ Session handoff log. Newest entry first. Update before ending a session.
 
 ## 2026-12-15: Joint release 0.3.0 — bump
 
-Done: Version lock `0.2.0` → `0.3.0` on core / react / vue / signed-payload. After merge to
-`main`, tag `v0.3.0` and push to run Release (Trusted Publisher). Highlights since 0.2.0:
-`theme.colors()` + CSS bindings, Telegram cloudStorage empty→absent, playground UX (copy
-report, storage feedback, platform-scoped Actions, back/main toggles default off).
+Done: Version lock `0.2.0` → `0.3.0` on core / react / vue / signed-payload. Tag `v0.3.0`
+pushed. Release run https://github.com/macrox-pro/unibridge/actions/runs/49399293520
+**failed** at Publish packages: Sigstore Rekor `error fetching tlog entry` while generating
+provenance for `@unibridge/core` (after green verify). npm still `0.2.0` — nothing published.
+Next: Re-run failed jobs on that run; if tlog flakes again, consider temporarily disabling
+`npmPublishProvenance` / `publishConfig.provenance`.
 
 ## 2026-12-15: Playground hide cross-platform option actions
 
