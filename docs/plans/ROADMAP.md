@@ -71,6 +71,13 @@ Ordered backlog. The human reorders; the planner turns the top item into a task 
 - Version lock bump to `0.2.0` across core / react / vue / signed-payload; first CI publish
   that includes the new packages (after Trusted Publisher bootstrap).
 
+## Done (joint 0.3.0)
+
+- `theme.colors()` + `syncThemeCss` / React+Vue `useThemeColors` and `theme.cssVars` (Telegram
+  ThemeParams slots; other hosts `undefined`).
+- Telegram `cloudStorage` empty get → absent (`emptyValueIsAbsent`).
+- Playground: Copy report, storage feedback, host-scoped Actions, back/main off by default.
+
 ## Next
 
 _(empty — pick from Later or a new slice)_
