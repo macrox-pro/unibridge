@@ -62,8 +62,13 @@ unmounting it restores the previous one.
 
 ## Fallbacks for hosts without native controls
 
-Telegram drives the main/secondary buttons natively. Other hosts (and the browser) report
-`mode: 'fallback'`, and you render the UI. Choose where:
+Telegram drives the main/secondary buttons natively. Other hosts and **standalone browser / PWA**
+(`platform === 'browser'`) report `mode: 'fallback'`, and you render the UI. For PWA-first apps
+prefer `controls={{ eagerFallback: true }}` and `safeArea={{ cssVars: true }}`. Installable
+manifest / service worker: [`vite-plugin-pwa`](https://vite-pwa-org.netlify.app/) in the app Vite
+config — [fallback-providers §9](../../docs/architecture/fallback-providers.md#9-standalone-pwa-with-vite-pwa).
+
+Choose where to render fallbacks:
 
 ```tsx
 // 1. In your layout: renders null unless the control is in fallback mode and active.

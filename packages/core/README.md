@@ -98,6 +98,13 @@ export default { plugins: [unibridge({ platforms: ['vk'] })] }
 Resolution order: plugin option, `UNIBRIDGE_PLATFORMS`, Vite `--mode` (when it is a platform
 id), then all platforms. The library itself is built without the flags so consumers decide.
 
+### Installable PWA (app-owned)
+
+unibridge treats standalone PWA as platform `browser` (fallbacks + CSS safe-area). For
+manifest / service worker / offline, add [`vite-plugin-pwa`](https://vite-pwa-org.netlify.app/)
+in **your** Vite config beside `unibridge()` — not inside this package. See
+[fallback-providers §9](../../docs/architecture/fallback-providers.md#9-standalone-pwa-with-vite-pwa).
+
 ## Adding a platform
 
 ```ts

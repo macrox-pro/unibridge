@@ -26,6 +26,11 @@ Full tunnel notes and checklist: [manual-verification.md](../../docs/platforms/m
 (section **HTTPS tunnel with Tuna**). Disabled buttons mean the feature is unsupported on
 that host.
 
+Opening the same URL in a normal browser exercises platform `browser` (fallback controls + CSS
+safe-area). The playground itself does **not** ship `vite-plugin-pwa`; for installable consumer
+apps see [fallback-providers §9](../../docs/architecture/fallback-providers.md#9-standalone-pwa-with-vite-pwa)
+and the [browser / PWA checklist](../../docs/platforms/manual-verification.md#browser--standalone-pwa).
+
 ## Build variants
 
 | Script           | Output           | Contains                |

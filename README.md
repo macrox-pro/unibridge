@@ -8,7 +8,12 @@ extensible to more platforms.
   Vite build drops the other platforms from the bundle.
 - **Escape hatch.** `bridge.native()` / `bridge.nativeOf(id)` return the raw SDK.
 - **Headless host controls.** Back/main/secondary buttons and dialogs with a native driver on
-  hosts that have one and an app-owned fallback everywhere else (PWA included). No UI kit.
+  hosts that have one and an app-owned fallback everywhere else (**standalone browser / PWA**
+  included). No UI kit.
+- **PWA as a runtime target.** Platform `browser` + control fallbacks + CSS `env(safe-area-inset-*)`.
+  Installability (manifest / service worker) stays in **your** app — use
+  [`vite-plugin-pwa`](https://vite-pwa-org.netlify.app/) next to `unibridge()` (see
+  [fallback-providers §9](docs/architecture/fallback-providers.md#9-standalone-pwa-with-vite-pwa)).
 - **Explicit trust boundary.** The raw signed launch payload is exposed for backend verification.
 
 > Status: v0. Packages `@unibridge/core`, `@unibridge/react`, `@unibridge/vue`, and
@@ -78,6 +83,10 @@ export default { plugins: [unibridge({ platforms: ['telegram'] })] }
 The platform set resolves from the plugin option, then `UNIBRIDGE_PLATFORMS` (comma separated),
 then the Vite `--mode` when it is a platform id, then all platforms.
 
+For an **installable PWA** of the same app, add [`VitePWA`](https://vite-pwa-org.netlify.app/) in
+that Vite config (do not put it inside `@unibridge/*`). Recipe:
+[fallback-providers §9](docs/architecture/fallback-providers.md#9-standalone-pwa-with-vite-pwa).
+
 ## Development
 
 Requires Node `>=22.12` and Yarn 4 through Corepack (`nodeLinker: node-modules`).
@@ -86,8 +95,12 @@ Requires Node `>=22.12` and Yarn 4 through Corepack (`nodeLinker: node-modules`)
 yarn install
 yarn test                                   # Vitest against sources
 yarn format && yarn verify                  # the done-gate: lint, format, build, typecheck, test, bundles
-yarn workspace @unibridge/playground dev    # manual check in a browser
+yarn workspace @unibridge/playground dev    # local http://localhost:5173
 ```
+
+Mini-app hosts need **HTTPS**. Expose the playground with [Tuna](https://tuna.am)
+(`tuna http 5173`) — see [manual-verification.md](docs/platforms/manual-verification.md#https-tunnel-with-tuna)
+and [apps/playground/README.md](apps/playground/README.md).
 
 If Corepack fails with a permission error, prefix commands with
 `COREPACK_HOME=/tmp/corepack COREPACK_ENABLE_DOWNLOAD_PROMPT=0`.
@@ -97,9 +110,9 @@ If Corepack fails with a permission error, prefix commands with
 - [CONCEPTION.md](CONCEPTION.md): what the product is and why.
 - [ARCHITECTURE.md](ARCHITECTURE.md): module map, runtime flow, build variants.
 - [docs/platforms/mapping.md](docs/platforms/mapping.md): per-platform capability matrix and API mapping.
-- [docs/architecture/fallback-providers.md](docs/architecture/fallback-providers.md): host controls and fallback design.
+- [docs/architecture/fallback-providers.md](docs/architecture/fallback-providers.md): host controls, fallbacks, and [Vite PWA](docs/architecture/fallback-providers.md#9-standalone-pwa-with-vite-pwa).
 - [docs/platforms/signed-payload.md](docs/platforms/signed-payload.md): backend verification recipes.
-- [docs/platforms/manual-verification.md](docs/platforms/manual-verification.md): checklist for real clients.
+- [docs/platforms/manual-verification.md](docs/platforms/manual-verification.md): real clients + [Tuna](docs/platforms/manual-verification.md#https-tunnel-with-tuna) + [browser/PWA](docs/platforms/manual-verification.md#browser--standalone-pwa).
 - [docs/decisions/](docs/decisions): architecture decision records.
 - [docs/plans/ROADMAP.md](docs/plans/ROADMAP.md): ordered backlog.
 - [docs/release.md](docs/release.md): npm publish from git tags (CI secrets / Trusted Publisher).
