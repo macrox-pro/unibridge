@@ -30,16 +30,20 @@ Ordered backlog. The human reorders; the planner turns the top item into a task 
 
 - Architecture guide (`docs/architecture/fallback-providers.md`) and [ADR 0007](../decisions/0007-host-chrome-and-fallback-providers.md) covering framework-agnostic headless controllers, IoC fallback providers/slots for React and Vue, and layered safe-area resolution for mini-apps + PWA.
 
+## Done (feature growth: location)
+
+- `FeatureMap.location` one-shot fix: Telegram `LocationManager` (>= 8.0), VK `VKWebAppGetGeodata`, browser `navigator.geolocation`.
+- Absent on OK host and MAX (no WebApp geolocation API).
+
 ## Next
 
-1. Feature growth: geolocation (`LocationManager` on Telegram, `VKWebAppGetGeodata` on VK; absent on OK host and MAX inventory).
-2. Safe-area insets: universal `safeArea` capability (Telegram `safeAreaInset` + `contentSafeAreaInset`; VK `VKWebAppUpdateConfig.insets` / `VKWebAppUpdateInsets`) + layered CSS `env(safe-area-inset-*)` and provider override fallback (see [ADR 0007](../decisions/0007-host-chrome-and-fallback-providers.md) and `docs/architecture/fallback-providers.md`).
-3. Host chrome headless controllers & React fallback providers (`backButton`, `mainButton`, `secondaryButton`, `dialog`): framework-free LIFO stores in `@unibridge/core` + adapter-attached native drivers + IoC fallback registry / `<ChromeSlot>` in `@unibridge/react` (zero bundled UI components; full PWA fallback).
-4. `@unibridge/vue` on the same core contract (including `provide`/`inject` plugin, `shallowRef` composables, and scoped-slot fallback providers).
-5. Dev-mode mock host: simulate each platform in a plain browser.
-6. Release automation: changesets, provenance publishing.
-7. Replace the browser-less manual checks with an end-to-end test (Playwright) over the playground variants.
-8. Published package to verify `signedPayload` (lifted from the example).
+1. Safe-area insets: universal `safeArea` capability (Telegram `safeAreaInset` + `contentSafeAreaInset`; VK `VKWebAppUpdateConfig.insets` / `VKWebAppUpdateInsets`) + layered CSS `env(safe-area-inset-*)` and provider override fallback (see [ADR 0007](../decisions/0007-host-chrome-and-fallback-providers.md) and `docs/architecture/fallback-providers.md`).
+2. Host chrome headless controllers & React fallback providers (`backButton`, `mainButton`, `secondaryButton`, `dialog`): framework-free LIFO stores in `@unibridge/core` + adapter-attached native drivers + IoC fallback registry / `<ChromeSlot>` in `@unibridge/react` (zero bundled UI components; full PWA fallback).
+3. `@unibridge/vue` on the same core contract (including `provide`/`inject` plugin, `shallowRef` composables, and scoped-slot fallback providers).
+4. Dev-mode mock host: simulate each platform in a plain browser.
+5. Release automation: changesets, provenance publishing.
+6. Replace the browser-less manual checks with an end-to-end test (Playwright) over the playground variants.
+7. Published package to verify `signedPayload` (lifted from the example).
 
 ## Later
 

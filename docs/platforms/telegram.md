@@ -39,7 +39,8 @@ Labels: `universal`, `nativeOf`, `not wrapped`.
 - `SecureStorage.setItem/getItem/removeItem/clear` — universal — secureStorage (>= 9.0); max 10 keys
 - `SecureStorage.restoreItem` — nativeOf — interactive restore flow
 - `BiometricManager.*` — not wrapped — biometrics scheduled later
-- `LocationManager.*` — not wrapped — geolocation scheduled later
+- `LocationManager.init` / `getLocation` — universal — location.get (Bot API >= 8.0); lazy init on first get
+- `LocationManager.openSettings` — nativeOf
 
 ## Monetisation and sharing
 

@@ -30,7 +30,7 @@ Each `RequestPropsMap` method has exactly one label.
 - `VKWebAppAudioPause` — not wrapped — no shared cross-platform concept in this slice
 - `VKWebAppGetEmail` — not wrapped — no shared cross-platform concept in this slice
 - `VKWebAppGetFriends` — not wrapped — no shared cross-platform concept in this slice
-- `VKWebAppGetGeodata` — not wrapped — no shared cross-platform concept in this slice
+- `VKWebAppGetGeodata` — universal — location.get (absent when `client` is `ok`)
 - `VKWebAppGetGrantedPermissions` — not wrapped — no shared cross-platform concept in this slice
 - `VKWebAppGetPersonalCard` — not wrapped — no shared cross-platform concept in this slice
 - `VKWebAppGetPhoneNumber` — universal — phone.request (absent when `client` is `ok`)
