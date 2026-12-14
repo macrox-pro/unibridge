@@ -2,6 +2,13 @@
 
 Session handoff log. Newest entry first. Update before ending a session.
 
+## 2026-12-15: Joint release 0.3.0 — bump
+
+Done: Version lock `0.2.0` → `0.3.0` on core / react / vue / signed-payload. After merge to
+`main`, tag `v0.3.0` and push to run Release (Trusted Publisher). Highlights since 0.2.0:
+`theme.colors()` + CSS bindings, Telegram cloudStorage empty→absent, playground UX (copy
+report, storage feedback, platform-scoped Actions, back/main toggles default off).
+
 ## 2026-12-15: Playground hide cross-platform option actions
 
 Done: Actions shows `tryInstantView` only on Telegram and `Haptic impact (MAX fallback)` only on

@@ -1,6 +1,6 @@
 {
   "name": "@unibridge/signed-payload",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Verify mini-app launch.signedPayload on a Node backend (telegram / max / vk).",
   "license": "MIT",
   "type": "module",

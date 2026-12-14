@@ -1,6 +1,6 @@
 {
   "name": "@unibridge/vue",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Vue 3 plugin, provider, and composables for @unibridge/core.",
   "license": "MIT",
   "type": "module",
