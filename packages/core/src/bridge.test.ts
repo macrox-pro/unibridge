@@ -43,6 +43,7 @@ describe('platform detection', () => {
     const bridge = createBridge({ env: fakeEnv() })
     const launch = await bridge.connect()
     expect(launch).toMatchObject({ platform: 'browser', os: 'web' })
+    expect(bridge.supports('share')).toBe(false)
     expect(bridge.supports('links')).toBe(true)
     expect(bridge.supports('haptics')).toBe(false)
   })

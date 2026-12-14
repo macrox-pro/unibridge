@@ -47,7 +47,7 @@ Each `RequestPropsMap` method has exactly one label.
 - `VKWebAppSendToClient` — not wrapped — no shared cross-platform concept in this slice
 - `VKWebAppSetLocation` — not wrapped — no shared cross-platform concept in this slice
 - `VKWebAppSetViewSettings` — not wrapped — no shared cross-platform concept in this slice
-- `VKWebAppShare` — not wrapped — no shared cross-platform concept in this slice
+- `VKWebAppShare` — universal — share (VK and OK hosts); option `vk.userId` → `user_id`. Web docs list `link` only; `text` is still forwarded when the caller passes it
 - `VKWebAppShowCommunityWidgetPreviewBox` — not wrapped — no shared cross-platform concept in this slice
 - `VKWebAppShowImages` — not wrapped — no shared cross-platform concept in this slice
 - `VKWebAppShowInviteBox` — not wrapped — no shared cross-platform concept in this slice

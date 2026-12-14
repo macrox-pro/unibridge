@@ -35,7 +35,8 @@ Labels: `universal`, `nativeOf`, `not wrapped`. Methods refer to `window.WebApp`
 
 ## Sharing and files
 
-- `shareContent` / `shareMaxContent` — not wrapped — share scheduled later
+- `shareContent` — universal — share on ios/android only (absent on web/desktop); cancel → `user_declined`
+- `shareMaxContent` — not wrapped — mid/chatType flow is not the link/text share feature
 - `downloadFile` — not wrapped — download scheduled later
 - `requestContact` — universal — phone.request; returns `phone` plus proof fields
 

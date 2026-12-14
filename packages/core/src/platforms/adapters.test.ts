@@ -106,6 +106,14 @@ describe('Telegram adapter', () => {
     expect(bridge.supports('storage')).toBe(false)
     expect(bridge.supports('cloudStorage')).toBe(false)
     expect(bridge.supports('lifecycle')).toBe(true)
+    expect(bridge.supports('share')).toBe(false)
+  })
+
+  it('does not expose link/text share (shareMessage is a different API)', async () => {
+    const { env } = telegramEnv('9.1')
+    const bridge = createBridge({ env })
+    await bridge.connect()
+    expect(bridge.supports('share')).toBe(false)
   })
 
   it('forwards tryInstantView only when asked', async () => {
@@ -320,6 +328,7 @@ describe('MAX adapter', () => {
       disableClosingConfirmation: vi.fn(),
       requestContact: vi.fn(async () => ({ phone: '+7000', hash: 'h', auth_date: 5 })),
       openCodeReader: vi.fn(async () => ({ value: 'qr' })),
+      shareContent: vi.fn(async (): Promise<{ status: 'shared' | 'cancelled' }> => ({ status: 'shared' })),
       HapticFeedback: {
         impactOccurred: vi.fn(async () => {}),
         notificationOccurred: vi.fn(async () => {}),
@@ -352,11 +361,12 @@ describe('MAX adapter', () => {
     await expect(bridge.require('storage').get('k')).resolves.toBe('v')
   })
 
-  it('offers haptics and storage on mobile clients only', async () => {
+  it('offers haptics, storage and share on mobile clients only', async () => {
     const mobile = createBridge({ env: maxEnv('android').env })
     await mobile.connect()
     expect(mobile.supports('haptics')).toBe(true)
     expect(mobile.supports('secureStorage')).toBe(true)
+    expect(mobile.supports('share')).toBe(true)
     expect(mobile.require('secureStorage').limits.maxKeys).toBe(10)
     await expect(mobile.require('secureStorage').get('k')).resolves.toBe('s')
 
@@ -365,6 +375,19 @@ describe('MAX adapter', () => {
     expect(desktop.supports('haptics')).toBe(false)
     expect(desktop.supports('storage')).toBe(false)
     expect(desktop.supports('secureStorage')).toBe(false)
+    expect(desktop.supports('share')).toBe(false)
+  })
+
+  it('shares through shareContent and maps cancelled to user_declined', async () => {
+    const { env, WebApp } = maxEnv('ios')
+    const bridge = createBridge({ env })
+    await bridge.connect()
+    await bridge.require('share').share({ link: 'https://example.com', text: 'hi' })
+    expect(WebApp.shareContent).toHaveBeenCalledWith({ link: 'https://example.com', text: 'hi' })
+    await expect(bridge.require('share').share({})).rejects.toMatchObject({ code: 'invalid_argument' })
+
+    WebApp.shareContent.mockResolvedValueOnce({ status: 'cancelled' as const })
+    await expect(bridge.require('share').share({ text: 'x' })).rejects.toMatchObject({ code: 'user_declined' })
   })
 
   it('passes disableVibrationFallback through on mobile', async () => {
@@ -464,6 +487,7 @@ describe('VK and OK adapter', () => {
     expect(ios.supports('storage')).toBe(false)
     expect(ios.supports('cloudStorage')).toBe(false)
     expect(ios.supports('phone')).toBe(false)
+    expect(ios.supports('share')).toBe(true)
     expect(ios.supports('haptics')).toBe(true)
     expect(ios.launch.extras).toEqual({
       vk: { client: 'ok', ref: 'feat', appId: '1', platform: 'mobile_iphone' },
@@ -474,6 +498,27 @@ describe('VK and OK adapter', () => {
     })
     await android.connect()
     expect(android.supports('haptics')).toBe(false)
+  })
+
+  it('shares through VKWebAppShare with defined fields only', async () => {
+    const bridge = createBridge({ env: fakeEnv({ search: query }) })
+    await bridge.connect()
+    expect(bridge.supports('share')).toBe(true)
+    await bridge.require('share').share({ link: 'https://example.com', text: 'hi' }, { vk: { userId: 42 } })
+    expect(sdk.send).toHaveBeenCalledWith('VKWebAppShare', {
+      link: 'https://example.com',
+      text: 'hi',
+      user_id: 42,
+    })
+    await expect(bridge.require('share').share({})).rejects.toMatchObject({ code: 'invalid_argument' })
+
+    sdk.send.mockRejectedValueOnce({
+      error_type: 'client_error',
+      error_data: { error_reason: 'User denied' },
+    })
+    await expect(bridge.require('share').share({ link: 'https://example.com' })).rejects.toMatchObject({
+      code: 'user_declined',
+    })
   })
 
   it('maps haptic styles that VK lacks', async () => {

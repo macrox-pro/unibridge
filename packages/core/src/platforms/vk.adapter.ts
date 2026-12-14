@@ -1,6 +1,7 @@
 import bridge from '@vkontakte/vk-bridge'
 
 import { UnibridgeError } from '../errors'
+import { assertShareRequest } from '../share'
 import { createStorage } from '../storage'
 import type {
   AdapterSession,
@@ -178,6 +179,21 @@ export const vkAdapter: PlatformAdapter<VkBridge> = {
           }
         },
       }
+    }
+
+    features.share = {
+      async share(request, options) {
+        assertShareRequest(request)
+        const payload: { link?: string; text?: string; user_id?: number } = {}
+        if (request.link?.trim()) payload.link = request.link
+        if (request.text?.trim()) payload.text = request.text
+        if (options?.vk?.userId !== undefined) payload.user_id = options.vk.userId
+        try {
+          await bridge.send('VKWebAppShare', payload)
+        } catch (cause) {
+          throw wrapFailure('VKWebAppShare failed', cause)
+        }
+      },
     }
 
     return { launch, features, native: bridge }

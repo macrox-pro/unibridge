@@ -43,7 +43,8 @@ Labels: `universal`, `nativeOf`, `not wrapped`.
 ## Monetisation and sharing
 
 - `openInvoice` — not wrapped — payments scheduled later
-- `shareToStory` / `shareMessage` / `downloadFile` — not wrapped — share/download scheduled later
+- `shareToStory` / `shareMessage` — not wrapped — prepared-message / story APIs; `FeatureMap.share` (link/text) is absent on Telegram
+- `downloadFile` — not wrapped — download scheduled later
 - `requestContact` — universal — phone.request (>= 6.9); number is delivered to the bot, result has no `phone`
 - `requestWriteAccess` / emoji status helpers — nativeOf
 - `HomeScreen.*` — nativeOf

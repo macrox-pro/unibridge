@@ -37,6 +37,7 @@ includes the script).
 | phone                        | `requestContact`, version >= 6.9; number goes to the bot      | `requestContact`; `phone` plus proof fields        | `VKWebAppGetPhoneNumber`; `phone` plus `sign`. Absent on an OK host                 | -                              |
 | dialog                       | version >= 6.2 (`showAlert` / `showConfirm` / `showPopup`)    | -                                                  | -                                                                                   | -                              |
 | qr                           | version >= 6.4 (`showScanQrPopup`); closure event from 7.7    | `openCodeReader`; option `max.fileSelect`          | when host supports `VKWebAppOpenCodeReader` (VK and OK hosts)                       | -                              |
+| share                        | - (`shareMessage` / `shareToStory` are different APIs)        | `shareContent` on mobile only                      | `VKWebAppShare` (VK and OK hosts); option `vk.userId`                               | -                              |
 
 ## Launch data
 
@@ -64,5 +65,6 @@ Human checklist and how to record Pass/Fail:
 [manual-verification.md](manual-verification.md).
 
 - Real-client behavior is untested; only fakes and mocks are covered by automated tests.
+- Live `share` behavior is untested on real MAX/VK/OK clients.
 - MAX `DeviceStorage.getItem` and `requestContact` response shapes are inferred from the SDK source.
 - An OK host is `platform === 'vk'` with `launch.extras.vk.client === 'ok'`. It has no cloud storage or phone, uses the system color scheme, and exposes haptics on iOS only.

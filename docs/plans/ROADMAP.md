@@ -21,9 +21,14 @@ Ordered backlog. The human reorders; the planner turns the top item into a task 
 - Documented backend verification for `telegram-init-data`, `max-init-data`, `vk-launch-params`.
 - Executable example in `examples/verify-signed-payload/` (not a core export; package later).
 
+## Done (feature growth: share)
+
+- `FeatureMap.share` for link/text: MAX `shareContent` (mobile), VK/OK `VKWebAppShare`.
+- Telegram stays absent (`shareMessage` / `shareToStory` are different APIs).
+
 ## Next
 
-1. Feature growth, one cross-platform concept at a time: share, safe-area insets, main/secondary button, payments, geolocation.
+1. Feature growth: geolocation (`LocationManager` on Telegram, `VKWebAppGetGeodata` on VK; absent on OK host and MAX inventory).
 2. `@unibridge/vue` on the same core contract.
 3. Dev-mode mock host: simulate each platform in a plain browser.
 4. Release automation: changesets, provenance publishing.
@@ -33,4 +38,7 @@ Ordered backlog. The human reorders; the planner turns the top item into a task 
 ## Later
 
 - Human checklist in real clients (deferred). Playground console and `docs/platforms/manual-verification.md` are already on main.
+- Safe-area insets: only Telegram documents `safeAreaInset` / `contentSafeAreaInset`; MAX/VK inventories have no matching insets API.
+- Main/Secondary button: Telegram-only host chrome; stay `nativeOf` / not wrapped until a second host documents the same concept.
+- Payments: Telegram `openInvoice` vs VK pay/order boxes; no shared model yet ([CONCEPTION.md](../../CONCEPTION.md) non-goal until clear).
 - Docs site, examples per platform, size budget gate per variant.
