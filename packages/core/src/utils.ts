@@ -53,6 +53,7 @@ export function createMediaQueryTheme(env: Environment): ThemeFeature {
   const read = (): ColorScheme => (query?.matches ? 'dark' : 'light')
   return {
     colorScheme: read,
+    colors: () => undefined,
     subscribe(handler): Unsubscribe {
       if (!query) return () => {}
       const listener = () => handler(read())

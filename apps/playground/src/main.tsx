@@ -20,6 +20,29 @@ async function resolveBridge(): Promise<Bridge | undefined> {
   const { createMockBridge } = await import('@unibridge/core/mock')
   if (mock === 'ok') return createMockBridge({ platform: 'vk', host: 'ok' })
   if (mock === 'vk') return createMockBridge({ platform: 'vk', host: 'vk' })
+  if (mock === 'telegram') {
+    return createMockBridge({
+      platform: 'telegram',
+      colorScheme: 'dark',
+      themeColors: {
+        background: '#17212b',
+        secondaryBackground: '#232e3c',
+        text: '#f5f5f5',
+        hint: '#708499',
+        link: '#6ab3f3',
+        button: '#2481cc',
+        buttonText: '#ffffff',
+        headerBackground: '#17212b',
+        accentText: '#6ab3f3',
+        sectionBackground: '#17212b',
+        sectionHeaderText: '#6ab3f3',
+        subtitle: '#708499',
+        destructive: '#ec3942',
+        separator: '#0f1620',
+        bottomBar: '#17212b',
+      },
+    })
+  }
   return createMockBridge({ platform: mock })
 }
 
@@ -31,6 +54,7 @@ async function boot(): Promise<void> {
       fallbacks={{ dialog: FallbackDialog }}
       controls={{ eagerFallback: true }}
       safeArea={{ cssVars: true }}
+      theme={{ cssVars: true }}
     >
       <App />
     </UnibridgeProvider>,

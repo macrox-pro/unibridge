@@ -1,10 +1,11 @@
 import { createBridge, definePlatform } from '@unibridge/core'
+import { createMockBridge } from '@unibridge/core/mock'
 import type { Bridge, SafeAreaLayers } from '@unibridge/core'
 import { flushPromises, mount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
 
-import { useBridgeState, useFeature, useSafeArea } from './composables'
+import { useBridgeState, useFeature, useSafeArea, useThemeColors } from './composables'
 import { UnibridgeProvider } from './provider'
 
 function makeBridge(options?: { withSafeArea?: boolean }): {
@@ -114,5 +115,46 @@ describe('Vue state composables', () => {
     // device 44 + content 48 = 92 top; bottom 34
     expect(wrapper.get('[data-testid="safe"]').text()).toMatch(/^host:/)
     wrapper.unmount()
+  })
+
+  it('useThemeColors tracks the host palette', async () => {
+    const bridge = createMockBridge({
+      platform: 'telegram',
+      themeColors: { background: '#111111', text: '#eeeeee' },
+    })
+    const Screen = defineComponent({
+      setup() {
+        const colors = useThemeColors()
+        return () => h('p', { 'data-testid': 'colors' }, colors.value?.background ?? 'none')
+      },
+    })
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          return () => h(UnibridgeProvider, { bridge }, () => h(Screen))
+        },
+      }),
+    )
+    await flushPromises()
+    expect(wrapper.get('[data-testid="colors"]').text()).toBe('#111111')
+    wrapper.unmount()
+  })
+
+  it('theme cssVars writes a custom prefix', async () => {
+    const bridge = createMockBridge({
+      platform: 'telegram',
+      themeColors: { background: '#111111' },
+    })
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          return () => h(UnibridgeProvider, { bridge, theme: { cssVars: { prefix: '--x-' } } }, () => h('p', 'ready'))
+        },
+      }),
+    )
+    await flushPromises()
+    expect(document.documentElement.style.getPropertyValue('--x-background')).toBe('#111111')
+    wrapper.unmount()
+    expect(document.documentElement.style.getPropertyValue('--x-background')).toBe('')
   })
 })

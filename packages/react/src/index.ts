@@ -13,6 +13,12 @@ export {
   useMainButton,
   useSafeArea,
   useSecondaryButton,
+  useThemeColors,
 } from './hooks'
 export { UnibridgeProvider } from './provider'
-export type { ControlFallbacks, UnibridgeProviderProps, UnibridgeSafeAreaOptions } from './provider'
+export type {
+  ControlFallbacks,
+  UnibridgeProviderProps,
+  UnibridgeSafeAreaOptions,
+  UnibridgeThemeOptions,
+} from './provider'

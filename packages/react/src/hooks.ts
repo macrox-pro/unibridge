@@ -10,6 +10,7 @@ import type {
   FeatureMap,
   FeatureName,
   SafeArea,
+  ThemeColors,
 } from '@unibridge/core'
 import { useCallback, useContext, useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 
@@ -48,6 +49,17 @@ export function useColorScheme(): ColorScheme | undefined {
   const theme = useFeature('theme')
   const subscribe = useCallback((onChange: () => void) => theme?.subscribe(onChange) ?? (() => {}), [theme])
   const getSnapshot = useCallback(() => theme?.colorScheme(), [theme])
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
+}
+
+/**
+ * Host theme colors when the platform publishes a palette.
+ * `undefined` until ready, or when the host only reports light/dark.
+ */
+export function useThemeColors(): ThemeColors | undefined {
+  const theme = useFeature('theme')
+  const subscribe = useCallback((onChange: () => void) => theme?.subscribe(onChange) ?? (() => {}), [theme])
+  const getSnapshot = useCallback(() => theme?.colors(), [theme])
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
 }
 

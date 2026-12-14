@@ -342,6 +342,38 @@ Best practice:
   lists, floating element positioning). Avoid reading JS insets in every layout component when CSS
   variables suffice.
 
+### 6.4 Optional host theme colors
+
+`theme.colorScheme()` is universal (`light` / `dark`). Host palettes are not: only Telegram
+publishes hex colors via `themeParams`. `theme.colors()` returns a partial slot map when the host
+sends colors, otherwise `undefined` (VK, OK, MAX, browser). No invented hex.
+
+Slots (kebab-case after the CSS prefix): `background`, `secondaryBackground`, `text`, `hint`,
+`link`, `button`, `buttonText`, `headerBackground`, `accentText`, `sectionBackground`,
+`sectionHeaderText`, `subtitle`, `destructive`, `separator`, `bottomBar`.
+
+Opt-in CSS binding mirrors safe-area:
+
+```tsx
+<UnibridgeProvider
+  theme={{
+    cssVars: true, // → --ub-theme-background, …
+    // or:
+    // cssVars: {
+    //   prefix: '--app-',
+    //   vars: { background: '--surface' },
+    //   platforms: { telegram: { prefix: '--tg-' } },
+    // },
+  }}
+/>
+```
+
+`syncThemeCss` / `resolveThemeCssNames` live in `@unibridge/core`. Name resolution (first match):
+platform `vars` → platform `prefix` → top-level `vars` → top-level `prefix` → `--ub-theme-` +
+kebab slot. Unsubscribe clears only properties this call wrote. Apps bind with
+`var(--ub-theme-background, #fff)` so hosts without colors keep the fallback. Hooks:
+`useThemeColors()` (React / Vue).
+
 ## 7. Framework Integration Blueprints
 
 Both React and Vue consume the exact same `@unibridge/core` stores. Neither framework re-implements

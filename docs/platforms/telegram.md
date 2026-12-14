@@ -56,7 +56,8 @@ Labels: `universal`, `nativeOf`, `not wrapped`.
 
 - `onEvent` / `offEvent` — used internally for theme and QR; not a universal feature
 - `initData` / `initDataUnsafe` — universal — launch.user, startParam, signedPayload, extras.telegram
-- `themeParams` / `colorScheme` — universal — theme
+- `colorScheme` + `themeChanged` — universal — `theme.colorScheme()` / `subscribe`
+- `themeParams` — universal slots via `theme.colors()` (`bg_color` → `background`, …); raw object also on `nativeOf('telegram')`. Opt-in CSS: `theme={{ cssVars: true }}` → `--ub-theme-*` (custom prefix / per-platform names supported)
 - `version` / `platform` / `isVersionAtLeast` — used for feature gates
 
 Source: https://core.telegram.org/bots/webapps (Bot API Web Apps).

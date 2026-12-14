@@ -17,6 +17,11 @@ app.mount('#app')
 
 Peer dependencies: `vue` ^3.5 and `@unibridge/core`.
 
+`createUnibridge` / `UnibridgeProvider` accept `theme: { cssVars }` the same way as React: `true`
+writes `--ub-theme-*` from `theme.colors()` when the host publishes a palette (Telegram
+`themeParams`); `{ prefix, vars, platforms }` remaps property names. `useThemeColors()` returns
+that snapshot or `undefined`.
+
 Standalone **browser / PWA** uses the same fallback controls and CSS safe-area layer as React.
 Installability (manifest / SW) belongs in the app via
 [`vite-plugin-pwa`](https://vite-pwa-org.netlify.app/) next to `unibridge()` — see

@@ -72,6 +72,7 @@ function createVkTheme(env: Parameters<typeof createMediaQueryTheme>[0]): { them
   return {
     theme: {
       colorScheme: () => current ?? fallback.colorScheme(),
+      colors: () => undefined,
       subscribe(handler) {
         handlers.add(handler)
         return () => handlers.delete(handler)

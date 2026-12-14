@@ -2,6 +2,7 @@ import { assertDialog } from '../dialog'
 import { UnibridgeError } from '../errors'
 import { toLocation } from '../location'
 import { createStorage } from '../storage'
+import { mapTelegramThemeParams, type TelegramThemeParams } from '../theme'
 import type {
   AdapterSession,
   ButtonDriver,
@@ -20,6 +21,7 @@ import type {
   QrFeature,
   SafeAreaFeature,
   SafeAreaLayers,
+  ThemeColors,
   ThemeFeature,
 } from '../types'
 import { ensureSdk, mapWebAppUser, readChatExtras, wrapBackButton } from '../utils'
@@ -39,6 +41,7 @@ export interface TelegramWebApp {
   version: string
   platform: string
   colorScheme: 'light' | 'dark'
+  themeParams: TelegramThemeParams
   safeAreaInset: Insets
   contentSafeAreaInset: Insets
   isVersionAtLeast(version: string): boolean
@@ -353,12 +356,20 @@ function buildDrivers(webApp: TelegramWebApp): ControlDrivers | undefined {
 }
 
 function buildFeatures(webApp: TelegramWebApp): Partial<FeatureMap> {
+  let colors: ThemeColors | undefined = mapTelegramThemeParams(webApp.themeParams)
+  const themeHandlers = new Set<(scheme: 'light' | 'dark') => void>()
+  const onThemeChanged = () => {
+    colors = mapTelegramThemeParams(webApp.themeParams)
+    const scheme = webApp.colorScheme
+    for (const handler of themeHandlers) handler(scheme)
+  }
+  webApp.onEvent('themeChanged', onThemeChanged)
   const theme: ThemeFeature = {
     colorScheme: () => webApp.colorScheme,
+    colors: () => colors,
     subscribe(handler) {
-      const listener = () => handler(webApp.colorScheme)
-      webApp.onEvent('themeChanged', listener)
-      return () => webApp.offEvent('themeChanged', listener)
+      themeHandlers.add(handler)
+      return () => themeHandlers.delete(handler)
     },
   }
 

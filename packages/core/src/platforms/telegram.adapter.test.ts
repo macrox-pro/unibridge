@@ -31,6 +31,23 @@ describe('Telegram adapter', () => {
       version,
       platform: 'ios',
       colorScheme: 'dark',
+      themeParams: {
+        bg_color: '#17212b',
+        text_color: '#f5f5f5',
+        button_color: '#2481cc',
+        button_text_color: '#ffffff',
+        hint_color: '#708499',
+        link_color: '#6ab3f3',
+        secondary_bg_color: '#232e3c',
+        header_bg_color: '#17212b',
+        accent_text_color: '#6ab3f3',
+        section_bg_color: '#17212b',
+        section_header_text_color: '#6ab3f3',
+        subtitle_text_color: '#708499',
+        destructive_text_color: '#ec3942',
+        section_separator_color: '#0f1620',
+        bottom_bar_bg_color: '#17212b',
+      } as Record<string, string>,
       safeAreaInset: { top: 44, right: 0, bottom: 34, left: 0 },
       contentSafeAreaInset: { top: 48, right: 0, bottom: 0, left: 0 },
       isVersionAtLeast: (required: string) => Number.parseFloat(version) >= Number.parseFloat(required),
@@ -126,7 +143,42 @@ describe('Telegram adapter', () => {
     bridge.require('haptics').impact('soft')
     expect(WebApp.HapticFeedback.impactOccurred).toHaveBeenCalledWith('soft')
     expect(bridge.require('theme').colorScheme()).toBe('dark')
+    expect(bridge.require('theme').colors()).toMatchObject({
+      background: '#17212b',
+      text: '#f5f5f5',
+      button: '#2481cc',
+    })
     expect(bridge.require('storage').limits.maxTotalBytes).toBe(5_242_880)
+  })
+
+  it('maps themeParams into colors() and rebuilds on themeChanged', async () => {
+    const { env, WebApp } = telegramEnv('9.1')
+    const handlers = new Map<string, Array<(...args: unknown[]) => void>>()
+    WebApp.onEvent.mockImplementation((event: string, handler: (...args: unknown[]) => void) => {
+      const list = handlers.get(event) ?? []
+      list.push(handler)
+      handlers.set(event, list)
+    })
+    const bridge = createBridge({ env })
+    await bridge.connect()
+    const theme = bridge.require('theme')
+    const first = theme.colors()
+    expect(first?.background).toBe('#17212b')
+    expect(theme.colors()).toBe(first)
+
+    const seen: string[] = []
+    const off = theme.subscribe((scheme) => {
+      seen.push(scheme)
+    })
+    expect(handlers.get('themeChanged')?.length).toBeGreaterThan(0)
+
+    WebApp.themeParams = { bg_color: '#000000', text_color: '#ffffff' }
+    for (const handler of handlers.get('themeChanged') ?? []) handler()
+    const second = theme.colors()
+    expect(second).toEqual({ background: '#000000', text: '#ffffff' })
+    expect(second).not.toBe(first)
+    expect(seen).toEqual(['dark'])
+    off()
   })
 
   it('exposes storage, cloudStorage and secureStorage on Telegram 9.1', async () => {

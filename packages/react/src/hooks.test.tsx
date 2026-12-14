@@ -1,9 +1,10 @@
 import { createBridge, definePlatform } from '@unibridge/core'
+import { createMockBridge } from '@unibridge/core/mock'
 import type { Bridge, SafeAreaLayers } from '@unibridge/core'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
-import { useBackButton, useBridgeState, useFeature, useSafeArea } from './hooks'
+import { useBackButton, useBridgeState, useFeature, useSafeArea, useThemeColors } from './hooks'
 import { UnibridgeProvider } from './provider'
 
 function makeBridge(options?: { withCloud?: boolean; withSafeArea?: boolean }): {
@@ -240,5 +241,59 @@ describe('UnibridgeProvider and hooks', () => {
     await waitFor(() => expect(document.documentElement.style.getPropertyValue('--ub-safe-top')).toBe('92px'))
     view.unmount()
     expect(document.documentElement.style.getPropertyValue('--ub-safe-top')).toBe('')
+  })
+
+  it('useThemeColors returns a stable host palette snapshot', async () => {
+    const bridge = createMockBridge({
+      platform: 'telegram',
+      themeColors: { background: '#111111', text: '#eeeeee' },
+    })
+    const seen: Array<string | undefined> = []
+    function View() {
+      const colors = useThemeColors()
+      seen.push(colors?.background)
+      return <p>{colors?.background ?? 'none'}</p>
+    }
+    render(
+      <UnibridgeProvider bridge={bridge}>
+        <View />
+      </UnibridgeProvider>,
+    )
+    await waitFor(() => expect(screen.getByText('#111111')).toBeTruthy())
+    expect(seen.filter((value) => value === '#111111').length).toBeGreaterThan(0)
+    expect(bridge.require('theme').colors()).toBe(bridge.require('theme').colors())
+  })
+
+  it('theme cssVars writes default, custom prefix, and platform override names', async () => {
+    const bridge = createMockBridge({
+      platform: 'telegram',
+      themeColors: { background: '#111111', button: '#2481cc' },
+    })
+    const view = render(
+      <UnibridgeProvider
+        bridge={bridge}
+        theme={{
+          cssVars: {
+            prefix: '--app-',
+            platforms: {
+              telegram: {
+                prefix: '--tg-',
+                vars: { button: '--tg-button' },
+              },
+            },
+          },
+        }}
+      >
+        <p>ready</p>
+      </UnibridgeProvider>,
+    )
+    await waitFor(() => {
+      expect(document.documentElement.style.getPropertyValue('--tg-background')).toBe('#111111')
+      expect(document.documentElement.style.getPropertyValue('--tg-button')).toBe('#2481cc')
+      expect(document.documentElement.style.getPropertyValue('--app-background')).toBe('')
+    })
+    view.unmount()
+    expect(document.documentElement.style.getPropertyValue('--tg-background')).toBe('')
+    expect(document.documentElement.style.getPropertyValue('--tg-button')).toBe('')
   })
 })

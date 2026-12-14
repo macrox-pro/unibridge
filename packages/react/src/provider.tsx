@@ -1,4 +1,4 @@
-import { createBridge, createControls, syncSafeAreaCss } from '@unibridge/core'
+import { createBridge, createControls, syncSafeAreaCss, syncThemeCss } from '@unibridge/core'
 import type {
   BackState,
   Bridge,
@@ -8,6 +8,7 @@ import type {
   CreateBridgeOptions,
   DialogState,
   Insets,
+  ThemeCssOptions,
 } from '@unibridge/core'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { ComponentType, ReactNode } from 'react'
@@ -28,6 +29,14 @@ export interface UnibridgeSafeAreaOptions {
   insets?: Partial<Insets>
 }
 
+export interface UnibridgeThemeOptions {
+  /**
+   * Sync host theme colors as CSS custom properties. `true` uses `--ub-theme-*`.
+   * Pass an object for a custom prefix, per-slot names, or per-platform overrides.
+   */
+  cssVars?: boolean | ThemeCssOptions
+}
+
 export interface UnibridgeProviderProps {
   /** Ready-made bridge. Takes precedence over `options`. */
   bridge?: Bridge
@@ -37,6 +46,8 @@ export interface UnibridgeProviderProps {
   autoConnect?: boolean
   /** Layered safe-area options (overrides + optional CSS custom properties). */
   safeArea?: UnibridgeSafeAreaOptions
+  /** Optional host theme color → CSS custom property binding. */
+  theme?: UnibridgeThemeOptions
   /** Options forwarded to `createControls(bridge, controls)`. */
   controls?: ControlsOptions
   /** Visual fallback components rendered when a control is in `'fallback'` mode. */
@@ -115,6 +126,7 @@ export function UnibridgeProvider({
   options,
   autoConnect = true,
   safeArea,
+  theme,
   controls: controlsOptions,
   fallbacks,
   children,
@@ -137,6 +149,11 @@ export function UnibridgeProvider({
     if (!safeArea?.cssVars) return undefined
     return syncSafeAreaCss(instance, document.documentElement, safeArea.insets)
   }, [instance, safeArea?.cssVars, safeArea?.insets])
+
+  useEffect(() => {
+    if (!theme?.cssVars) return undefined
+    return syncThemeCss(instance, document.documentElement, theme.cssVars)
+  }, [instance, theme?.cssVars])
 
   // StrictMode-safe: detach only unsubscribes the bridge; stacks and dialog queues survive remount.
   useEffect(() => {

@@ -28,6 +28,7 @@ createRoot(document.getElementById('root')!).render(
 | `options`     | `createBridge` options, read once on mount                                                                         |
 | `autoConnect` | Start connecting on mount (default `true`)                                                                         |
 | `safeArea`    | `{ insets?, cssVars? }`: overrides and optional `--ub-safe-*` CSS variables                                        |
+| `theme`       | `{ cssVars? }`: optional host colors as CSS vars (`true` → `--ub-theme-*`, or `{ prefix, vars, platforms }`)       |
 | `controls`    | `createControls` options (`eagerFallback`, `fallbackOnError`)                                                      |
 | `fallbacks`   | Components rendered when a control is in `fallback` mode (`backButton`, `mainButton`, `secondaryButton`, `dialog`) |
 
@@ -40,6 +41,7 @@ createRoot(document.getElementById('root')!).render(
 | `useLaunch()`                | Launch data, `undefined` until ready                                           |
 | `useFeature(name)`           | The feature, or `undefined` when unsupported or not ready                      |
 | `useColorScheme()`           | Current scheme, kept in sync with the host                                     |
+| `useThemeColors()`           | Host palette slots, or `undefined` when the host only reports light/dark       |
 | `useSafeArea()`              | Layered insets: override, host, CSS `env()`, none                              |
 | `useBackButton(fn, on?)`     | Shows the back button while mounted and runs `fn` on press                     |
 | `useMainButton(config)`      | Owns the main button while `config` is non-null                                |
