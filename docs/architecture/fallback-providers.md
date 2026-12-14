@@ -1,0 +1,526 @@
+# Host Chrome & Fallback Providers Architecture
+
+Design reference for handling UI-adjacent capabilities (`safeArea`, `backButton`, `mainButton`,
+`secondaryButton`, `dialog`) when an application runs across Telegram, VK/OK, MAX, and standalone
+browsers / PWAs — without shipping an opinionated UI kit and without coupling logic to React.
+
+Related: [ADR 0004](../decisions/0004-capability-based-api.md),
+[ADR 0005](../decisions/0005-platform-options-and-storage.md),
+[ADR 0007](../decisions/0007-host-chrome-and-fallback-providers.md),
+[CONCEPTION.md](../../CONCEPTION.md), [ARCHITECTURE.md](../../ARCHITECTURE.md).
+
+## 1. Problem
+
+Mini-app hosts differ in what native chrome they render outside the WebView DOM:
+
+| Capability                          | Telegram                                          | MAX                           | VK / OK                                                      | Browser / PWA                                       |
+| ----------------------------------- | ------------------------------------------------- | ----------------------------- | ------------------------------------------------------------ | --------------------------------------------------- |
+| `backButton`                        | Native header button (>= 6.1)                     | Native header button          | None                                                         | None (browser history / app header)                 |
+| `mainButton` / `secondaryButton`    | Native bottom buttons                             | None                          | None                                                         | None                                                |
+| `dialog` (`alert`/`confirm`/`show`) | Native popups (>= 6.2)                            | None                          | None                                                         | `window.alert`/`confirm` only (poor PWA UX)         |
+| `safeArea` insets                   | `safeAreaInset` + `contentSafeAreaInset` (>= 8.0) | None (`getViewportSize` only) | `VKWebAppUpdateConfig.insets` / `VKWebAppUpdateInsets` (iOS) | CSS `env(safe-area-inset-*)` + `viewport-fit=cover` |
+
+Without a fallback architecture, teams running one codebase across mini-apps and a standalone PWA
+face two bad options:
+
+1. Scatter `if (bridge.supports(...))` and duplicate DOM buttons across every screen.
+2. Bundle a heavy UI kit inside the bridge library, clashing with every consumer's design system
+   (Tailwind, VKUI, Ant Design, Vuetify, PrimeVue, custom CSS).
+
+## 2. Industry Patterns & Prior Art
+
+This design synthesizes proven patterns used across cross-framework and hybrid web/native tooling:
+
+- **Framework-agnostic immutable external stores (Zag.js, TanStack, `@tma.js/sdk`, `isorouter`):**
+  Put state machines, ownership rules, and host synchronization in a pure TypeScript store that
+  exposes `subscribe(listener)` and `getSnapshot()` returning an immutable object with a new
+  reference per update. Every framework binds the same contract with its native primitive:
+  - React 19: `useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)`.
+  - Vue 3: `shallowRef(getSnapshot())` updated inside `subscribe`, torn down with `onScopeDispose`
+    (shallow avoids unnecessary deep proxy wrapping of immutable snapshots, matching
+    `@tma.js/sdk-vue`).
+  - Svelte 5 / Solid / vanilla: direct `subscribe` + `getSnapshot`.
+- **Inversion of Control (IoC) via Provider Registry + Scoped Slots (Radix/Reka UI, XMachines,
+  React composition patterns):** The library owns behavior, state, lifecycle, and accessibility
+  semantics; the application supplies the visual component once at the shell or provider level.
+  React uses component props / render props; Vue uses named scoped slots or a component map via
+  `provide`/`inject`.
+- **Layout-owned fallback containers (WebView Native UI Engine / Capacitor, VKUI `AppRoot`):**
+  Forcing a `position: fixed` fallback overlay from a root provider breaks scroll containers,
+  drawers, and `z-index` stacks. Letting the app place a `<ChromeSlot>` inside its own layout shell
+  (or read fallback state via `useChrome()`) gives the app full control over placement, while a
+  provider-level `fallbacks` map still works for simple overlays (such as dialogs or quick PWA
+  setup).
+- **Layered Safe-Area Resolution (MDN CSS `env()`, Telegram Bot API 8.0+, VK Bridge 3.1 / VKUI
+  `AppRoot`, `react-native-safe-area-context`):**
+  - On web/PWA, CSS `env(safe-area-inset-*)` (with `viewport-fit=cover`) is the standard mechanism
+    and needs zero JS measurement for pure CSS layout.
+  - Telegram exposes two distinct layers: `safeAreaInset` (device notch / home indicator) and
+    `contentSafeAreaInset` (Telegram's own header/chrome), plus `--tg-safe-area-inset-*` and
+    `--tg-content-safe-area-inset-*`.
+  - VK Bridge 3.1 exposes `insets?: { top, right, bottom, left }` via `VKWebAppUpdateConfig` and
+    `VKWebAppUpdateInsets`; VKUI accepts `<AppRoot safeAreaInsets={useInsets() || undefined}>` and
+    falls back to CSS defaults when `undefined`, allowing partial overrides.
+  - Exposing one normalized CSS custom property set (`--ub-safe-*`) avoids double padding (summing
+    host pixels and CSS `env()` twice) and avoids unnecessary JS re-renders.
+
+## 3. Capability Taxonomy
+
+Not every platform-specific API should get a fallback. Every capability belongs to exactly one of
+four categories:
+
+| Category                                    | Examples                                                                                                                                  | Core contract                                                                                            | Fallback strategy                                                                                              |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| **1. Universal Bridge Capabilities**        | `lifecycle`, `links`, `haptics`, `closingConfirmation`, `storage`, `cloudStorage`, `secureStorage`, `phone`, `qr`, `share`, `geolocation` | `FeatureMap` (2+ hosts, ADR 0004). Missing = `undefined`.                                                | None. Callers handle absence explicitly; never fake haptics or secure storage.                                 |
+| **2. Host Chrome with IoC Fallback**        | `backButton`, `mainButton`, `secondaryButton`, `dialog`                                                                                   | Native host driver attached by adapter when host provides it + framework-free headless controller store. | Developer supplies visual fallback component/slot once in React/Vue provider or layout slot.                   |
+| **3. Layered Environment / Layout Signals** | `safeArea`, `theme` _(future: `viewport`)_                                                                                                | Universal read/subscribe contract when 2+ hosts report it.                                               | Layered resolution: Developer override → Live host value → Web/PWA standard (`env()`, `prefers-color-scheme`). |
+| **4. Platform-Only Escape Hatch**           | `openInvoice`, `VKWebAppShowOrderBox`, `shareToStory`, `NfcManager`, `OKWebAppCallAPIMethod`                                              | `bridge.nativeOf(id)` only.                                                                              | None. No cross-platform abstraction until semantics align across hosts.                                        |
+
+## 4. Three-Layer Architecture
+
+```mermaid
+flowchart TB
+  subgraph core["@unibridge/core (framework-free, zero DOM UI)"]
+    bridge["Bridge + FeatureMap"]
+    drivers["Optional Host Chrome Drivers<br/>(attached inside lazy adapters)"]
+    chrome["Headless Chrome Stores<br/>(subscribe + getSnapshot + LIFO stack)"]
+    safeArea["SafeArea Resolver<br/>(override -> host -> CSS env)"]
+    bridge --> drivers
+    drivers --> chrome
+    bridge --> safeArea
+  end
+
+  subgraph react["@unibridge/react"]
+    rProv["UnibridgeProvider / fallbacks"]
+    rHooks["useMainButton, useBackButton,<br/>useChrome, useSafeArea"]
+    rSlot["ChromeSlot"]
+    rProv --> rHooks
+    rProv --> rSlot
+  end
+
+  subgraph vue["@unibridge/vue"]
+    vProv["createUnibridge / UnibridgeProvider<br/>(provide/inject + scoped slots)"]
+    vComp["useMainButton, useBackButton,<br/>useChrome, useSafeArea"]
+    vSlot["ChromeSlot"]
+    vProv --> vComp
+    vProv --> vSlot
+  end
+
+  subgraph app["Consumer App (Telegram / VK / MAX / PWA)"]
+    ds["App Design System Components<br/>(Button, BackButton, Modal, Layout)"]
+  end
+
+  chrome --> rProv
+  safeArea --> rProv
+  chrome --> vProv
+  safeArea --> vProv
+  ds -. "injected via IoC" .-> rSlot
+  ds -. "injected via IoC" .-> vSlot
+```
+
+### Single-Platform Bundle Isolation Guarantee
+
+Per `AGENTS.md` and [ADR 0002](../decisions/0002-build-time-platform-flags.md):
+
+- Adapters are loaded only via dynamic `import()` inside `platforms/<id>.ts`.
+- Native chrome drivers (for example Telegram `MainButton` / `SecondaryButton`) MUST be created
+  inside `telegram.adapter.ts` and returned on `AdapterSession` (or an internal adapter driver
+  slot), never imported statically by the headless controller.
+- When building for VK (`build:vk`) or MAX (`build:max`), Telegram's adapter chunk is tree-shaken
+  away completely. The headless `mainButton` controller receives `driver === undefined` and
+  automatically activates `mode: 'fallback'`.
+
+## 5. Host Chrome Controller Contract
+
+### 5.1 Resolution Mode (`pending` | `native` | `fallback`)
+
+A real-world pitfall on mobile mini-apps (especially Telegram iOS) is the **startup fallback
+flash**: while `bridge.connect()` is still loading the host SDK or checking versions, rendering a
+DOM fallback button causes a visible flicker before the native button takes over.
+
+Every chrome controller therefore exposes an explicit mode:
+
+```ts
+export type ChromeMode = 'pending' | 'native' | 'fallback'
+```
+
+- `'pending'`: `bridge.getState().status` is `'idle'` or `'connecting'`, or during SSR. Fallback
+  renderers MUST render nothing in `'pending'` mode.
+- `'native'`: bridge is `'ready'` AND the connected adapter supplied a native driver for this
+  control. Controller synchronizes active state to the host SDK; fallback renderer renders nothing.
+- `'fallback'`: bridge is `'ready'` (or `'error'` when fallback is explicitly allowed) AND the
+  connected host has no native driver for this control. Fallback renderer renders the developer's
+  component with the active snapshot.
+
+Optional escape hatch for PWA-first apps that want instant fallback when no mini-app signals exist:
+because `bridge.platform` is detected synchronously on `createBridge()`, a controller can support
+`eagerFallback: true` to switch `platform === 'browser'` straight to `'fallback'`. Default remains
+conservative (`'pending'` until `'ready'`) so SSR hydration stays deterministic.
+
+### 5.2 LIFO Ownership Stack (Preventing Screen/Modal Clobbering)
+
+In SPA routing transitions and modal overlays, Screen B often mounts and claims `mainButton` or
+`backButton` **before** Screen A unmounts. A naive `useEffect` / `onUnmounted` cleanup calling
+`hide()` wipes out Screen B's active button.
+
+Every controller maintains an ordered stack of active registrations:
+
+```ts
+export interface ChromeHandle<T> {
+  update(next: T): void
+  release(): void
+}
+```
+
+Rules:
+
+1. Mounting a hook/composable calls `controller.acquire(initial)` and receives a handle.
+2. Re-rendering updates that entry via `handle.update(next)` without tearing down native listeners
+   or changing stack order.
+3. Only the **top enabled entry** on the stack drives the native host control (or appears in the
+   fallback snapshot).
+4. Unmounting calls `handle.release()`, removing only that entry. If an entry below it is still
+   active, the controller immediately restores the previous screen's button state.
+5. Click callbacks are dispatched through the top entry's latest function reference, so inline
+   arrow functions never cause native button flicker.
+
+### 5.3 Candidate Chrome Surfaces
+
+Names stay short, precise, and consistent across core, React, and Vue:
+
+#### `mainButton` & `secondaryButton` (Bottom Actions)
+
+Normalized state shared by the native Telegram driver and fallback renderers:
+
+```ts
+export interface ButtonConfig {
+  text: string
+  visible?: boolean // default true while acquired
+  disabled?: boolean // default false
+  loading?: boolean // default false
+  /** Semantic hints; native drivers map what the host supports, fallback components use freely. */
+  color?: string
+  textColor?: string
+  /** Secondary button position hint (Telegram SecondaryButton supports left/right/top/bottom). */
+  position?: 'left' | 'right' | 'top' | 'bottom'
+  onClick: () => void
+}
+
+export interface ButtonState {
+  mode: ChromeMode
+  visible: boolean
+  text: string
+  disabled: boolean
+  loading: boolean
+  color?: string
+  textColor?: string
+  position?: 'left' | 'right' | 'top' | 'bottom'
+  /** Invoked by the fallback UI component when the user clicks/taps it. */
+  press: () => void
+}
+```
+
+- **Telegram driver:** maps to `WebApp.MainButton` / `WebApp.SecondaryButton` (`setParams`,
+  `showProgress`/`hideProgress`, `show`/`hide`, `onClick`/`offClick`). Respects Telegram's version
+  gate (`SecondaryButton` requires Bot API >= 7.10; below that, `secondaryButton` falls back).
+- **VK / OK / MAX / Browser:** no native driver → `mode: 'fallback'` → renders developer's button.
+
+#### `backButton`
+
+Extends the existing `BackButtonFeature` (native on Telegram >= 6.1 and MAX):
+
+```ts
+export interface BackState {
+  mode: ChromeMode
+  visible: boolean
+  /** Invoked by the fallback header/navigation button. */
+  press: () => void
+}
+```
+
+- **Telegram (>= 6.1) & MAX:** `mode: 'native'`, drives native `BackButton` with LIFO stack.
+- **VK / OK / Browser / PWA:** `mode: 'fallback'`, lets the app render its own header back button
+  or bind to router history without duplicating `if (!bridge.supports('backButton'))` checks.
+
+#### `dialog` (Queue-based Async Fallback)
+
+Unlike declarative buttons, `dialog` (`alert`, `confirm`, `show`) is imperative and Promise-based:
+
+```ts
+export type PendingDialog =
+  | { kind: 'alert'; message: string; resolve: () => void }
+  | { kind: 'confirm'; message: string; resolve: (ok: boolean) => void }
+  | { kind: 'show'; request: DialogRequest; resolve: (id: string | null) => void }
+
+export interface DialogState {
+  mode: ChromeMode
+  /** Head of the FIFO queue when a fallback modal should be shown; null otherwise. */
+  current: PendingDialog | null
+}
+```
+
+- **Telegram (>= 6.2):** calls native `showAlert` / `showConfirm` / `showPopup` (`current` stays
+  `null`).
+- **VK / OK / MAX / Browser / PWA:**
+  - If the app registered a fallback dialog renderer, calling `dialog.confirm(...)` pushes onto a
+    FIFO queue and renders the app's modal component; resolving the modal resolves the Promise.
+  - If **no** fallback dialog renderer is registered, the controller does **not** silently call
+    `window.alert`/`window.confirm` (no surprise blocking browser popups); it rejects with
+    `UnibridgeError('unsupported_feature')` unless the developer explicitly installs a custom
+    fallback.
+
+## 6. Safe-Area Layered Fallback Contract
+
+Safe-area insets are layout signals, not UI widgets.
+
+### 6.1 Host Ground Truth
+
+| Host              | Source                                                                                                     | Notes                                                                                                                                             |
+| ----------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Telegram (>= 8.0) | `WebApp.safeAreaInset` + `WebApp.contentSafeAreaInset`; events `safeAreaChanged`, `contentSafeAreaChanged` | Two distinct layers: device notch/bar (`device`) and Telegram header/controls (`content`).                                                        |
+| VK (native iOS)   | `VKWebAppUpdateConfig.insets` + `VKWebAppUpdateInsets` event (`@vkontakte/vk-bridge` 3.1 `Insets`)         | Single inset rect (`{ top, right, bottom, left }`). Guard against virtual keyboard bleeding into `bottom` (for example values > 150 px on focus). |
+| MAX               | Not documented (`getViewportSize` only)                                                                    | Falls back to CSS `env()` / developer override.                                                                                                   |
+| Browser / PWA     | CSS `env(safe-area-inset-top\|right\|bottom\|left)` (requires `viewport-fit=cover`)                        | Desktop PWAs with Window Controls Overlay also have `env(titlebar-area-*)` in CSS.                                                                |
+
+Because **two hosts** (Telegram and VK) natively report safe-area insets, `safeArea` qualifies as a
+universal capability under [ADR 0004](../decisions/0004-capability-based-api.md) while also
+supporting clean layered fallbacks for MAX and standalone PWAs.
+
+### 6.2 Data Shape & Precedence
+
+```ts
+export interface Insets {
+  top: number
+  right: number
+  bottom: number
+  left: number
+}
+
+export interface SafeArea {
+  /** Where the active values came from. */
+  source: 'override' | 'host' | 'css-env' | 'none'
+  /** Hardware/OS safe area (notch, status bar, home indicator). */
+  device: Insets
+  /** Host UI chrome safe area (Telegram header/bar; zeros where host has none). */
+  content: Insets
+  /** Combined inset (device + content per side) — what app content should pad against. */
+  total: Insets
+}
+```
+
+Resolution order per edge (partial overrides supported, matching VKUI `AppRoot.safeAreaInsets`):
+
+1. **Developer override** passed to provider (`safeArea={{ insets: { top: 48 } }}`), useful for PWA
+   custom headers, desktop framing, Storybook, or tests.
+2. **Live host insets** when the connected host reports them (Telegram `device` + `content`; VK
+   `device`).
+3. **CSS `env(safe-area-inset-*)`** fallback on MAX, VK web, and standalone Browser/PWA.
+
+### 6.3 Preventing Double Padding: CSS Custom Properties First
+
+A common bug is applying CSS `env(safe-area-inset-top)` **and** adding JS `safeAreaInset.top`,
+resulting in double top padding on iOS.
+
+Best practice:
+
+- Provide a small framework-agnostic helper (`syncSafeAreaCss(bridge, target?)`, optionally enabled
+  by the provider via `safeArea={{ cssVars: true }}`):
+  - Writes `--ub-safe-top`, `--ub-safe-right`, `--ub-safe-bottom`, `--ub-safe-left` (plus
+    `--ub-safe-device-*` and `--ub-safe-content-*` when needed).
+  - When `source === 'host'` or `'override'`, sets exact pixel values (`${px}px`), overriding the
+    CSS fallback so `env()` is never added on top.
+  - When `source === 'css-env'`, sets `env(safe-area-inset-<side>, 0px)`, giving zero-JS-layout-
+    thrash accuracy in PWAs.
+- Provide a reactive hook/composable (`useSafeArea()`) for JS consumers (canvas, virtualized
+  lists, floating element positioning). Avoid reading JS insets in every layout component when CSS
+  variables suffice.
+
+## 7. Framework Integration Blueprints
+
+Both React and Vue consume the exact same `@unibridge/core` stores. Neither framework re-implements
+ownership stacks, host sync, or precedence rules.
+
+### 7.1 React (`@unibridge/react`)
+
+**1. Provider with optional fallback registry & safe-area config:**
+
+```tsx
+import { ChromeSlot, UnibridgeProvider } from '@unibridge/react'
+
+export function App() {
+  return (
+    <UnibridgeProvider
+      safeArea={{ cssVars: true }}
+      fallbacks={{
+        dialog: MyDialog, // overlay fallback rendered by provider
+      }}
+    >
+      <div className="app-shell">
+        <header>
+          <ChromeSlot name="backButton" render={(back) => <MyBackButton {...back} />} />
+        </header>
+
+        <main>{/* routes */}</main>
+
+        <footer>
+          <ChromeSlot name="secondaryButton" render={(btn) => <MySecondaryButton {...btn} />} />
+          <ChromeSlot name="mainButton" render={(btn) => <MyPrimaryButton {...btn} />} />
+        </footer>
+      </div>
+    </UnibridgeProvider>
+  )
+}
+```
+
+**2. Screen code (identical across Telegram, VK, MAX, and PWA):**
+
+```tsx
+import { useBackButton, useMainButton } from '@unibridge/react'
+
+export function CheckoutPage({ total, onPay, onBack }: Props) {
+  useBackButton(onBack)
+  useMainButton({
+    text: `Pay ${total}`,
+    onClick: onPay,
+  })
+
+  return <section>Order summary...</section>
+}
+```
+
+**3. Headless hook alternative (no `<ChromeSlot>` required):**
+
+```tsx
+const main = useChrome('mainButton')
+// Render only when main.mode === 'fallback' && main.visible
+```
+
+**React binding invariants:**
+
+- Every store subscription uses `useSyncExternalStore(store.subscribe, store.getSnapshot, store.getServerSnapshot)`.
+- `useMainButton` keeps one stack registration per mount and updates config/callback without
+  re-acquiring the slot on every render.
+- If a `<ChromeSlot name="mainButton">` is mounted, the provider does NOT also render a duplicate
+  fallback for `mainButton` (single active outlet rule, tracked via a ref-count on the controller
+  or context).
+
+### 7.2 Vue 3 (`@unibridge/vue`)
+
+**1. Plugin or Provider with idiomatic named scoped slots (or component registry):**
+
+```vue
+<!-- App.vue -->
+<script setup lang="ts">
+import { ChromeSlot, UnibridgeProvider } from '@unibridge/vue'
+import MyPrimaryButton from './components/MyPrimaryButton.vue'
+import MyBackButton from './components/MyBackButton.vue'
+import MyDialog from './components/MyDialog.vue'
+</script>
+
+<template>
+  <UnibridgeProvider :safe-area="{ cssVars: true }">
+    <template #dialog="dlg">
+      <MyDialog v-if="dlg.current" :dialog="dlg.current" />
+    </template>
+
+    <div class="app-shell">
+      <header>
+        <ChromeSlot name="backButton" v-slot="back">
+          <MyBackButton v-if="back.visible" @click="back.press" />
+        </ChromeSlot>
+      </header>
+
+      <main>
+        <RouterView />
+      </main>
+
+      <footer>
+        <ChromeSlot name="mainButton" v-slot="btn">
+          <MyPrimaryButton v-if="btn.visible" :disabled="btn.disabled" :loading="btn.loading" @click="btn.press">
+            {{ btn.text }}
+          </MyPrimaryButton>
+        </ChromeSlot>
+      </footer>
+    </div>
+  </UnibridgeProvider>
+</template>
+```
+
+**2. Screen code (`<script setup>`):**
+
+```vue
+<script setup lang="ts">
+import { useBackButton, useMainButton } from '@unibridge/vue'
+
+const props = defineProps<{ total: string }>()
+const emit = defineEmits<{ pay: []; back: [] }>()
+
+useBackButton(() => emit('back'))
+useMainButton(() => ({
+  text: `Pay ${props.total}`,
+  onClick: () => emit('pay'),
+}))
+</script>
+```
+
+**Vue 3 binding invariants:**
+
+- Bind core snapshots with `shallowRef(store.getSnapshot())` + `store.subscribe(...)`, and clean up
+  with `onScopeDispose` (works in components, composables, and Pinia stores).
+- Accept Vue-idiomatic `MaybeRefOrGetter<ButtonConfig>` in `useMainButton` (tracked via
+  `watchEffect` to call `handle.update(...)`).
+- Provide the bridge and controllers via typed `InjectionKey` (`provide`/`inject`), supporting both
+  `app.use(createUnibridge(...))` and `<UnibridgeProvider>` (for nested/test trees).
+- Support both scoped slots (`#main-button="btn"`) and a `fallbacks` component map prop so apps
+  using JSX/TSX in Vue or global plugin registration have parity with React.
+
+### 7.3 Future Frameworks (Svelte, Solid, Vanilla)
+
+Any framework binds directly to the same `@unibridge/core` controller stores:
+
+- `store.getSnapshot()` → immutable state snapshot
+- `store.subscribe(fn)` → returns unsubscribe function
+- `controller.acquire(config)` → returns `{ update, release }`
+
+No core changes are required to add another framework package.
+
+## 8. Edge Cases & Testing Checklist
+
+Any implementation slice following this architecture must test:
+
+1. **No startup fallback flash:** while `status === 'connecting'`, `mode === 'pending'` and
+   fallback slot renders nothing.
+2. **No duplicate rendering:** when native host driver exists (for example Telegram `MainButton`),
+   `mode === 'native'` and fallback slot renders nothing.
+3. **LIFO stack restoration:** mounting Screen B over Screen A transfers control to B; unmounting
+   A first leaves B untouched; unmounting B restores A.
+4. **Stable handler updates:** changing `onClick` closure or `text`/`loading` does not hide/show
+   the native control or drop stack priority.
+5. **Safe-area precedence:** override beats host; host beats `css-env`; partial overrides preserve
+   non-overridden sides; VK keyboard-height `bottom` clamp does not inflate padding.
+6. **Dialog fallback queue & missing fallback error:** two concurrent `confirm()` calls resolve in
+   FIFO order; calling fallback dialog with no renderer rejects with `unsupported_feature` rather
+   than silently invoking `window.confirm`.
+7. **SSR safety:** rendering provider and hooks with no `window` produces deterministic output and
+   no hydration errors.
+8. **Single-platform bundle check:** `yarn check:bundles` still passes — Telegram chrome driver
+   code must not appear in `vk` or `max` bundles.
+
+## 9. Phasing Into the Roadmap
+
+Implement incrementally, one small verified slice at a time:
+
+1. **Slice 1 — Safe-area (`safeArea` feature + CSS vars + layered fallback):**
+   - Core: `SafeAreaFeature` on Telegram (`safeAreaInset` + `contentSafeAreaInset`) and VK
+     (`insets` + `VKWebAppUpdateInsets` with keyboard guard), plus `syncSafeAreaCss` helper.
+   - React: `useSafeArea()` + `safeArea` option on `<UnibridgeProvider>` (overrides + CSS vars).
+2. **Slice 2 — Host chrome headless controllers + React fallback providers:**
+   - Core: framework-agnostic chrome controllers (`backButton`, `mainButton`, `secondaryButton`,
+     `dialog`) with LIFO stack + Telegram native `MainButton`/`SecondaryButton` drivers inside
+     `telegram.adapter.ts`.
+   - React: `useMainButton`, `useSecondaryButton`, upgraded `useBackButton` (stack-aware),
+     `useChrome`, `<ChromeSlot>`, and `<UnibridgeProvider fallbacks={...}>`.
+3. **Slice 3 — `@unibridge/vue` parity:**
+   - Vue 3 `createUnibridge` plugin & `<UnibridgeProvider>` (`provide`/`inject`), `shallowRef` +
+     `onScopeDispose` composables, named scoped slots + `<ChromeSlot>`, matching React behavior on
+     the same core stores.

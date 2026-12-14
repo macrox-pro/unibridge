@@ -41,6 +41,7 @@ Passing output is silent; read failures completely before changing code.
 - Compile-time flags `__UNIBRIDGE_<ID>__` are read only in `platforms/index.ts`.
 - Do not add runtime dependencies without an ADR in `docs/decisions/`.
 - Do not use `any`. Do not use `console` in library code.
+- Keep method, type, and variable names short and precise: prefer clear, idiomatic names without redundant prefixes or verbose qualifiers. Follow modern best practices (immutable snapshots, composition/IoC, native platform/framework primitives).
 
 ## Versions and supply chain
 
@@ -69,4 +70,5 @@ Never commit or push unless the human asked. Never skip hooks or verification.
 - `docs/platforms/methods.md`: universal vs options vs `nativeOf`, plus per-platform inventories.
 - `docs/platforms/manual-verification.md`: human checklist via playground in real clients.
 - `docs/platforms/signed-payload.md`: backend recipes to verify `launch.signedPayload`.
+- `docs/architecture/fallback-providers.md`: host chrome headless controllers, React/Vue fallback slots, layered safe-area.
 - `docs/plans/ROADMAP.md`: ordered backlog. `docs/decisions/`: ADRs.
