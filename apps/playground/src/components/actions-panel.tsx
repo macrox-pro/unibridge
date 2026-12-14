@@ -1,5 +1,5 @@
 import type { FeatureMap, StorageFeature } from '@unibridge/core'
-import { useFeature } from '@unibridge/react'
+import { useBridgeState, useFeature } from '@unibridge/react'
 import { useState, type ReactNode } from 'react'
 
 import { cn } from '../lib/cn'
@@ -15,6 +15,7 @@ export function ActionsPanel(props: {
   appendLog: (line: string) => void
 }) {
   const { runAction, appendLog } = props
+  const { platform } = useBridgeState()
   const lifecycle = useFeature('lifecycle')
   const links = useFeature('links')
   const haptics = useFeature('haptics')
@@ -30,7 +31,11 @@ export function ActionsPanel(props: {
   return (
     <Panel
       title="Actions"
-      meta={<span className="text-xs text-mist-500 dark:text-mist-400">Dimmed = unsupported on host</span>}
+      meta={
+        <span className="text-xs text-mist-500 dark:text-mist-400">
+          Dimmed = unsupported; platform options only on that host
+        </span>
+      }
     >
       <div className={cn('flex flex-col', panelGap)}>
         <Section title="Lifecycle and links">
@@ -52,16 +57,18 @@ export function ActionsPanel(props: {
             title={!links ? UNSUPPORTED : undefined}
             onClick={() => void runAction('links.openLink', () => links!.openLink(EXAMPLE_URL))}
           />
-          <ActionButton
-            label="Open with tryInstantView"
-            disabled={!links}
-            title={!links ? UNSUPPORTED : undefined}
-            onClick={() =>
-              void runAction('links.openLink tryInstantView', () =>
-                links!.openLink(EXAMPLE_URL, { telegram: { tryInstantView: true } }),
-              )
-            }
-          />
+          {platform === 'telegram' ? (
+            <ActionButton
+              label="Open with tryInstantView"
+              disabled={!links}
+              title={!links ? UNSUPPORTED : undefined}
+              onClick={() =>
+                void runAction('links.openLink tryInstantView', () =>
+                  links!.openLink(EXAMPLE_URL, { telegram: { tryInstantView: true } }),
+                )
+              }
+            />
+          ) : null}
         </Section>
 
         <Section title="Haptics and closing">
@@ -83,16 +90,18 @@ export function ActionsPanel(props: {
             title={!haptics ? UNSUPPORTED : undefined}
             onClick={() => void runAction('haptics.selection', () => haptics!.selection())}
           />
-          <ActionButton
-            label="Haptic impact (MAX fallback)"
-            disabled={!haptics}
-            title={!haptics ? UNSUPPORTED : undefined}
-            onClick={() =>
-              void runAction('haptics.impact disableVibrationFallback', () =>
-                haptics!.impact('light', { max: { disableVibrationFallback: true } }),
-              )
-            }
-          />
+          {platform === 'max' ? (
+            <ActionButton
+              label="Haptic impact (MAX fallback)"
+              disabled={!haptics}
+              title={!haptics ? UNSUPPORTED : undefined}
+              onClick={() =>
+                void runAction('haptics.impact disableVibrationFallback', () =>
+                  haptics!.impact('light', { max: { disableVibrationFallback: true } }),
+                )
+              }
+            />
+          ) : null}
           <ActionButton
             label="Enable closing confirmation"
             disabled={!closingConfirmation}

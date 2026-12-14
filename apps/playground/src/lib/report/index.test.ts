@@ -194,12 +194,42 @@ describe('buildVerificationReport', () => {
     expect(byId.get('qr.scan')?.disposition).toBe('unsupported')
     expect(byId.get('dialog.confirm')?.disposition).toBe('needs-human')
     expect(byId.get('location.get')?.disposition).toBe('unsupported')
+    expect(byId.get('links.openLink.tryInstantView')?.disposition).toBe('needs-human')
+    expect(byId.has('haptics.impact.disableVibrationFallback')).toBe(false)
     expect(report.checks.every((check) => check.disposition !== 'probed' || check.id === 'lifecycle.ready')).toBe(true)
     expect(new Set(report.checks.map((check) => check.id)).size).toBe(report.checks.length)
     for (const name of FEATURE_NAMES) {
       expect(report.capabilities[name]).toBeDefined()
     }
     expect(reportFilename(report)).toBe('unibridge-report-telegram-2026-12-15T00-00-00.json')
+  })
+
+  it('scopes platform-option human checks to the connected host', () => {
+    const maxReport = buildVerificationReport(
+      snapshot({
+        platform: 'max',
+        launch: { platform: 'max', os: 'ios', clientVersion: '1.0' },
+        supports: (name) => name === 'links' || name === 'haptics' || name === 'phone' || name === 'storage',
+      }),
+      [],
+    )
+    const maxIds = new Set(maxReport.checks.map((check) => check.id))
+    expect(maxIds.has('links.openLink.tryInstantView')).toBe(false)
+    expect(maxReport.checks.find((check) => check.id === 'haptics.impact.disableVibrationFallback')?.disposition).toBe(
+      'needs-human',
+    )
+
+    const vkReport = buildVerificationReport(
+      snapshot({
+        platform: 'vk',
+        launch: { platform: 'vk', os: 'android', clientVersion: '1.0', extras: { vk: { client: 'vk' } } },
+        supports: (name) => name === 'links' || name === 'haptics',
+      }),
+      [],
+    )
+    const vkIds = new Set(vkReport.checks.map((check) => check.id))
+    expect(vkIds.has('links.openLink.tryInstantView')).toBe(false)
+    expect(vkIds.has('haptics.impact.disableVibrationFallback')).toBe(false)
   })
 
   it('marks capabilities pending before the bridge is ready', () => {

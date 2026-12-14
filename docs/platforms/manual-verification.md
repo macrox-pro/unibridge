@@ -128,6 +128,10 @@ The file includes:
 - Result log, including probe lines
 - `checks`
 
+**Actions panel:** universal controls stay visible (dimmed when unsupported). Platform-option
+buttons appear only on that host — e.g. **Open with tryInstantView** on Telegram,
+**Haptic impact (MAX fallback)** on MAX. Matching `checks` rows follow the same rule.
+
 How to read `checks`:
 
 - `probed` — a safe API call returned (`lifecycle.ready`, storage set/get/remove, haptics calls,
