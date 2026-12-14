@@ -75,8 +75,8 @@ Repo → **Settings** → **Actions** → **General**:
 
 ## How to cut a release
 
-1. Bump **both** `packages/core/package.json` and `packages/react/package.json` to the same
-   version (keep them locked together).
+1. Bump **all** public packages to the same version (keep them locked together):
+   `packages/core`, `packages/react`, `packages/vue`, `packages/signed-payload`.
 2. Commit on `main` (after review / merge).
 3. Tag and push:
 
@@ -89,16 +89,17 @@ git push origin vX.Y.Z
 ```
 
 4. Watch the **Release** workflow. On success, packages appear on npm as
-   `@unibridge/core@X.Y.Z` and `@unibridge/react@X.Y.Z`.
+   `@unibridge/core@X.Y.Z`, `@unibridge/react@X.Y.Z`, `@unibridge/vue@X.Y.Z`, and
+   `@unibridge/signed-payload@X.Y.Z`.
 
-The workflow fails if the tag is not `vX.Y.Z` or if either package version differs from the tag
+The workflow fails if the tag is not `vX.Y.Z` or if any public package version differs from the tag
 (`scripts/check-release-tag.mjs`).
 
 ### Troubleshooting publish 403 / OIDC denied
 
 If Release fails at publish with `YN0035 OIDC permission denied` (HTTP 403):
 
-1. Confirm Trusted Publisher exists on **both** packages with exact fields above.
+1. Confirm Trusted Publisher exists on **every** public package with exact fields above.
 2. Confirm **Allowed actions** includes **`npm publish`** (not only staged publish).
 3. If the connection is older than 2 days and never published successfully, delete and recreate
    it, then re-run the failed Release job (or push a new tag).
@@ -111,5 +112,7 @@ If Release fails at publish with `YN0035 OIDC permission denied` (HTTP 403):
 yarn build:packages
 yarn workspace @unibridge/core npm publish --dry-run
 yarn workspace @unibridge/react npm publish --dry-run
-node scripts/check-release-tag.mjs v0.1.0
+yarn workspace @unibridge/vue npm publish --dry-run
+yarn workspace @unibridge/signed-payload npm publish --dry-run
+node scripts/check-release-tag.mjs v0.2.0
 ```

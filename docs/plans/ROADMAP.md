@@ -66,6 +66,11 @@ Ordered backlog. The human reorders; the planner turns the top item into a task 
 - `@unibridge/signed-payload`: zero-dep Node package (`node:crypto`) with `verifySignedPayload`.
 - Example directory removed; docs and release wiring updated.
 
+## Done (joint 0.2.0)
+
+- Version lock bump to `0.2.0` across core / react / vue / signed-payload; first CI publish
+  that includes the new packages (after Trusted Publisher bootstrap).
+
 ## Next
 
 _(empty — pick from Later or a new slice)_
