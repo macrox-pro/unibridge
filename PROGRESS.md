@@ -2,6 +2,13 @@
 
 Session handoff log. Newest entry first. Update before ending a session.
 
+## 2026-12-14: Document Tuna tunnels + Vite PWA for manual / PWA targets
+
+Done: Tuna HTTPS tunnel recipe in `manual-verification.md` + playground README. Clarified PWA
+support vs packaging: unibridge = `browser` + fallbacks + CSS safe-area; installable SW/manifest
+via [`vite-plugin-pwa`](https://vite-pwa-org.netlify.app/) in the app Vite config
+(`fallback-providers.md` §9 + browser/PWA checklist).
+
 ## 2026-12-14: Joint release 0.2.0 — published
 
 Done: Tag `v0.2.0` → Release

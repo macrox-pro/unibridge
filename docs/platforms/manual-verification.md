@@ -8,14 +8,104 @@ The playground console is `apps/playground` (Session, Capabilities, Actions, Res
 
 ## Prepare once
 
-1. Build or serve the playground:
-   - Dev: `yarn workspace @unibridge/playground dev`, then expose it with an HTTPS tunnel
-     (for example Cloudflare Tunnel or ngrok). Mini-app hosts reject plain `http://localhost`.
-   - Or: `yarn workspace @unibridge/playground build` and host `apps/playground/dist/all` on HTTPS.
+1. Build or serve the playground (HTTPS required — hosts reject plain `http://localhost`):
+   - **Dev + tunnel (recommended):** run the Vite server, then expose it with
+     [Tuna](https://tuna.am) (see [HTTPS tunnel with Tuna](#https-tunnel-with-tuna) below).
+   - Or: `yarn workspace @unibridge/playground build` and host `apps/playground/dist/all`
+     on any HTTPS origin (static CDN, or `tuna http --file-server-spa apps/playground/dist/all`).
 2. In each platform cabinet (Telegram bot, VK mini app, OK launch of that app, MAX bot/app),
    set the **same HTTPS URL** as the mini-app entry.
 3. Never put bot tokens, app secrets, or signing keys in this repository.
 4. Keep [mapping.md](mapping.md) open while you fill Pass / Fail.
+
+## HTTPS tunnel with Tuna
+
+[Tuna](https://tuna.am) (`tuna.am`) publishes a public HTTPS URL to a local process. Use it so
+Telegram / VK / OK / MAX can load the playground from your machine. Docs:
+[HTTP tunnels](https://tuna.am/en/docs/tunnels/http/),
+[CLI install](https://tuna.am/en/docs/guides/install/install-cli/).
+
+### Install and login (once)
+
+```sh
+# macOS
+brew install yuccastream/tap/tuna
+
+# Linux
+sh -c "$(curl -sSLf https://releases.tuna.am/tuna/get.sh)"
+
+# Windows
+winget install --id yuccastream.tuna
+```
+
+```sh
+tuna login
+tuna help
+```
+
+### Dev playground
+
+Vite’s default port is **5173** (check the terminal if you changed it).
+
+```sh
+# terminal 1
+yarn workspace @unibridge/playground dev
+
+# terminal 2 — public HTTPS → http://localhost:5173
+tuna http 5173
+# optional: QR for phone clients
+tuna http 5173 --qr
+```
+
+Copy the printed `https://…` URL into every platform cabinet as the mini-app entry.
+
+### Stable URL (cabinet-friendly)
+
+Dynamic Tuna addresses change when the tunnel restarts. Prefer a **permanent subdomain** so
+you do not rewrite Telegram / VK / MAX settings each session:
+
+```sh
+# Free plan: one permanent name per account (shown by tuna / dashboard), e.g.
+tuna http 5173 --subdomain=brave-otter-4821
+# → https://brave-otter-4821.a.tuna.free
+```
+
+Paid plans can reserve a custom subdomain (`--subdomain=…`) or attach your own domain
+(`--domain=…`). See Tuna’s tunnel docs for zones and limits.
+
+### Built SPA without Vite
+
+```sh
+yarn workspace @unibridge/playground build
+tuna http --file-server-spa apps/playground/dist/all
+```
+
+### Mini-app caveats
+
+- **Do not** put `--basic-auth` or `--key-auth` on the mini-app entry URL — host WebViews will
+  not send those credentials and the app will not open.
+- On the **free** plan, browsers may see a one-time Tuna interstitial. If a host WebView sticks
+  on that page, use a permanent subdomain / paid plan, or host the built `dist/all` elsewhere.
+- The local request inspector (default `http://127.0.0.1:4040`) is useful when debugging host
+  launch queries; it is optional for checklist runs (`--inspect=false` to disable).
+- Keep secrets out of the tunnel URL and out of this repository.
+
+## Browser / standalone PWA
+
+The same playground (or your app) on platform `browser` exercises fallbacks and CSS safe-area
+without a mini-app host. unibridge does **not** ship a service worker; for installable PWAs use
+[`vite-plugin-pwa`](https://vite-pwa-org.netlify.app/) in the **application** Vite config next to
+`unibridge()`. Architecture notes: [fallback-providers.md §9](../architecture/fallback-providers.md#9-standalone-pwa-with-vite-pwa).
+
+Quick check (no platform cabinets):
+
+1. Open the playground over HTTPS (Tuna or `vite preview` on localhost).
+2. Session: `platform` is `browser`.
+3. Toggle main/secondary/back and Controls dialog — expect `mode: fallback` UI.
+4. With `viewport-fit=cover`, Session / CSS `--ub-safe-*` reflect `env(safe-area-inset-*)` on
+   notched devices (zeros on desktop).
+5. Optional: add `VitePWA` only in a consumer app (not required for this checklist); install from
+   the browser menu and re-check fallbacks in standalone display mode.
 
 ## Report template
 

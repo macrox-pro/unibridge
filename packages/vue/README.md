@@ -16,3 +16,8 @@ app.mount('#app')
 ```
 
 Peer dependencies: `vue` ^3.5 and `@unibridge/core`.
+
+Standalone **browser / PWA** uses the same fallback controls and CSS safe-area layer as React.
+Installability (manifest / SW) belongs in the app via
+[`vite-plugin-pwa`](https://vite-pwa-org.netlify.app/) next to `unibridge()` — see
+[fallback-providers §9](../../docs/architecture/fallback-providers.md#9-standalone-pwa-with-vite-pwa).
