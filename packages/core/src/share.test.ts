@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
+
 import { isUnibridgeError } from './errors'
-import { assertShareRequest } from './share'
+import { assertShareRequest, normalizeShare } from './share'
 
 describe('assertShareRequest', () => {
   it('rejects when both link and text are missing or empty', () => {
@@ -19,5 +20,13 @@ describe('assertShareRequest', () => {
     expect(() => assertShareRequest({ link: 'https://example.com' })).not.toThrow()
     expect(() => assertShareRequest({ text: 'hello' })).not.toThrow()
     expect(() => assertShareRequest({ link: 'https://example.com', text: 'hello' })).not.toThrow()
+  })
+})
+
+describe('normalizeShare', () => {
+  it('keeps only non-empty fields and rejects empty requests', () => {
+    expect(normalizeShare({ link: 'https://example.com', text: '   ' })).toEqual({ link: 'https://example.com' })
+    expect(normalizeShare({ link: '', text: 'hi' })).toEqual({ text: 'hi' })
+    expect(() => normalizeShare({ link: '  ' })).toThrow(expect.objectContaining({ code: 'invalid_argument' }))
   })
 })

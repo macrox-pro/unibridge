@@ -7,5 +7,5 @@ export const vkPlatform: PlatformDefinition = {
   detect(env) {
     return readVkLaunch(env) !== undefined
   },
-  load: () => import('./vk.adapter').then((module) => module.vkAdapter),
+  load: () => import('./vk.adapter').then((m) => m.vkAdapter),
 }

@@ -1,3 +1,4 @@
+import { readSession } from '../environment'
 import type { PlatformDefinition } from '../types'
 
 /**
@@ -8,11 +9,7 @@ export const maxPlatform: PlatformDefinition = {
   id: 'max',
   detect(env) {
     if (env.hash.has('WebAppData') || env.hash.has('WebAppPlatform')) return true
-    try {
-      return Boolean(env.session?.getItem('WebAppData') || env.session?.getItem('WebAppPlatform'))
-    } catch {
-      return false
-    }
+    return Boolean(readSession(env, 'WebAppData') || readSession(env, 'WebAppPlatform'))
   },
   load: () => import('./max.adapter').then((m) => m.maxAdapter),
 }

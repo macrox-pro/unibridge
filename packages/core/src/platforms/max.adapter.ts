@@ -1,5 +1,5 @@
 import { UnibridgeError } from '../errors'
-import { assertShareRequest } from '../share'
+import { normalizeShare } from '../share'
 import { createStorage } from '../storage'
 import type {
   AdapterSession,
@@ -12,7 +12,15 @@ import type {
   PlatformAdapter,
   QrFeature,
 } from '../types'
-import { createMediaQueryTheme, fireAndForget, loadScript } from '../utils'
+import {
+  createMediaQueryTheme,
+  ensureSdk,
+  fireAndForget,
+  mapWebAppUser,
+  readChatExtras,
+  wrapBackButton,
+} from '../utils'
+import type { RawWebAppUser } from '../utils'
 
 export const MAX_SDK_URL = 'https://st.max.ru/js/max-web-app.js'
 
@@ -23,14 +31,7 @@ export interface MaxWebApp {
     start_param?: string
     chat_type?: string
     chat_instance?: string
-    user?: {
-      id: number
-      first_name?: string
-      last_name?: string
-      username?: string
-      language_code?: string
-      photo_url?: string
-    }
+    user?: RawWebAppUser
   }
   platform: string | null
   version: string | null
@@ -53,16 +54,14 @@ export interface MaxWebApp {
     onClick(handler: () => void): void
     offClick(handler: () => void): void
   }
-  DeviceStorage: {
-    setItem(key: string, value: string): Promise<unknown>
-    getItem(key: string): Promise<{ value?: string | null } | null>
-    removeItem(key: string): Promise<unknown>
-  }
-  SecureStorage: {
-    setItem(key: string, value: string): Promise<unknown>
-    getItem(key: string): Promise<{ value?: string | null } | null>
-    removeItem(key: string): Promise<unknown>
-  }
+  DeviceStorage: PromiseStorageApi
+  SecureStorage: PromiseStorageApi
+}
+
+interface PromiseStorageApi {
+  setItem(key: string, value: string): Promise<unknown>
+  getItem(key: string): Promise<{ value?: string | null } | null>
+  removeItem(key: string): Promise<unknown>
 }
 
 function mapOs(platform: string | null): OperatingSystem {
@@ -75,40 +74,19 @@ function getWebApp(env: Environment): MaxWebApp | undefined {
   return (env.window as unknown as { WebApp?: MaxWebApp } | undefined)?.WebApp
 }
 
-async function ensureWebApp(env: Environment, sdkUrl: string | false): Promise<MaxWebApp> {
-  let webApp = getWebApp(env)
-  if (!webApp && sdkUrl !== false) {
-    await loadScript(env, sdkUrl)
-    webApp = getWebApp(env)
-  }
-  if (!webApp) throw new UnibridgeError('sdk_load_failed', 'window.WebApp (MAX Bridge) is not available')
-  return webApp
-}
-
-function declinedOrFailed(error: unknown): UnibridgeError {
+function maxFailure(error: unknown, declinedMessage: string, failedMessage: string): UnibridgeError {
+  if (error instanceof UnibridgeError) return error
   const code = (error as { error?: { code?: string } } | undefined)?.error?.code ?? ''
   return code.includes('refused')
-    ? new UnibridgeError('user_declined', 'The user declined to share the phone number', { cause: error })
-    : new UnibridgeError('request_failed', 'MAX requestContact failed', { cause: error })
+    ? new UnibridgeError('user_declined', declinedMessage, { cause: error })
+    : new UnibridgeError('request_failed', failedMessage, { cause: error })
 }
 
-function wrapPromiseStorage(api: MaxWebApp['DeviceStorage']) {
+function wrapPromiseStorage(api: PromiseStorageApi) {
   return {
     get: async (key: string) => (await api.getItem(key))?.value ?? null,
     set: async (key: string, value: string) => void (await api.setItem(key, value)),
     remove: async (key: string) => void (await api.removeItem(key)),
-  }
-}
-
-function readExtras(webApp: MaxWebApp): LaunchInfo['extras'] {
-  const chatType = webApp.initDataUnsafe.chat_type
-  const chatInstance = webApp.initDataUnsafe.chat_instance
-  if (!chatType && !chatInstance) return undefined
-  return {
-    max: {
-      ...(chatType ? { chatType } : {}),
-      ...(chatInstance ? { chatInstance } : {}),
-    },
   }
 }
 
@@ -123,11 +101,7 @@ function buildQr(webApp: MaxWebApp): QrFeature {
         }
         return value
       } catch (error) {
-        if (error instanceof UnibridgeError) throw error
-        const code = (error as { error?: { code?: string } } | undefined)?.error?.code ?? ''
-        throw code.includes('refused')
-          ? new UnibridgeError('user_declined', 'The user closed the QR scanner', { cause: error })
-          : new UnibridgeError('request_failed', 'MAX openCodeReader failed', { cause: error })
+        throw maxFailure(error, 'The user closed the QR scanner', 'MAX openCodeReader failed')
       }
     },
   }
@@ -139,14 +113,7 @@ function buildFeatures(webApp: MaxWebApp, env: Environment, os: OperatingSystem)
     lifecycle: { ready: () => webApp.ready(), close: () => webApp.close() },
     links: { openLink: (url) => webApp.openLink(url) },
     theme: createMediaQueryTheme(env),
-    backButton: {
-      show: () => webApp.BackButton.show(),
-      hide: () => webApp.BackButton.hide(),
-      onClick(handler) {
-        webApp.BackButton.onClick(handler)
-        return () => webApp.BackButton.offClick(handler)
-      },
-    },
+    backButton: wrapBackButton(webApp.BackButton),
     closingConfirmation: {
       set: (enabled) => (enabled ? webApp.enableClosingConfirmation() : webApp.disableClosingConfirmation()),
     },
@@ -164,7 +131,7 @@ function buildFeatures(webApp: MaxWebApp, env: Environment, os: OperatingSystem)
             return { phone: typeof phone === 'string' ? phone : undefined, proof }
           },
           (error: unknown) => {
-            throw declinedOrFailed(error)
+            throw maxFailure(error, 'The user declined to share the phone number', 'MAX requestContact failed')
           },
         ),
     },
@@ -185,10 +152,7 @@ function buildFeatures(webApp: MaxWebApp, env: Environment, os: OperatingSystem)
     features.secureStorage = createStorage({ maxKeys: 10 }, wrapPromiseStorage(webApp.SecureStorage))
     features.share = {
       async share(request) {
-        assertShareRequest(request)
-        const params: { text?: string; link?: string } = {}
-        if (request.text?.trim()) params.text = request.text
-        if (request.link?.trim()) params.link = request.link
+        const params = normalizeShare(request)
         try {
           const { status } = await webApp.shareContent(params)
           if (status === 'cancelled') {
@@ -207,25 +171,18 @@ function buildFeatures(webApp: MaxWebApp, env: Environment, os: OperatingSystem)
 export const maxAdapter: PlatformAdapter<MaxWebApp> = {
   id: 'max',
   async connect({ env, sdkUrls }): Promise<AdapterSession<MaxWebApp>> {
-    const webApp = await ensureWebApp(env, sdkUrls.max ?? MAX_SDK_URL)
-    const user = webApp.initDataUnsafe.user
+    const webApp = await ensureSdk(env, sdkUrls.max ?? MAX_SDK_URL, getWebApp, 'window.WebApp (MAX Bridge)')
     const os = mapOs(webApp.platform)
+    const chat = readChatExtras(webApp.initDataUnsafe)
     const launch: LaunchInfo = {
       platform: 'max',
       os,
       clientVersion: webApp.version ?? undefined,
       startParam: webApp.initDataUnsafe.start_param,
-      locale: user?.language_code,
-      user: user && {
-        id: String(user.id),
-        firstName: user.first_name,
-        lastName: user.last_name,
-        username: user.username,
-        languageCode: user.language_code,
-        photoUrl: user.photo_url,
-      },
+      locale: webApp.initDataUnsafe.user?.language_code,
+      user: mapWebAppUser(webApp.initDataUnsafe.user),
       signedPayload: webApp.initData ? { kind: 'max-init-data', raw: webApp.initData } : undefined,
-      extras: readExtras(webApp),
+      extras: chat ? { max: chat } : undefined,
     }
     return { launch, features: buildFeatures(webApp, env, os), native: webApp }
   },

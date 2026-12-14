@@ -12,7 +12,7 @@ const encoder = typeof TextEncoder === 'undefined' ? undefined : new TextEncoder
 
 function sizeOf(value: string, unit: 'chars' | 'bytes'): number {
   if (unit === 'chars') return value.length
-  return encoder ? encoder.encode(value).length : unescape(encodeURIComponent(value)).length
+  return encoder ? encoder.encode(value).length : encodeURIComponent(value).replace(/%[0-9A-F]{2}/gi, '_').length
 }
 
 export function assertValidKey(key: unknown, limits: StorageLimits): asserts key is string {

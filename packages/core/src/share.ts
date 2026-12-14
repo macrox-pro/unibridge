@@ -9,3 +9,12 @@ export function assertShareRequest(request: ShareRequest): void {
     throw new UnibridgeError('invalid_argument', 'Share requires a non-empty link or text')
   }
 }
+
+/** Validates a share request and returns an object containing only non-empty fields. */
+export function normalizeShare(request: ShareRequest): ShareRequest {
+  assertShareRequest(request)
+  const out: ShareRequest = {}
+  if (request.link?.trim()) out.link = request.link
+  if (request.text?.trim()) out.text = request.text
+  return out
+}
