@@ -27,8 +27,12 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
+          # npm Trusted Publishing requires Node >= 22.14.0
+          # https://docs.npmjs.com/trusted-publishers/
           node-version: 22
           registry-url: https://registry.npmjs.org
+          # Do not reuse install caches for release publishes.
+          package-manager-cache: false
 
       - name: Enable Corepack (Yarn 4)
         run: |

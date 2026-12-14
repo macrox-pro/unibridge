@@ -2,6 +2,15 @@
 
 Session handoff log. Newest entry first. Update before ending a session.
 
+## 2026-12-14: Trusted Publisher docs vs Release 403
+
+Done: Cross-checked npm Trusted Publishers docs against the failed `v0.1.1` Release
+(`YN0035` OIDC 403). Workflow already matches supported provider (GitHub-hosted) and
+`id-token: write`. Likely human-side causes: missing Trusted Publisher, **Allowed actions**
+without `npm publish` (post-2026-09-03 defaults to stage-only), or 2-day unbound config
+expiry. Updated `docs/release.md` checklist + `package-manager-cache: false` on Release
+setup-node. Gate: docs/workflow only.
+
 ## 2026-12-14: GitHub Actions on Node 24 runtimes
 
 Done: Bumped `actions/checkout` and `actions/setup-node` from `@v4` to `@v7` in `ci.yml` and

@@ -6,7 +6,7 @@ Public packages: [`@unibridge/core`](https://www.npmjs.com/package/@unibridge/co
 
 Publishing is **tag-driven**: push a semver git tag `vX.Y.Z`. GitHub Actions runs
 `.github/workflows/release.yml`, verifies the repo, and publishes both packages with npm
-provenance.
+provenance via [Trusted Publishing (OIDC)](https://docs.npmjs.com/trusted-publishers/).
 
 GitHub repo (`macrox-pro/unibridge`) and npm org (`unibridge`) are independent.
 
@@ -21,15 +21,34 @@ Your account must be able to publish packages in that org.
 
 **Preferred — Trusted Publisher (no long-lived token):**
 
+npm Trusted Publishing currently supports **GitHub Actions (GitHub-hosted runners)**, GitLab.com
+shared runners, and CircleCI cloud. Self-hosted runners are **not** supported. This repo uses
+`ubuntu-latest` (GitHub-hosted), which is fine.
+
+npm requires **Node ≥ 22.14.0** and **npm CLI ≥ 11.5.1** for trusted publishing. The Release
+workflow installs Node 22 via `actions/setup-node`; Yarn 4.10+ performs the OIDC exchange for
+`yarn npm publish`.
+
 1. Create the packages on npm if they do not exist yet (first publish with a token, or
    “Add package” in the org), then open each package → **Settings** → **Trusted Publisher**.
-2. For **both** `@unibridge/core` and `@unibridge/react` set:
-   - **Organization / user (GitHub):** `macrox-pro`
+2. For **both** `@unibridge/core` and `@unibridge/react` choose **GitHub Actions** and set:
+   - **Organization or user (GitHub):** `macrox-pro`
    - **Repository:** `unibridge`
-   - **Workflow filename:** `release.yml`
-   - **Environment:** leave empty (unless you add a GitHub Environment)
+   - **Workflow filename:** `release.yml` (filename only, with `.yml`; case-sensitive)
+   - **Environment name:** leave empty (unless you add a GitHub Environment)
+   - **Allowed actions:** enable **`npm publish`** (required for direct publish). Configs
+     created after 2026-09-03 default to **`npm stage publish` only** — without allowing
+     `npm publish`, CI gets **OIDC 403** (`YN0035` / permission denied).
+3. Complete the **first successful publish within 2 days** of creating the Trusted Publisher
+   connection. Until then the config is unbound; if it expires, delete it and create a new one.
 
-The workflow already has `permissions.id-token: write` for OIDC.
+npm does **not** validate the Trusted Publisher form when you save it — mismatches only show
+up at publish time. Existing connections cannot be edited; delete and recreate to change
+fields.
+
+The workflow already has `permissions.id-token: write` for OIDC. With a working Trusted
+Publisher, provenance attestations are generated automatically for public packages from this
+public repository (no extra `--provenance` flag needed beyond what we already set).
 
 **Fallback — classic token:**
 
@@ -71,6 +90,17 @@ git push origin vX.Y.Z
 
 The workflow fails if the tag is not `vX.Y.Z` or if either package version differs from the tag
 (`scripts/check-release-tag.mjs`).
+
+### Troubleshooting publish 403 / OIDC denied
+
+If Release fails at publish with `YN0035 OIDC permission denied` (HTTP 403):
+
+1. Confirm Trusted Publisher exists on **both** packages with exact fields above.
+2. Confirm **Allowed actions** includes **`npm publish`** (not only staged publish).
+3. If the connection is older than 2 days and never published successfully, delete and recreate
+   it, then re-run the failed Release job (or push a new tag).
+4. Confirm `repository.url` in each `package.json` is
+   `git+https://github.com/macrox-pro/unibridge.git`.
 
 ## Local dry-run
 
