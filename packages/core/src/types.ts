@@ -205,13 +205,34 @@ export interface QrFeature {
   scan(options?: QrScanOptions): Promise<string>
 }
 
+export interface ShareRequest {
+  link?: string
+  text?: string
+}
+
+export interface ShareOptions {
+  vk?: {
+    /** Prefills / selects this user in the VK share UI (`user_id`). */
+    userId?: number
+  }
+}
+
+/**
+ * Share a link and/or text through the host UI.
+ * Rejects `invalid_argument` when both fields are missing or empty.
+ * Rejects `user_declined` when the user cancels (where the host reports that).
+ */
+export interface ShareFeature {
+  share(request: ShareRequest, options?: ShareOptions): Promise<void>
+}
+
 /**
  * Universal feature surface. Extend it with module augmentation to add custom
  * features for your own platforms:
  *
  * ```ts
  * declare module '@unibridge/core' {
- *   interface FeatureMap { share: ShareFeature }
+ *   interface FeatureMap { myFeature: MyFeature }
  * }
  * ```
  */
@@ -231,6 +252,7 @@ export interface FeatureMap {
   phone: PhoneFeature
   dialog: DialogFeature
   qr: QrFeature
+  share: ShareFeature
 }
 
 export type FeatureName = keyof FeatureMap

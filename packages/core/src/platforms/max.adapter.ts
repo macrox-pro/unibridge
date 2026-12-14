@@ -1,4 +1,5 @@
 import { UnibridgeError } from '../errors'
+import { assertShareRequest } from '../share'
 import { createStorage } from '../storage'
 import type {
   AdapterSession,
@@ -40,6 +41,7 @@ export interface MaxWebApp {
   disableClosingConfirmation(): void
   requestContact(): Promise<Record<string, unknown>>
   openCodeReader(fileSelect?: boolean): Promise<{ value?: string }>
+  shareContent(params: { text?: string; link?: string }): Promise<{ status: 'shared' | 'cancelled' }>
   HapticFeedback: {
     impactOccurred(style: ImpactStyle, disableVibrationFallback?: boolean): Promise<unknown>
     notificationOccurred(type: 'success' | 'warning' | 'error', disableVibrationFallback?: boolean): Promise<unknown>
@@ -181,6 +183,23 @@ function buildFeatures(webApp: MaxWebApp, env: Environment, os: OperatingSystem)
     }
     features.storage = createStorage({}, wrapPromiseStorage(webApp.DeviceStorage))
     features.secureStorage = createStorage({ maxKeys: 10 }, wrapPromiseStorage(webApp.SecureStorage))
+    features.share = {
+      async share(request) {
+        assertShareRequest(request)
+        const params: { text?: string; link?: string } = {}
+        if (request.text?.trim()) params.text = request.text
+        if (request.link?.trim()) params.link = request.link
+        try {
+          const { status } = await webApp.shareContent(params)
+          if (status === 'cancelled') {
+            throw new UnibridgeError('user_declined', 'The user cancelled the share sheet')
+          }
+        } catch (error) {
+          if (error instanceof UnibridgeError) throw error
+          throw new UnibridgeError('request_failed', 'MAX shareContent failed', { cause: error })
+        }
+      },
+    }
   }
   return features
 }

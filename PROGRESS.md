@@ -2,6 +2,10 @@
 
 Session handoff log. Newest entry first. Update before ending a session.
 
+## 2026-12-14: F01–F14 FeatureMap.share (link/text)
+
+Done: `share` on MAX mobile (`shareContent`) and VK/OK (`VKWebAppShare`); Telegram/browser absent; docs + playground; ROADMAP next = geolocation. Gate: `yarn verify` exit 0.
+
 ## 2026-12-14: S01–S14 signedPayload recipes
 
 Done: `examples/verify-signed-payload/` + `docs/platforms/signed-payload.md` + ADR 0006; links in mapping/AGENTS/ARCHITECTURE/CONCEPTION; ROADMAP item moved to Done. Gate: `yarn verify` exit 0. Core has no verify export.

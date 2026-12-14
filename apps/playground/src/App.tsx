@@ -17,6 +17,7 @@ const FEATURE_NAMES = [
   'phone',
   'dialog',
   'qr',
+  'share',
 ] as const satisfies readonly FeatureName[]
 
 const DEMO_KEY = 'unibridge-demo'
@@ -38,6 +39,7 @@ export function App() {
   const phone = useFeature('phone')
   const dialog = useFeature('dialog')
   const qr = useFeature('qr')
+  const share = useFeature('share')
 
   const [log, setLog] = useState<string[]>([])
   const [backPresses, setBackPresses] = useState(0)
@@ -247,6 +249,11 @@ export function App() {
             appendLog(`[detail] qr.scan fileSelect=false → ${text}`)
           })
         }
+      />
+      <ActionButton
+        label="Share link+text"
+        disabled={!share}
+        onClick={() => void runAction('share', () => share!.share({ link: EXAMPLE_URL, text: 'unibridge demo' }))}
       />
       <h2>Result log</h2>
       <button type="button" onClick={() => setLog([])}>
