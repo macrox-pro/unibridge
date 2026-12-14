@@ -2,6 +2,12 @@
 
 Session handoff log. Newest entry first. Update before ending a session.
 
+## 2026-12-14: Delete finished task files after validation
+
+Done: Rule in `docs/agents/workflow.md` / `AGENTS.md` / task template — after a plan is
+implemented, verified, and merged/accepted, delete `docs/plans/tasks/<id>-*.md`. Removed
+`V01-vue-package.md`, `M01-mock-e2e.md`, `P01-signed-payload.md` (PR #17 already merged).
+
 ## 2026-12-14: @unibridge/signed-payload package
 
 Done: Lifted example into `packages/signed-payload` (zero runtime deps, `tsc` build); removed

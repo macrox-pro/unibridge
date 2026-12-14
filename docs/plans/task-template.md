@@ -29,3 +29,6 @@ Out: ...
 ## Evaluation log
 
 - Verdict: FAIL (default). Evidence: ...
+
+After merge/acceptance with `yarn verify` green, delete this file (see
+`docs/agents/workflow.md` → Task file cleanup).
