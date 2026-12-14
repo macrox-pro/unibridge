@@ -19,9 +19,11 @@ packages/
         vk.adapter.ts      VK Bridge adapter; OK is the same bridge with a smaller feature set
         browser.ts       Fallback adapter for plain browsers
       vite/index.ts      unibridge() Vite plugin (entry "@unibridge/core/vite")
+      mock/index.ts      createMockBridge() for DEV / e2e (entry "@unibridge/core/mock")
   react/                 @unibridge/react: UnibridgeProvider, ControlSlot, control hooks
   vue/                   @unibridge/vue: createUnibridge plugin, UnibridgeProvider, ControlSlot, composables
 apps/playground/         Demo app; builds the five variants used by bundle checks
+e2e/                     Playwright: built-variant smoke + mock-host flows
 scripts/                 check-bundles.mjs, clean.mjs
 docs/                    agent workflow, platform mapping, plans, ADRs
 ```
@@ -111,7 +113,8 @@ Playground scripts: `build:all`, `build:telegram`, `build:vk`, `build:max`.
 - Detection and adapters are tested with a fake `window` (`test-utils.ts`), and `@vkontakte/vk-bridge` is mocked.
 - React hooks are tested with Testing Library against a fake platform.
 - Vue composables / provider are tested with `@vue/test-utils` against a fake platform.
-- Bundle content is verified by `scripts/check-bundles.mjs` on real build output.
+- Bundle content is verified by `scripts/check-bundles.mjs` on real build output (and rejects the mock-host marker).
+- Playwright covers built playground variants and `?mock=` DEV flows (`yarn test:e2e` inside `yarn verify`).
 - Not covered automatically: behavior inside real Telegram, VK (including an OK host) and MAX clients. Check manually with the playground.
 
 ## Extending

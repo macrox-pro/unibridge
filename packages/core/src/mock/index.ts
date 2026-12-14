@@ -1,0 +1,242 @@
+import { createBridge, definePlatform, type Bridge, type CreateBridgeOptions } from '../bridge'
+import { createStorage } from '../storage'
+import type {
+  AdapterSession,
+  ButtonDriver,
+  ButtonState,
+  ColorScheme,
+  ControlDrivers,
+  FeatureMap,
+  Insets,
+  LaunchInfo,
+  PlatformAdapter,
+  PlatformId,
+  SafeAreaLayers,
+  Unsubscribe,
+} from '../types'
+
+/**
+ * Bundle-check marker. Must never appear in playground production builds.
+ * unibridge-mock-host-marker
+ */
+export const MOCK_HOST_MARKER = 'unibridge-mock-host-marker'
+
+export type MockPlatformId = PlatformId | 'browser'
+
+export interface MockBridgeOptions {
+  platform: MockPlatformId
+  /** For `platform: 'vk'`: `ok` sets `launch.extras.vk.client = 'ok'` and omits `location`. */
+  host?: 'vk' | 'ok'
+  launch?: Partial<LaunchInfo>
+  colorScheme?: ColorScheme
+  safeArea?: SafeAreaLayers
+  /** Extra / override feature entries merged into the mock FeatureMap. */
+  features?: Partial<FeatureMap>
+  /** Forwarded to `createBridge` (env, sdkUrls). */
+  bridge?: Omit<CreateBridgeOptions, 'platforms' | 'force' | 'fallback'>
+}
+
+function memoryStorage(): FeatureMap['storage'] {
+  const map = new Map<string, string>()
+  return createStorage(
+    {},
+    {
+      get: async (key) => map.get(key) ?? null,
+      set: async (key, value) => {
+        map.set(key, value)
+      },
+      remove: async (key) => {
+        map.delete(key)
+      },
+    },
+  )
+}
+
+function buttonDriver(): ButtonDriver & { last?: ButtonState; click?: () => void } {
+  const driver: ButtonDriver & { last?: ButtonState; click?: () => void } = {
+    sync(state) {
+      driver.last = state
+    },
+    hide() {
+      driver.last = undefined
+    },
+    onClick(handler) {
+      driver.click = handler
+      return () => {
+        if (driver.click === handler) driver.click = undefined
+      }
+    },
+  }
+  return driver
+}
+
+function backFeature(): FeatureMap['backButton'] & { press?: () => void } {
+  const feature: FeatureMap['backButton'] & { press?: () => void } = {
+    show() {},
+    hide() {},
+    onClick(handler) {
+      feature.press = handler
+      return () => {
+        if (feature.press === handler) feature.press = undefined
+      }
+    },
+  }
+  return feature
+}
+
+function themeFeature(scheme: ColorScheme): FeatureMap['theme'] {
+  const listeners = new Set<(value: ColorScheme) => void>()
+  let current = scheme
+  return {
+    colorScheme: () => current,
+    subscribe(handler) {
+      listeners.add(handler)
+      return () => listeners.delete(handler)
+    },
+  }
+}
+
+function safeAreaFeature(layers: SafeAreaLayers): FeatureMap['safeArea'] {
+  const listeners = new Set<(value: SafeAreaLayers | undefined) => void>()
+  let current: SafeAreaLayers | undefined = layers
+  return {
+    get: () => current,
+    subscribe(handler) {
+      listeners.add(handler)
+      return () => listeners.delete(handler)
+    },
+  }
+}
+
+function baseLifecycle(): FeatureMap['lifecycle'] {
+  return { ready: () => {}, close: () => {} }
+}
+
+function baseLinks(): FeatureMap['links'] {
+  return { openLink: () => {} }
+}
+
+function buildSession(options: MockBridgeOptions): AdapterSession {
+  const platform = options.platform
+  const vkClient = platform === 'vk' ? (options.host ?? 'vk') : undefined
+  const launch: LaunchInfo = {
+    platform: platform === 'browser' ? 'browser' : platform,
+    os: 'web',
+    user: { id: 'mock-user', firstName: 'Mock' },
+    locale: 'en',
+    startParam: 'mock',
+    signedPayload:
+      platform === 'telegram'
+        ? { kind: 'telegram-init-data', raw: 'mock' }
+        : platform === 'max'
+          ? { kind: 'max-init-data', raw: 'mock' }
+          : platform === 'vk'
+            ? { kind: 'vk-launch-params', raw: 'mock' }
+            : undefined,
+    extras:
+      platform === 'vk'
+        ? { vk: { client: vkClient!, appId: '1', platform: 'web' } }
+        : platform === 'telegram'
+          ? { telegram: {} }
+          : platform === 'max'
+            ? { max: {} }
+            : undefined,
+    ...options.launch,
+  }
+
+  const features: Partial<FeatureMap> = {
+    lifecycle: baseLifecycle(),
+    links: baseLinks(),
+    theme: themeFeature(options.colorScheme ?? 'light'),
+  }
+
+  const drivers: ControlDrivers = {}
+
+  if (platform === 'telegram') {
+    features.backButton = backFeature()
+    features.dialog = {
+      alert: async () => {},
+      confirm: async () => true,
+      show: async () => 'ok',
+    }
+    features.haptics = { impact: () => {}, notification: () => {}, selection: () => {} }
+    features.closingConfirmation = { set: () => {} }
+    features.storage = memoryStorage()
+    features.cloudStorage = memoryStorage()
+    features.secureStorage = memoryStorage()
+    features.location = { get: async () => ({ lat: 1, lng: 2, accuracy: 3 }) }
+    features.safeArea =
+      options.safeArea != null
+        ? safeAreaFeature(options.safeArea)
+        : safeAreaFeature({
+            device: { top: 44, right: 0, bottom: 34, left: 0 },
+            content: { top: 0, right: 0, bottom: 0, left: 0 },
+          })
+    drivers.mainButton = buttonDriver()
+    drivers.secondaryButton = buttonDriver()
+  } else if (platform === 'max') {
+    features.backButton = backFeature()
+    features.share = { share: async () => {} }
+    features.haptics = { impact: () => {}, notification: () => {}, selection: () => {} }
+    features.closingConfirmation = { set: () => {} }
+    features.storage = memoryStorage()
+    features.secureStorage = memoryStorage()
+  } else if (platform === 'vk') {
+    features.share = { share: async () => {} }
+    features.haptics = { impact: () => {}, notification: () => {}, selection: () => {} }
+    features.qr = { scan: async () => 'mock-qr' }
+    if (vkClient !== 'ok') {
+      features.location = { get: async () => ({ lat: 55.75, lng: 37.62 }) }
+      features.cloudStorage = memoryStorage()
+      features.phone = { request: async () => ({ phone: '+10000000000' }) }
+    }
+    features.safeArea =
+      options.safeArea != null
+        ? safeAreaFeature(options.safeArea)
+        : safeAreaFeature({
+            device: { top: 20, right: 0, bottom: 0, left: 0 },
+            content: { top: 0, right: 0, bottom: 0, left: 0 },
+          })
+  } else {
+    // browser
+    features.storage = memoryStorage()
+    features.location = { get: async () => ({ lat: 0, lng: 0 }) }
+  }
+
+  Object.assign(features, options.features)
+
+  return {
+    launch,
+    features,
+    drivers: Object.keys(drivers).length > 0 ? drivers : undefined,
+    native: { mock: true, marker: MOCK_HOST_MARKER },
+  }
+}
+
+/**
+ * Creates a bridge backed by an in-memory mock host.
+ * Must go through `createBridge` so `createControls` can read the session WeakMap.
+ */
+export function createMockBridge(options: MockBridgeOptions): Bridge {
+  void MOCK_HOST_MARKER
+  const platformId = options.platform
+  const adapter: PlatformAdapter = {
+    id: platformId === 'browser' ? 'browser' : platformId,
+    async connect() {
+      return buildSession(options)
+    },
+  }
+  const definition = definePlatform({
+    id: adapter.id,
+    detect: () => true,
+    load: async () => adapter,
+  })
+  return createBridge({
+    ...options.bridge,
+    platforms: [definition],
+    force: adapter.id,
+    fallback: false,
+  })
+}
+
+export type { Insets, Unsubscribe }

@@ -17,6 +17,10 @@
       "types": "./dist/types/vite/index.d.ts",
       "import": "./dist/vite.js"
     },
+    "./mock": {
+      "types": "./dist/types/mock/index.d.ts",
+      "import": "./dist/mock.js"
+    },
     "./package.json": "./package.json"
   },
   "scripts": {

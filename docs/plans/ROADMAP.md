@@ -56,11 +56,14 @@ Ordered backlog. The human reorders; the planner turns the top item into a task 
 - `@unibridge/vue`: `createUnibridge` plugin, `<UnibridgeProvider>`, composables
   (`shallowRef` + `onScopeDispose`), `<ControlSlot>` scoped slots, same `createControls` stores.
 
+## Done (mock host + Playwright)
+
+- `@unibridge/core/mock` (`createMockBridge`) for telegram/vk/ok/max/browser; playground `?mock=` in DEV only.
+- Playwright e2e (built variant smoke + mock flows) inside `yarn verify`.
+
 ## Next
 
-1. Dev-mode mock host: simulate each platform in a plain browser (`@unibridge/core/mock`).
-2. Replace the browser-less manual checks with an end-to-end test (Playwright) over the playground variants (with the mock).
-3. Published package to verify `signedPayload` (lifted from the example).
+1. Published package to verify `signedPayload` (lifted from the example).
 
 ## Later
 

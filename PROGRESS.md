@@ -2,10 +2,16 @@
 
 Session handoff log. Newest entry first. Update before ending a session.
 
+## 2026-12-14: mock host + Playwright e2e
+
+Done: `@unibridge/core/mock` via `createBridge`; playground `?mock=` under DEV; Playwright built +
+mock suites in `yarn verify`; Chromium install in CI/Release. Gate: `yarn verify` exit 0.
+Next: `@unibridge/signed-payload`.
+
 ## 2026-12-14: @unibridge/vue package
 
 Done: `@unibridge/vue` parity with React (plugin, provider, composables, ControlSlot, tests),
-wired into build/release/docs. Gate: `yarn verify` exit 0. Next: `@unibridge/core/mock` + Playwright.
+wired into build/release/docs. Gate: `yarn verify` exit 0.
 
 ## 2026-12-14: First CI release 0.1.1 — published
 
