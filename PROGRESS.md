@@ -2,6 +2,12 @@
 
 Session handoff log. Newest entry first. Update before ending a session.
 
+## 2026-12-14: First CI release 0.1.1
+
+Done: Bumped `@unibridge/core` and `@unibridge/react` to `0.1.1` for the first tag-driven
+publish (`v0.1.1`). `0.1.0` remains the manual first publish on npm (no `v0.1.0` tag). Gate:
+`yarn verify` exit 0; Release workflow after tag push.
+
 ## 2026-12-14: Release automation (tag → npm)
 
 Done: CI workflow; Release on `v*.*.*` tags publishing `@unibridge/core` + `@unibridge/react`
