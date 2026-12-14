@@ -2,6 +2,11 @@
 
 Session handoff log. Newest entry first. Update before ending a session.
 
+## 2026-12-14: @unibridge/vue package
+
+Done: `@unibridge/vue` parity with React (plugin, provider, composables, ControlSlot, tests),
+wired into build/release/docs. Gate: `yarn verify` exit 0. Next: `@unibridge/core/mock` + Playwright.
+
 ## 2026-12-14: First CI release 0.1.1 — published
 
 Done: Tag `v0.1.1` → Release

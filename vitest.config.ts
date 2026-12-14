@@ -10,6 +10,7 @@ export default defineConfig({
       '@unibridge/core/vite': src('./packages/core/src/vite/index.ts'),
       '@unibridge/core': src('./packages/core/src/index.ts'),
       '@unibridge/react': src('./packages/react/src/index.ts'),
+      '@unibridge/vue': src('./packages/vue/src/index.ts'),
     },
   },
   test: {

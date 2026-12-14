@@ -51,12 +51,16 @@ Ordered backlog. The human reorders; the planner turns the top item into a task 
 - GitHub Actions CI (`yarn verify`) and tag-triggered Release workflow (`vX.Y.Z` → npm publish with provenance for `@unibridge/core` and `@unibridge/react`).
 - Docs: [docs/release.md](../release.md) (Trusted Publisher / `NPM_TOKEN`, release steps).
 
+## Done (Vue parity)
+
+- `@unibridge/vue`: `createUnibridge` plugin, `<UnibridgeProvider>`, composables
+  (`shallowRef` + `onScopeDispose`), `<ControlSlot>` scoped slots, same `createControls` stores.
+
 ## Next
 
-1. `@unibridge/vue` on the same core contract (including `provide`/`inject` plugin, `shallowRef` composables, and scoped-slot fallback providers).
-2. Dev-mode mock host: simulate each platform in a plain browser.
-3. Replace the browser-less manual checks with an end-to-end test (Playwright) over the playground variants.
-4. Published package to verify `signedPayload` (lifted from the example).
+1. Dev-mode mock host: simulate each platform in a plain browser (`@unibridge/core/mock`).
+2. Replace the browser-less manual checks with an end-to-end test (Playwright) over the playground variants (with the mock).
+3. Published package to verify `signedPayload` (lifted from the example).
 
 ## Later
 

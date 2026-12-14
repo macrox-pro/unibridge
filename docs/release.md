@@ -1,11 +1,12 @@
 # Releasing to npm
 
-Public packages: [`@unibridge/core`](https://www.npmjs.com/package/@unibridge/core) and
-[`@unibridge/react`](https://www.npmjs.com/package/@unibridge/react) under the npm org
+Public packages: [`@unibridge/core`](https://www.npmjs.com/package/@unibridge/core),
+[`@unibridge/react`](https://www.npmjs.com/package/@unibridge/react), and
+[`@unibridge/vue`](https://www.npmjs.com/package/@unibridge/vue) under the npm org
 [unibridge](https://www.npmjs.com/org/unibridge). The playground stays private.
 
 Publishing is **tag-driven**: push a semver git tag `vX.Y.Z`. GitHub Actions runs
-`.github/workflows/release.yml`, verifies the repo, and publishes both packages with npm
+`.github/workflows/release.yml`, verifies the repo, and publishes every public package with npm
 provenance via [Trusted Publishing (OIDC)](https://docs.npmjs.com/trusted-publishers/).
 
 GitHub repo (`macrox-pro/unibridge`) and npm org (`unibridge`) are independent.
@@ -31,7 +32,7 @@ workflow installs Node 22 via `actions/setup-node`; Yarn 4.10+ performs the OIDC
 
 1. Create the packages on npm if they do not exist yet (first publish with a token, or
    “Add package” in the org), then open each package → **Settings** → **Trusted Publisher**.
-2. For **both** `@unibridge/core` and `@unibridge/react` choose **GitHub Actions** and set:
+2. For **`@unibridge/core`**, **`@unibridge/react`**, and **`@unibridge/vue`** choose **GitHub Actions** and set:
    - **Organization or user (GitHub):** `macrox-pro`
    - **Repository:** `unibridge`
    - **Workflow filename:** `release.yml` (filename only, with `.yml`; case-sensitive)

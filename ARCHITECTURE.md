@@ -20,6 +20,7 @@ packages/
         browser.ts       Fallback adapter for plain browsers
       vite/index.ts      unibridge() Vite plugin (entry "@unibridge/core/vite")
   react/                 @unibridge/react: UnibridgeProvider, ControlSlot, control hooks
+  vue/                   @unibridge/vue: createUnibridge plugin, UnibridgeProvider, ControlSlot, composables
 apps/playground/         Demo app; builds the five variants used by bundle checks
 scripts/                 check-bundles.mjs, clean.mjs
 docs/                    agent workflow, platform mapping, plans, ADRs
@@ -56,6 +57,9 @@ have the shape `useSyncExternalStore` needs, so the React layer is a thin wrappe
   `MainButton` / `SecondaryButton` drivers on `AdapterSession.drivers` inside its lazy adapter.
 - `@unibridge/react` exports `useControl`, `useMainButton`, `useSecondaryButton`, `useDialog`,
   upgraded `useBackButton`, `<ControlSlot>`, and `UnibridgeProvider` `fallbacks` / `controls`.
+- `@unibridge/vue` mirrors that surface with `createUnibridge()` (`provide`/`inject`),
+  `<UnibridgeProvider>`, composables (`shallowRef` + `onScopeDispose`), and `<ControlSlot>`
+  scoped slots (`#backButton`, `#mainButton`, `#secondaryButton`, `#dialog`).
 - Platform-only call parameters pass through optional objects keyed by platform id
   (`OpenLinkOptions`, `HapticOptions`, `QrScanOptions`).
 - `bridge.nativeOf(id)` returns the typed raw SDK for one platform and throws
@@ -98,6 +102,7 @@ Playground scripts: `build:all`, `build:telegram`, `build:vk`, `build:max`.
   `@vkontakte/*` and `vite`. Declarations come from `tsc --emitDeclarationOnly` into `dist/types`
   because `vite-plugin-dts` does not support TypeScript 7.
 - `@unibridge/react` externalises `react`, `react/jsx-runtime` and `@unibridge/*`.
+- `@unibridge/vue` externalises `vue` and `@unibridge/*` (pure `.ts` with `defineComponent` + `h`; no SFC / `vue-tsc`).
 - Package exports point `types` at `dist/types` and `import` at `dist/*.js`; workspaces must be built before typechecking dependents (`yarn verify` orders this).
 
 ## Testing strategy
@@ -105,6 +110,7 @@ Playground scripts: `build:all`, `build:telegram`, `build:vk`, `build:max`.
 - Vitest + jsdom, running against sources through aliases (no build needed).
 - Detection and adapters are tested with a fake `window` (`test-utils.ts`), and `@vkontakte/vk-bridge` is mocked.
 - React hooks are tested with Testing Library against a fake platform.
+- Vue composables / provider are tested with `@vue/test-utils` against a fake platform.
 - Bundle content is verified by `scripts/check-bundles.mjs` on real build output.
 - Not covered automatically: behavior inside real Telegram, VK (including an OK host) and MAX clients. Check manually with the playground.
 
@@ -112,5 +118,5 @@ Playground scripts: `build:all`, `build:telegram`, `build:vk`, `build:max`.
 
 Add a platform: create a `PlatformDefinition`, pass it in `createBridge({ platforms: [...getBuiltinPlatforms(), mine] })`.
 Add a feature: augment `FeatureMap` via `declare module '@unibridge/core'` and fill it in the adapter.
-Add a framework package (Vue): wrap `bridge.subscribe/getState`; no core change needed.
+Add another framework package: wrap `bridge.subscribe/getState` and the `createControls` stores; no core change needed.
 Host chrome fallbacks and layered safe-area resolution (React, Vue, PWA): see `docs/architecture/fallback-providers.md` and `docs/decisions/0007-host-chrome-and-fallback-providers.md`.
