@@ -4,7 +4,8 @@ React bindings for [`@unibridge/core`](../core/README.md): a provider, hooks, an
 component for host controls. A thin layer over the core stores (`useSyncExternalStore`, with
 deterministic server snapshots).
 
-> Status: v0, not published to npm yet. Peer dependencies: `react ^19` and `@unibridge/core`.
+> Status: v0. Published to npm under `@unibridge/react` from git tags (see
+> [docs/release.md](../../docs/release.md)). Peer dependencies: `react ^19` and `@unibridge/core`.
 
 ## Setup
 
