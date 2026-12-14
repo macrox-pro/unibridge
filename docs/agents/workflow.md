@@ -15,17 +15,25 @@ proposed -> planned -> building -> evaluating -> done
                       escalated (human decides)
 ```
 
-| State               | Entered when                                           | Exit rule                                        |
-| ------------------- | ------------------------------------------------------ | ------------------------------------------------ |
-| proposed            | Human writes the goal                                  | Planner produces the plan                        |
-| planned             | Plan has scope, acceptance criteria, test list, risks  | Builder starts                                   |
-| building            | Builder works on one task                              | Builder runs `yarn verify` green, writes handoff |
-| evaluating          | Evaluator starts with fresh context                    | Every acceptance criterion has evidence          |
-| failed              | Evaluator rejects (default verdict)                    | Back to building, attempt +1                     |
-| blocked / escalated | Attempt cap reached, missing decision, or `AGENT_STOP` | Human decision recorded in the task file         |
-| done                | Evaluator passes and `yarn verify` exits 0             | Human merges or commits                          |
+| State               | Entered when                                           | Exit rule                                          |
+| ------------------- | ------------------------------------------------------ | -------------------------------------------------- |
+| proposed            | Human writes the goal                                  | Planner produces the plan                          |
+| planned             | Plan has scope, acceptance criteria, test list, risks  | Builder starts                                     |
+| building            | Builder works on one task                              | Builder runs `yarn verify` green, writes handoff   |
+| evaluating          | Evaluator starts with fresh context                    | Every acceptance criterion has evidence            |
+| failed              | Evaluator rejects (default verdict)                    | Back to building, attempt +1                       |
+| blocked / escalated | Attempt cap reached, missing decision, or `AGENT_STOP` | Human decision recorded in the task file           |
+| done                | Evaluator passes and `yarn verify` exits 0             | Human merges or commits; then delete the task file |
 
 The default evaluator verdict is FAIL. It passes only with evidence per criterion.
+
+## Task file cleanup
+
+After a plan (or a single task) is implemented, `yarn verify` is green, and the change is
+merged (or the human accepts it), **delete** the corresponding `docs/plans/tasks/<id>-*.md`
+files in the same follow-up commit. Durable history lives in git, `PROGRESS.md`, ROADMAP
+Done sections, and ADRs — not in finished task files. Do not leave `State: done` stubs in
+the tree.
 
 ## Roles and model tiers
 

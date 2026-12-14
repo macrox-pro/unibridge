@@ -57,6 +57,8 @@ Passing output is silent; read failures completely before changing code.
 4. If still failing after two attempts, stop, record the blocker in `PROGRESS.md`, and escalate to the human.
 5. If a file named `AGENT_STOP` exists at the repo root, stop immediately.
 6. Update `PROGRESS.md` before ending the session.
+7. After the plan/task is validated and merged (or accepted), delete its
+   `docs/plans/tasks/<id>-*.md` file(s). Do not keep finished task stubs.
 
 Never commit or push unless the human asked. Never skip hooks or verification.
 
