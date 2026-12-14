@@ -2,6 +2,10 @@
 
 Session handoff log. Newest entry first. Update before ending a session.
 
+## 2026-12-14: M01–M16 manual client verification (playground + doc)
+
+Done: playground console (Session, full FeatureMap, Actions, Result log); `docs/platforms/manual-verification.md`; links in AGENTS/mapping/ROADMAP. Gate: `yarn verify` exit 0. Human host runs remain after merge.
+
 ## 2026-12-14: OK is a VK host, not a platform
 
 Done:

@@ -18,7 +18,7 @@ Ordered backlog. The human reorders; the planner turns the top item into a task 
 
 ## Next
 
-1. Verify adapters inside real clients (Telegram, VK, OK host, MAX) and record deviations in `docs/platforms/mapping.md`.
+1. Human checklist via playground + record deviations (`docs/platforms/manual-verification.md`).
 2. Backend helpers: documented recipes (later a package) to verify `signedPayload` for each platform.
 3. Feature growth, one cross-platform concept at a time: share, safe-area insets, main/secondary button, payments, geolocation.
 4. `@unibridge/vue` on the same core contract.
