@@ -11,18 +11,19 @@ extensible to more platforms.
   hosts that have one and an app-owned fallback everywhere else (PWA included). No UI kit.
 - **Explicit trust boundary.** The raw signed launch payload is exposed for backend verification.
 
-> Status: v0. Packages `@unibridge/core` and `@unibridge/react` publish from git tags `vX.Y.Z`
-> to the [unibridge](https://www.npmjs.com/org/unibridge) npm org
-> (see [docs/release.md](docs/release.md)). Until the first tag, use the workspace packages
-> from this repository.
+> Status: v0. Packages `@unibridge/core`, `@unibridge/react`, `@unibridge/vue`, and
+> `@unibridge/signed-payload` publish from git tags `vX.Y.Z` to the
+> [unibridge](https://www.npmjs.com/org/unibridge) npm org (see [docs/release.md](docs/release.md)).
 
 ## Packages
 
-| Package                              | Purpose                                                                          |
-| ------------------------------------ | -------------------------------------------------------------------------------- |
-| [`@unibridge/core`](packages/core)   | Framework-free bridge: detection, adapters, features, host controls, Vite plugin |
-| [`@unibridge/react`](packages/react) | `UnibridgeProvider`, hooks, and `<ControlSlot>` over the core state              |
-| [`apps/playground`](apps/playground) | Manual verification console; builds the per-platform variants used by CI checks  |
+| Package                                                | Purpose                                                                          |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------- |
+| [`@unibridge/core`](packages/core)                     | Framework-free bridge: detection, adapters, features, host controls, Vite plugin |
+| [`@unibridge/react`](packages/react)                   | `UnibridgeProvider`, hooks, and `<ControlSlot>` over the core state              |
+| [`@unibridge/vue`](packages/vue)                       | `createUnibridge` plugin, provider, composables, and `<ControlSlot>`             |
+| [`@unibridge/signed-payload`](packages/signed-payload) | Node-only `verifySignedPayload` for backend launch verification                  |
+| [`apps/playground`](apps/playground)                   | Manual verification console; builds the per-platform variants used by CI checks  |
 
 ## Quick start
 

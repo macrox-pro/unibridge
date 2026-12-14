@@ -19,7 +19,7 @@ Ordered backlog. The human reorders; the planner turns the top item into a task 
 ## Done (signedPayload recipes)
 
 - Documented backend verification for `telegram-init-data`, `max-init-data`, `vk-launch-params`.
-- Executable example in `examples/verify-signed-payload/` (not a core export; package later).
+- Executable example later promoted to `@unibridge/signed-payload` (not a core export).
 
 ## Done (feature growth: share)
 
@@ -51,12 +51,24 @@ Ordered backlog. The human reorders; the planner turns the top item into a task 
 - GitHub Actions CI (`yarn verify`) and tag-triggered Release workflow (`vX.Y.Z` → npm publish with provenance for `@unibridge/core` and `@unibridge/react`).
 - Docs: [docs/release.md](../release.md) (Trusted Publisher / `NPM_TOKEN`, release steps).
 
+## Done (Vue parity)
+
+- `@unibridge/vue`: `createUnibridge` plugin, `<UnibridgeProvider>`, composables
+  (`shallowRef` + `onScopeDispose`), `<ControlSlot>` scoped slots, same `createControls` stores.
+
+## Done (mock host + Playwright)
+
+- `@unibridge/core/mock` (`createMockBridge`) for telegram/vk/ok/max/browser; playground `?mock=` in DEV only.
+- Playwright e2e (built variant smoke + mock flows) inside `yarn verify`.
+
+## Done (signed-payload package)
+
+- `@unibridge/signed-payload`: zero-dep Node package (`node:crypto`) with `verifySignedPayload`.
+- Example directory removed; docs and release wiring updated.
+
 ## Next
 
-1. `@unibridge/vue` on the same core contract (including `provide`/`inject` plugin, `shallowRef` composables, and scoped-slot fallback providers).
-2. Dev-mode mock host: simulate each platform in a plain browser.
-3. Replace the browser-less manual checks with an end-to-end test (Playwright) over the playground variants.
-4. Published package to verify `signedPayload` (lifted from the example).
+_(empty — pick from Later or a new slice)_
 
 ## Later
 

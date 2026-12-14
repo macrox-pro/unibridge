@@ -478,7 +478,7 @@ useMainButton(() => ({
   `watchEffect` to call `handle.update(...)`).
 - Provide the bridge and controllers via typed `InjectionKey` (`provide`/`inject`), supporting both
   `app.use(createUnibridge(...))` and `<UnibridgeProvider>` (for nested/test trees).
-- Support both scoped slots (`#main-button="btn"`) and a `fallbacks` component map prop so apps
+- Support both scoped slots (`#mainButton="btn"`) and a `fallbacks` component map prop so apps
   using JSX/TSX in Vue or global plugin registration have parity with React.
 
 ### 7.3 Future Frameworks (Svelte, Solid, Vanilla)
@@ -526,7 +526,7 @@ Implement incrementally, one small verified slice at a time:
      FIFO + Telegram `MainButton`/`SecondaryButton` on `AdapterSession.drivers`.
    - React: `useMainButton`, `useSecondaryButton`, upgraded `useBackButton`, `useControl`,
      `useDialog`, `<ControlSlot>`, and `<UnibridgeProvider fallbacks={...} controls={...}>`.
-3. **Slice 3 — `@unibridge/vue` parity:**
+3. **Slice 3 — `@unibridge/vue` parity:** **Done.**
    - Vue 3 `createUnibridge` plugin & `<UnibridgeProvider>` (`provide`/`inject`), `shallowRef` +
      `onScopeDispose` composables, named scoped slots + `<ControlSlot>`, matching React behavior on
      the same core stores.

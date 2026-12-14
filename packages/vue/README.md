@@ -1,0 +1,18 @@
+# `@unibridge/vue`
+
+Vue 3 plugin, provider, and composables for [`@unibridge/core`](https://www.npmjs.com/package/@unibridge/core).
+
+Same headless control stores as [`@unibridge/react`](https://www.npmjs.com/package/@unibridge/react):
+`createControls` for LIFO back / main / secondary buttons and FIFO dialogs, plus layered
+`useSafeArea`.
+
+```ts
+import { createApp } from 'vue'
+import { createUnibridge, ControlSlot, useMainButton } from '@unibridge/vue'
+
+const app = createApp(App)
+app.use(createUnibridge({ autoConnect: true }))
+app.mount('#app')
+```
+
+Peer dependencies: `vue` ^3.5 and `@unibridge/core`.

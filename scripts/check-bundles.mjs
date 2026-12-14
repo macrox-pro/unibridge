@@ -14,6 +14,9 @@ const MARKERS = {
   'vk-family': 'VKWebAppInit',
 }
 
+/** Must never appear in any production playground variant. */
+const FORBIDDEN = ['unibridge-mock-host-marker']
+
 const EXPECTED = {
   all: ['telegram', 'max', 'vk-family'],
   telegram: ['telegram'],
@@ -44,6 +47,9 @@ for (const [variant, expected] of Object.entries(EXPECTED)) {
     const wanted = expected.includes(family)
     if (present && !wanted) failures.push(`${variant}: contains ${family} code ("${marker}") but must not`)
     if (!present && wanted) failures.push(`${variant}: is missing ${family} code ("${marker}")`)
+  }
+  for (const marker of FORBIDDEN) {
+    if (code.includes(marker)) failures.push(`${variant}: contains forbidden mock marker ("${marker}")`)
   }
 }
 

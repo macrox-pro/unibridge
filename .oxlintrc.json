@@ -14,7 +14,14 @@
     "react/react-in-jsx-scope": "off",
     "no-underscore-dangle": "off"
   },
-  "ignorePatterns": ["**/dist/**", "**/node_modules/**", "**/coverage/**", ".yarn/**"],
+  "ignorePatterns": [
+    "**/dist/**",
+    "**/node_modules/**",
+    "**/coverage/**",
+    ".yarn/**",
+    "playwright-report/**",
+    "test-results/**"
+  ],
   "overrides": [
     {
       "files": ["scripts/**", "**/*.test.ts", "**/*.test.tsx"],

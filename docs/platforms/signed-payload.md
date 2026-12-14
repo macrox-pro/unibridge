@@ -8,13 +8,14 @@ Telegram may fill `startParam` from the page hash (`tgWebAppStartParam`) when it
 from init data. VK fills `startParam` from `location.hash`, which is not part of the signed
 query. Neither is authenticated by verifying `raw` alone.
 
-Executable recipe: [`examples/verify-signed-payload/`](../../examples/verify-signed-payload/).
-It is not part of `@unibridge/core` and is not published. A package may come later.
+Published package: [`@unibridge/signed-payload`](https://www.npmjs.com/package/@unibridge/signed-payload)
+(`packages/signed-payload`). Node-only (`node:crypto`); do not ship it in a browser bundle.
+It is not re-exported from `@unibridge/core`.
 
 ## Call shape
 
 ```ts
-import { verifySignedPayload } from './verify-signed-payload'
+import { verifySignedPayload } from '@unibridge/signed-payload'
 
 const result = verifySignedPayload({ kind: 'telegram-init-data', raw: initData }, botToken, {
   now: Math.floor(Date.now() / 1000),

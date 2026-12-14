@@ -6,7 +6,7 @@ export default defineConfig({
     sourcemap: true,
     minify: false,
     lib: {
-      entry: { index: 'src/index.ts', vite: 'src/vite/index.ts' },
+      entry: { index: 'src/index.ts', vite: 'src/vite/index.ts', mock: 'src/mock/index.ts' },
       formats: ['es'],
     },
     rolldownOptions: {
