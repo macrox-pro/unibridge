@@ -1,6 +1,6 @@
-import type { FeatureMap } from '@unibridge/core'
+import type { FeatureMap, StorageFeature } from '@unibridge/core'
 import { useFeature } from '@unibridge/react'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import { cn } from '../lib/cn'
 import { ActionButton } from './ui/action-button'
@@ -107,12 +107,14 @@ export function ActionsPanel(props: {
           />
         </Section>
 
-        <Section title="Storage">
-          <div className={cn('flex w-full flex-col', controlGap)}>
-            <StorageRow name="storage" feature={storage} runAction={runAction} appendLog={appendLog} />
-            <StorageRow name="cloudStorage" feature={cloudStorage} runAction={runAction} appendLog={appendLog} />
-            <StorageRow name="secureStorage" feature={secureStorage} runAction={runAction} appendLog={appendLog} />
-          </div>
+        <Section title="Storage" stack>
+          <p className="text-xs text-mist-500 dark:text-mist-400">
+            Demo key <span className="font-mono text-mist-700 dark:text-mist-300">{DEMO_KEY}</span>. Value updates under
+            each store after Set / Get / Remove.
+          </p>
+          <StorageRow name="storage" feature={storage} runAction={runAction} appendLog={appendLog} />
+          <StorageRow name="cloudStorage" feature={cloudStorage} runAction={runAction} appendLog={appendLog} />
+          <StorageRow name="secureStorage" feature={secureStorage} runAction={runAction} appendLog={appendLog} />
         </Section>
 
         <Section title="Phone, QR, share, location">
@@ -135,17 +137,6 @@ export function ActionsPanel(props: {
               void runAction('qr.scan', async () => {
                 const text = await qr!.scan({ hint: 'unibridge' })
                 appendLog(`[detail] qr.scan → ${text}`)
-              })
-            }
-          />
-          <ActionButton
-            label="QR scan (MAX camera only)"
-            disabled={!qr}
-            title={!qr ? UNSUPPORTED : undefined}
-            onClick={() =>
-              void runAction('qr.scan fileSelect=false', async () => {
-                const text = await qr!.scan({ max: { fileSelect: false } })
-                appendLog(`[detail] qr.scan fileSelect=false → ${text}`)
               })
             }
           />
@@ -174,13 +165,23 @@ export function ActionsPanel(props: {
   )
 }
 
-function Section(props: { title: string; children: ReactNode }) {
+function Section(props: { title: string; stack?: boolean; children: ReactNode }) {
   return (
     <div className={cn('flex flex-col', controlGap)}>
       <h3 className="text-xs font-semibold tracking-wide text-mist-500 uppercase dark:text-mist-400">{props.title}</h3>
-      <div className={cn('flex flex-wrap', controlGap)}>{props.children}</div>
+      <div className={cn(props.stack ? 'flex flex-col' : 'flex flex-wrap', controlGap)}>{props.children}</div>
     </div>
   )
+}
+
+type StorageAction = 'set' | 'get' | 'remove'
+
+/** Last successful action on this card; `value` is the string or `undefined` when absent. */
+type StorageSnapshot = { action: StorageAction; value: string | undefined }
+
+function toStoredValue(raw: string | null | undefined): string | undefined {
+  if (raw == null || raw === '') return undefined
+  return raw
 }
 
 function StorageRow(props: {
@@ -190,48 +191,94 @@ function StorageRow(props: {
   appendLog: (line: string) => void
 }) {
   const { name, feature, runAction, appendLog } = props
+  const [snapshot, setSnapshot] = useState<StorageSnapshot | null>(null)
   const title = !feature ? UNSUPPORTED : undefined
 
   return (
     <div
       className={cn(
-        'flex flex-wrap items-center justify-between rounded-lg border border-mist-200/80 bg-mist-50/50 px-3 py-2 dark:border-mist-800/80 dark:bg-mist-950/40',
+        'flex w-full flex-col rounded-lg border border-mist-200/80 bg-mist-50/50 px-3 py-2 dark:border-mist-800/80 dark:bg-mist-950/40',
         controlGap,
       )}
     >
-      <span className="font-mono text-xs font-medium text-mist-800 dark:text-mist-200">{name}</span>
-      <div className={cn('flex flex-wrap', controlGap)}>
-        <ActionButton
-          label="Set"
-          size="sm"
-          disabled={!feature}
-          title={title}
-          onClick={() =>
-            void runAction(`${name}.set`, async () => {
-              await feature!.set(DEMO_KEY, String(Date.now()))
-            })
-          }
-        />
-        <ActionButton
-          label="Get"
-          size="sm"
-          disabled={!feature}
-          title={title}
-          onClick={() =>
-            void runAction(`${name}.get`, async () => {
-              const value = await feature!.get(DEMO_KEY)
-              appendLog(`[detail] ${name}.get → ${JSON.stringify(value)}`)
-            })
-          }
-        />
-        <ActionButton
-          label="Remove"
-          size="sm"
-          disabled={!feature}
-          title={title}
-          onClick={() => void runAction(`${name}.remove`, async () => feature!.remove(DEMO_KEY))}
-        />
+      <div className={cn('flex flex-wrap items-center justify-between', controlGap)}>
+        <span className="font-mono text-xs font-medium text-mist-800 dark:text-mist-200">{name}</span>
+        <div className={cn('flex flex-wrap', controlGap)}>
+          <ActionButton
+            label="Set"
+            size="sm"
+            disabled={!feature}
+            title={title}
+            onClick={() =>
+              void runAction(`${name}.set`, async () => {
+                const next = String(Date.now())
+                await feature!.set(DEMO_KEY, next)
+                setSnapshot({ action: 'set', value: next })
+                appendLog(`[detail] ${name}.set wrote ${DEMO_KEY}=${JSON.stringify(next)}`)
+              })
+            }
+          />
+          <ActionButton
+            label="Get"
+            size="sm"
+            disabled={!feature}
+            title={title}
+            onClick={() =>
+              void runAction(`${name}.get`, async () => {
+                const got = toStoredValue(await feature!.get(DEMO_KEY))
+                setSnapshot({ action: 'get', value: got })
+                appendLog(
+                  `[detail] ${name}.get read ${DEMO_KEY} → ${got === undefined ? 'undefined' : JSON.stringify(got)}`,
+                )
+              })
+            }
+          />
+          <ActionButton
+            label="Remove"
+            size="sm"
+            disabled={!feature}
+            title={title}
+            onClick={() =>
+              void runAction(`${name}.remove`, async () => {
+                await feature!.remove(DEMO_KEY)
+                setSnapshot({ action: 'remove', value: undefined })
+                appendLog(`[detail] ${name}.remove ${DEMO_KEY} → undefined`)
+              })
+            }
+          />
+        </div>
       </div>
+      <StorageValue feature={feature} snapshot={snapshot} />
     </div>
+  )
+}
+
+function StorageValue(props: { feature: StorageFeature | undefined; snapshot: StorageSnapshot | null }) {
+  if (!props.feature) {
+    return <p className="text-xs text-mist-400 dark:text-mist-500">Unsupported on this host</p>
+  }
+
+  if (!props.snapshot) {
+    return (
+      <p className="text-xs text-mist-500 dark:text-mist-400">
+        Last action:{' '}
+        <span className="text-mist-400 italic dark:text-mist-500">none yet — press Set, Get, or Remove</span>
+      </p>
+    )
+  }
+
+  const { action, value } = props.snapshot
+  const verb = action === 'set' ? 'Set wrote' : action === 'get' ? 'Get read' : 'Remove →'
+  const shown =
+    value === undefined ? (
+      <span className="font-mono font-medium text-amber-700 dark:text-amber-300">undefined</span>
+    ) : (
+      <span className="break-all font-mono font-medium text-emerald-700 dark:text-emerald-300">{value}</span>
+    )
+
+  return (
+    <p className="min-w-0 text-xs text-mist-500 dark:text-mist-400">
+      Last action: <span className="font-medium text-mist-700 dark:text-mist-300">{verb}</span> {shown}
+    </p>
   )
 }

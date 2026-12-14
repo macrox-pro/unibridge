@@ -113,9 +113,10 @@ Quick check (no platform cabinets):
 ## Report template
 
 After each host, press **Collect report** in the playground. It stays on the device: the JSON
-is copied to the clipboard (Collect / Refresh also copy; use **Copy report** to copy again). On
-phone widths the sticky bar becomes **Refresh report** + **Copy report** after the first collect.
-It is not uploaded.
+is copied to the clipboard (Collect / Refresh also copy; use **Copy report** to copy again). A
+host dialog confirms a successful copy. On phone widths the sticky bar becomes **Refresh report**
+
+- **Copy report** after the first collect. It is not uploaded.
 
 The file includes:
 
@@ -239,17 +240,17 @@ in `PROGRESS.md`. Attach the report JSON.
 
 ### Checklist
 
-| Action                            | Expected (see mapping)                                 | Pass | Fail | Notes |
-| --------------------------------- | ------------------------------------------------------ | ---- | ---- | ----- |
-| Session platform                  | `max`                                                  |      |      |       |
-| storage / secureStorage / haptics | `yes` on mobile; `no` on desktop/web                   |      |      |       |
-| qr                                | Scan works; camera-only option uses `fileSelect=false` |      |      |       |
-| phone                             | returns `phone` + proof fields or `user_declined`      |      |      |       |
-| dialog                            | capability `no`                                        |      |      |       |
-| native backButton                 | press increments counter; mode `native` in Session     |      |      |       |
-| fallback main/secondary/dialog    | Toggle buttons + Controls dialog use fallback UI       |      |      |       |
-| Haptic impact (MAX fallback)      | succeeds on mobile with `disableVibrationFallback`     |      |      |       |
-| closingConfirmation               | present                                                |      |      |       |
+| Action                            | Expected (see mapping)                              | Pass | Fail | Notes |
+| --------------------------------- | --------------------------------------------------- | ---- | ---- | ----- |
+| Session platform                  | `max`                                               |      |      |       |
+| storage / secureStorage / haptics | `yes` on mobile; `no` on desktop/web                |      |      |       |
+| qr                                | Scan works (host defaults; MAX may offer file pick) |      |      |       |
+| phone                             | returns `phone` + proof fields or `user_declined`   |      |      |       |
+| dialog                            | capability `no`                                     |      |      |       |
+| native backButton                 | press increments counter; mode `native` in Session  |      |      |       |
+| fallback main/secondary/dialog    | Toggle buttons + Controls dialog use fallback UI    |      |      |       |
+| Haptic impact (MAX fallback)      | succeeds on mobile with `disableVibrationFallback`  |      |      |       |
+| closingConfirmation               | present                                             |      |      |       |
 
 ---
 

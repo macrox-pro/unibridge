@@ -23,6 +23,8 @@ export interface UseVerificationReportOptions {
   features: ProbeTarget
   replaceLog: (lines: string[]) => void
   appendLog: (line: string) => void
+  /** Called after the report JSON is written to the clipboard successfully. */
+  onCopied?: () => void | Promise<void>
 }
 
 export function useVerificationReport(options: UseVerificationReportOptions) {
@@ -40,6 +42,7 @@ export function useVerificationReport(options: UseVerificationReportOptions) {
     features,
     replaceLog,
     appendLog,
+    onCopied,
   } = options
 
   const [report, setReport] = useState<VerificationReport | null>(null)
@@ -53,12 +56,13 @@ export function useVerificationReport(options: UseVerificationReportOptions) {
       try {
         await navigator.clipboard.writeText(text)
         appendLog('[ok] copy report')
+        await onCopied?.()
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error)
         appendLog(`[err] copy report: ${message}`)
       }
     },
-    [appendLog],
+    [appendLog, onCopied],
   )
 
   const collect = useCallback(async () => {
