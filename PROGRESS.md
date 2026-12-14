@@ -2,14 +2,16 @@
 
 Session handoff log. Newest entry first. Update before ending a session.
 
-## 2026-12-15: Joint release 0.3.0 — bump
+## 2026-12-15: Joint release 0.3.0 — published
 
 Done: Version lock `0.2.0` → `0.3.0` on core / react / vue / signed-payload. Tag `v0.3.0`
-pushed. Release run https://github.com/macrox-pro/unibridge/actions/runs/49399293520
-**failed** at Publish packages: Sigstore Rekor `error fetching tlog entry` while generating
-provenance for `@unibridge/core` (after green verify). npm still `0.2.0` — nothing published.
-Next: Re-run failed jobs on that run; if tlog flakes again, consider temporarily disabling
-`npmPublishProvenance` / `publishConfig.provenance`.
+pushed. Release run https://github.com/macrox-pro/unibridge/actions/runs/49399293520 failed on
+attempt 1 at Publish packages: Sigstore Rekor `error fetching tlog entry` while generating
+provenance for `@unibridge/core` (after green verify; nothing published). Re-running the
+failed job (attempt 2, no retag, provenance left enabled) succeeded. npm `latest` is `0.3.0`
+for `@unibridge/core`, `@unibridge/react`, `@unibridge/vue` and `@unibridge/signed-payload`
+(checked with `npm view`).
+Next: none for the release. If Rekor flakes again, re-run the failed job (docs/release.md).
 
 ## 2026-12-15: Playground hide cross-platform option actions
 
