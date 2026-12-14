@@ -1,5 +1,5 @@
 {
-  "name": "unibridge-monorepo",
+  "name": "maxrox-pro/unibridge",
   "private": true,
   "description": "Unified bridge for mini-app platforms: Telegram, VK (including OK), MAX (extensible).",
   "license": "MIT",
