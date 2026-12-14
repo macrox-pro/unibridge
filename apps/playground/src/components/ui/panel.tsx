@@ -2,6 +2,12 @@ import type { ReactNode } from 'react'
 
 import { cn } from '../../lib/cn'
 
+/** Shared surface padding / gap scale used across playground panels. */
+export const panelPad = 'p-4 md:p-5'
+export const panelGap = 'gap-3'
+export const controlGap = 'gap-2'
+export const stackGap = 'gap-4 md:gap-5'
+
 export function Panel(props: {
   title?: string
   meta?: ReactNode
@@ -12,13 +18,15 @@ export function Panel(props: {
   return (
     <section
       className={cn(
-        'rounded-xl border border-mist-200 bg-white p-4 shadow-sm dark:border-mist-800 dark:bg-mist-900',
+        'flex flex-col rounded-xl border border-mist-200 bg-white shadow-sm dark:border-mist-800 dark:bg-mist-900',
+        panelPad,
+        panelGap,
         props.className,
       )}
     >
       {props.title || props.meta || props.actions ? (
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className={cn('flex flex-wrap items-center justify-between', controlGap)}>
+          <div className={cn('flex min-w-0 flex-wrap items-center', controlGap)}>
             {props.title ? (
               <h2 className="text-sm font-semibold tracking-wide text-mist-700 uppercase dark:text-mist-300">
                 {props.title}
@@ -26,7 +34,7 @@ export function Panel(props: {
             ) : null}
             {props.meta}
           </div>
-          {props.actions ? <div className="flex flex-wrap items-center gap-2">{props.actions}</div> : null}
+          {props.actions ? <div className={cn('flex flex-wrap items-center', controlGap)}>{props.actions}</div> : null}
         </div>
       ) : null}
       {props.children}

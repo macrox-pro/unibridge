@@ -1,6 +1,8 @@
 import type { DialogState } from '@unibridge/core'
 
+import { cn } from '../../lib/cn'
 import { ActionButton } from '../ui/action-button'
+import { controlGap, panelGap, panelPad } from '../ui/panel'
 
 export function FallbackDialog(props: DialogState) {
   const current = props.current
@@ -11,17 +13,23 @@ export function FallbackDialog(props: DialogState) {
       data-testid="fallback-dialog"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 text-mist-900"
     >
-      <div className="w-full max-w-sm rounded-xl border border-mist-200 bg-white p-4 shadow-xl dark:border-mist-700 dark:bg-mist-900 dark:text-mist-100">
+      <div
+        className={cn(
+          'flex w-full max-w-sm flex-col rounded-xl border border-mist-200 bg-white shadow-xl dark:border-mist-700 dark:bg-mist-900 dark:text-mist-100',
+          panelPad,
+          panelGap,
+        )}
+      >
         {current.kind === 'alert' ? (
           <>
-            <p className="mb-4 text-sm">{current.message}</p>
+            <p className="text-sm">{current.message}</p>
             <ActionButton label="OK" variant="primary" onClick={() => current.resolve()} />
           </>
         ) : null}
         {current.kind === 'confirm' ? (
           <>
-            <p className="mb-4 text-sm">{current.message}</p>
-            <div className="flex flex-wrap gap-2">
+            <p className="text-sm">{current.message}</p>
+            <div className={cn('flex flex-wrap', controlGap)}>
               <ActionButton label="Cancel" onClick={() => current.resolve(false)} />
               <ActionButton label="OK" variant="primary" onClick={() => current.resolve(true)} />
             </div>
@@ -29,9 +37,9 @@ export function FallbackDialog(props: DialogState) {
         ) : null}
         {current.kind === 'show' ? (
           <>
-            {current.request.title ? <h3 className="mb-2 text-base font-semibold">{current.request.title}</h3> : null}
-            <p className="mb-4 text-sm">{current.request.message}</p>
-            <div className="flex flex-wrap gap-2">
+            {current.request.title ? <h3 className="text-base font-semibold">{current.request.title}</h3> : null}
+            <p className="text-sm">{current.request.message}</p>
+            <div className={cn('flex flex-wrap', controlGap)}>
               {(current.request.buttons ?? [{ id: 'ok', text: 'OK' }]).map((button) => (
                 <ActionButton
                   key={button.id}

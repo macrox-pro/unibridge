@@ -3,7 +3,7 @@ import type { Bridge, FeatureName } from '@unibridge/core'
 import { cn } from '../lib/cn'
 import { FEATURE_NAMES } from '../report'
 import { Badge } from './ui/badge'
-import { Panel } from './ui/panel'
+import { Panel, controlGap } from './ui/panel'
 
 export function CapabilitiesPanel(props: { bridge: Bridge; ready: boolean }) {
   const supportedCount = props.ready
@@ -19,14 +19,14 @@ export function CapabilitiesPanel(props: { bridge: Bridge; ready: boolean }) {
         </Badge>
       }
     >
-      <ul data-testid="capabilities" className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+      <ul data-testid="capabilities" className={cn('grid grid-cols-1 sm:grid-cols-2', controlGap)}>
         {FEATURE_NAMES.map((name: FeatureName) => {
           const mark = props.ready ? (props.bridge.supports(name) ? 'yes' : 'no') : '...'
           return (
             <li
               key={name}
               className={cn(
-                'flex items-center gap-2 rounded-lg border px-2.5 py-1.5 font-mono text-xs',
+                'flex items-center gap-2 rounded-lg border px-3 py-2 font-mono text-xs',
                 mark === 'yes' &&
                   'border-emerald-200 bg-emerald-50/80 text-emerald-900 dark:border-emerald-900/70 dark:bg-emerald-950/50 dark:text-emerald-200',
                 mark === 'no' &&

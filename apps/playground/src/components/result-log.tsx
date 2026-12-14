@@ -27,7 +27,7 @@ export function ResultLog(props: { log: readonly string[]; onClear: () => void; 
         {empty ? (
           <p className="text-mist-500">No events yet. Run an action or collect a report.</p>
         ) : (
-          <ul className="space-y-1">
+          <ul className="space-y-1.5">
             {props.log.map((line, index) => (
               <li key={`${index}-${line}`} className={cn('break-words whitespace-pre-wrap', lineTone(line))}>
                 {line}

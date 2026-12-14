@@ -1,11 +1,10 @@
-import { useMemo, useState, type ReactNode } from 'react'
-
 import { cn } from '../lib/cn'
 import type { CheckDisposition, ReportCheck, ReportSummary, VerificationReport } from '../report'
 import { ActionButton } from './ui/action-button'
 import { Badge } from './ui/badge'
 import { CodeBlock } from './ui/code-block'
-import { Panel } from './ui/panel'
+import { Panel, controlGap, panelGap } from './ui/panel'
+import { useMemo, useState, type ReactNode } from 'react'
 
 type Filter = 'all' | CheckDisposition
 type ReportTab = 'checks' | 'json'
@@ -71,7 +70,7 @@ export function ReportPanel(props: {
         </>
       }
     >
-      <p className="mb-4 text-sm text-mist-600 dark:text-mist-400">
+      <p className="text-sm text-mist-600 dark:text-mist-400">
         Runs safe probes locally (lifecycle, storage, haptics, closing). Interactive checks stay{' '}
         <span className="font-medium text-amber-700 dark:text-amber-300">needs-human</span>. Stays on this device —
         copied to clipboard and downloadable, never uploaded.
@@ -79,8 +78,8 @@ export function ReportPanel(props: {
 
       <div role="tabpanel" hidden={tab !== 'checks'}>
         {props.summary ? (
-          <div className="space-y-3">
-            <div className="flex flex-wrap items-center gap-2">
+          <div className={cn('flex flex-col', panelGap)}>
+            <div className={cn('flex flex-wrap items-center', controlGap)}>
               <FilterPill active={filter === 'all'} onClick={() => setFilter('all')}>
                 all {props.summary.total}
               </FilterPill>
@@ -103,7 +102,7 @@ export function ReportPanel(props: {
               ) : null}
             </div>
 
-            <ul className="grid grid-cols-1 gap-2 md:grid-cols-2 lg:grid-cols-3">
+            <ul className={cn('grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3', controlGap)}>
               {checks.map((check) => (
                 <CheckCard key={check.id} check={check} />
               ))}
@@ -129,7 +128,7 @@ export function ReportPanel(props: {
 export function SummaryBadges(props: { summary: ReportSummary; className?: string }) {
   const { summary } = props
   return (
-    <div className={cn('flex flex-wrap gap-2', props.className)}>
+    <div className={cn('flex flex-wrap', controlGap, props.className)}>
       <Badge tone="emerald">probed {summary.probed}</Badge>
       <Badge tone="amber">needs-human {summary.needsHuman}</Badge>
       {summary.error > 0 ? <Badge tone="rose">error {summary.error}</Badge> : null}
@@ -147,7 +146,7 @@ function TabButton(props: { active: boolean; onClick: () => void; children: Reac
       aria-selected={props.active}
       onClick={props.onClick}
       className={cn(
-        'cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
+        'cursor-pointer rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors',
         'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 dark:focus-visible:outline-sky-400',
         props.active
           ? 'bg-white text-mist-950 shadow-xs dark:bg-mist-800 dark:text-mist-50'
@@ -202,8 +201,8 @@ function CheckCard(props: { check: ReportCheck }) {
             : 'neutral'
 
   return (
-    <li className="rounded-lg border border-mist-200 bg-mist-50/70 p-2.5 dark:border-mist-800 dark:bg-mist-950/50">
-      <div className="mb-1 flex items-center justify-between gap-2">
+    <li className="rounded-lg border border-mist-200 bg-mist-50/70 px-3 py-2 dark:border-mist-800 dark:bg-mist-950/50">
+      <div className={cn('mb-1 flex items-center justify-between', controlGap)}>
         <span className="truncate font-mono text-xs font-semibold text-mist-900 dark:text-mist-100">{check.id}</span>
         <Badge tone={tone} className="shrink-0">
           {check.disposition}

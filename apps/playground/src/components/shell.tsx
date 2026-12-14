@@ -5,6 +5,7 @@ import type { ReportSummary } from '../report'
 import { SummaryBadges } from './report-panel'
 import { ActionButton } from './ui/action-button'
 import { Badge } from './ui/badge'
+import { controlGap, stackGap } from './ui/panel'
 
 export function Shell(props: {
   scheme: string | null | undefined
@@ -44,9 +45,9 @@ export function Shell(props: {
         'pt-(--ub-safe-top) pr-(--ub-safe-right) pb-(--ub-safe-bottom) pl-(--ub-safe-left)',
       )}
     >
-      <div className="mx-auto max-w-7xl px-4 py-4 md:px-6 md:py-6">
-        <header className="mb-4 flex flex-wrap items-center justify-between gap-3 md:mb-6">
-          <div className="flex items-center gap-3">
+      <div className="mx-auto max-w-7xl px-4 py-5 md:px-6 md:py-6">
+        <header className={cn('mb-5 flex flex-wrap items-center justify-between md:mb-6', controlGap)}>
+          <div className={cn('flex min-w-0 items-center', controlGap, 'gap-3')}>
             <img
               src="/icon-128.png"
               alt="unibridge"
@@ -54,27 +55,27 @@ export function Shell(props: {
               height={56}
               className="h-12 w-12 shrink-0 rounded-xl border border-mist-200 shadow-xs md:h-14 md:w-14 dark:border-mist-800"
             />
-            <div>
+            <div className="min-w-0">
               <h1 className="text-xl font-semibold tracking-tight md:text-2xl">unibridge playground</h1>
               <p className="mt-0.5 text-sm text-mist-600 dark:text-mist-400">
                 Manual verification console for Telegram, VK, OK, MAX, and browser.
               </p>
             </div>
           </div>
-          <div data-testid="status" className="flex flex-wrap items-center gap-2">
+          <div data-testid="status" className={cn('flex flex-wrap items-center', controlGap)}>
             <Badge tone={statusTone}>status: {props.status}</Badge>
             <Badge tone="sky">platform: {props.platform ?? 'none'}</Badge>
             <Badge tone="neutral">scheme: {props.scheme ?? '-'}</Badge>
           </div>
         </header>
 
-        <div className="flex flex-col gap-4 md:gap-6">
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] md:items-start md:gap-6">
-            <div className="flex min-w-0 flex-col gap-4">
+        <div className={cn('flex flex-col', stackGap)}>
+          <div className={cn('grid grid-cols-1 md:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] md:items-start', stackGap)}>
+            <div className={cn('flex min-w-0 flex-col', stackGap)}>
               {props.session}
               {props.capabilities}
             </div>
-            <div className="flex min-w-0 flex-col gap-4">
+            <div className={cn('flex min-w-0 flex-col', stackGap)}>
               {props.hostControls}
               {props.actions}
             </div>
@@ -85,8 +86,8 @@ export function Shell(props: {
         </div>
       </div>
 
-      <div className="sticky bottom-0 z-40 border-t border-mist-200 bg-white/95 p-3 backdrop-blur md:hidden dark:border-mist-800 dark:bg-mist-950/95">
-        <div className="mx-auto flex max-w-7xl flex-col gap-2">
+      <div className="sticky bottom-0 z-40 border-t border-mist-200 bg-white/95 px-4 py-3 backdrop-blur md:hidden dark:border-mist-800 dark:bg-mist-950/95">
+        <div className={cn('mx-auto flex max-w-7xl flex-col', controlGap)}>
           {props.summary ? <SummaryBadges summary={props.summary} /> : null}
           <ActionButton
             testId="collect-report-mobile"

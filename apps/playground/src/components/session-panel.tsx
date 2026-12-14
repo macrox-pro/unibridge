@@ -2,7 +2,8 @@ import type { BridgeState, LaunchInfo, SafeArea } from '@unibridge/core'
 
 import { ActionButton } from './ui/action-button'
 import { CodeBlock } from './ui/code-block'
-import { Panel } from './ui/panel'
+import { Panel, controlGap } from './ui/panel'
+import { cn } from '../lib/cn'
 
 export function SessionPanel(props: {
   state: BridgeState
@@ -20,13 +21,13 @@ export function SessionPanel(props: {
       {state.error ? (
         <p
           role="alert"
-          className="mb-3 rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-sm text-rose-800 dark:border-rose-800 dark:bg-rose-950 dark:text-rose-200"
+          className="rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-sm text-rose-800 dark:border-rose-800 dark:bg-rose-950 dark:text-rose-200"
         >
           error: {state.error.code} — {state.error.message}
         </p>
       ) : null}
 
-      <dl className="mb-3 grid grid-cols-2 gap-2 text-xs">
+      <dl className={cn('grid grid-cols-2 text-xs', controlGap)}>
         <MetaCell label="OS" value={launch?.os ?? '-'} />
         <MetaCell label="Client" value={launch?.clientVersion ?? '-'} />
         <MetaCell label="Start param" value={launch?.startParam ?? '-'} />
@@ -36,7 +37,7 @@ export function SessionPanel(props: {
 
       <div
         data-testid="safe-area"
-        className="mb-3 rounded-lg border border-mist-200 bg-mist-50 px-3 py-2 text-xs tabular-nums text-mist-700 dark:border-mist-800 dark:bg-mist-950/60 dark:text-mist-300"
+        className="rounded-lg border border-mist-200 bg-mist-50 px-3 py-2 text-xs tabular-nums text-mist-700 dark:border-mist-800 dark:bg-mist-950/60 dark:text-mist-300"
       >
         <span className="font-medium text-mist-500 dark:text-mist-400">safeArea</span>{' '}
         <span className="font-semibold text-mist-900 dark:text-mist-100">{safeArea.source}</span>
@@ -55,9 +56,9 @@ export function SessionPanel(props: {
 
 function MetaCell(props: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border border-mist-200/80 bg-mist-50/70 px-2.5 py-1.5 dark:border-mist-800/80 dark:bg-mist-950/50">
-      <dt className="text-[11px] text-mist-500 dark:text-mist-400">{props.label}</dt>
-      <dd className="mt-0.5 truncate font-mono font-medium tabular-nums text-mist-900 dark:text-mist-100">
+    <div className="rounded-lg border border-mist-200/80 bg-mist-50/70 px-3 py-2 dark:border-mist-800/80 dark:bg-mist-950/50">
+      <dt className="text-[11px] leading-none text-mist-500 dark:text-mist-400">{props.label}</dt>
+      <dd className="mt-1 truncate font-mono text-xs font-medium tabular-nums text-mist-900 dark:text-mist-100">
         {props.value}
       </dd>
     </div>
