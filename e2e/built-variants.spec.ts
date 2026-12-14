@@ -15,6 +15,7 @@ const MIME: Record<string, string> = {
   '.json': 'application/json',
   '.webmanifest': 'application/manifest+json; charset=utf-8',
   '.png': 'image/png',
+  '.ico': 'image/x-icon',
 }
 
 function serveDir(dir: string, port: number): Promise<Server> {

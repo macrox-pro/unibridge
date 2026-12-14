@@ -40,11 +40,20 @@ export function Shell(props: {
     >
       <div className="mx-auto max-w-7xl px-4 py-4 md:px-6 md:py-6">
         <header className="mb-4 flex flex-wrap items-center justify-between gap-3 md:mb-6">
-          <div>
-            <h1 className="text-xl font-semibold tracking-tight md:text-2xl">unibridge playground</h1>
-            <p className="mt-0.5 text-sm text-mist-600 dark:text-mist-400">
-              Manual verification console for Telegram, VK, OK, MAX, and browser.
-            </p>
+          <div className="flex items-center gap-3">
+            <img
+              src="/icon-128.png"
+              alt="unibridge"
+              width={56}
+              height={56}
+              className="h-12 w-12 shrink-0 rounded-xl border border-mist-200 shadow-xs md:h-14 md:w-14 dark:border-mist-800"
+            />
+            <div>
+              <h1 className="text-xl font-semibold tracking-tight md:text-2xl">unibridge playground</h1>
+              <p className="mt-0.5 text-sm text-mist-600 dark:text-mist-400">
+                Manual verification console for Telegram, VK, OK, MAX, and browser.
+              </p>
+            </div>
           </div>
           <div data-testid="status" className="flex flex-wrap items-center gap-2">
             <Badge tone={statusTone}>status: {props.status}</Badge>

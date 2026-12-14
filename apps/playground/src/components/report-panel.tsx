@@ -8,6 +8,7 @@ import { CodeBlock } from './ui/code-block'
 import { Panel } from './ui/panel'
 
 type Filter = 'all' | CheckDisposition
+type ReportTab = 'checks' | 'json'
 
 const DISPOSITION_ORDER: Record<CheckDisposition, number> = {
   error: 0,
@@ -25,6 +26,7 @@ export function ReportPanel(props: {
   onCollect: () => void
   onDownload: () => void
 }) {
+  const [tab, setTab] = useState<ReportTab>('checks')
   const [filter, setFilter] = useState<Filter>('all')
 
   const checks = useMemo(() => {
@@ -37,6 +39,20 @@ export function ReportPanel(props: {
   return (
     <Panel
       title="Verification report"
+      meta={
+        <div
+          role="tablist"
+          aria-label="Verification report view"
+          className="inline-flex rounded-lg border border-mist-200 bg-mist-100/80 p-0.5 dark:border-mist-800 dark:bg-mist-950"
+        >
+          <TabButton active={tab === 'checks'} onClick={() => setTab('checks')}>
+            Checks
+          </TabButton>
+          <TabButton active={tab === 'json'} onClick={() => setTab('json')}>
+            Raw JSON
+          </TabButton>
+        </div>
+      }
       actions={
         <>
           <ActionButton
@@ -61,42 +77,51 @@ export function ReportPanel(props: {
         copied to clipboard and downloadable, never uploaded.
       </p>
 
-      {props.summary ? (
-        <div className="mb-4 space-y-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <FilterPill active={filter === 'all'} onClick={() => setFilter('all')}>
-              all {props.summary.total}
-            </FilterPill>
-            <FilterPill active={filter === 'error'} tone="rose" onClick={() => setFilter('error')}>
-              error {props.summary.error}
-            </FilterPill>
-            <FilterPill active={filter === 'needs-human'} tone="amber" onClick={() => setFilter('needs-human')}>
-              needs-human {props.summary.needsHuman}
-            </FilterPill>
-            <FilterPill active={filter === 'probed'} tone="emerald" onClick={() => setFilter('probed')}>
-              probed {props.summary.probed}
-            </FilterPill>
-            <FilterPill active={filter === 'unsupported'} onClick={() => setFilter('unsupported')}>
-              unsupported {props.summary.unsupported}
-            </FilterPill>
-            {props.summary.pending > 0 ? (
-              <FilterPill active={filter === 'pending'} tone="sky" onClick={() => setFilter('pending')}>
-                pending {props.summary.pending}
+      <div role="tabpanel" hidden={tab !== 'checks'}>
+        {props.summary ? (
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <FilterPill active={filter === 'all'} onClick={() => setFilter('all')}>
+                all {props.summary.total}
               </FilterPill>
-            ) : null}
+              <FilterPill active={filter === 'error'} tone="rose" onClick={() => setFilter('error')}>
+                error {props.summary.error}
+              </FilterPill>
+              <FilterPill active={filter === 'needs-human'} tone="amber" onClick={() => setFilter('needs-human')}>
+                needs-human {props.summary.needsHuman}
+              </FilterPill>
+              <FilterPill active={filter === 'probed'} tone="emerald" onClick={() => setFilter('probed')}>
+                probed {props.summary.probed}
+              </FilterPill>
+              <FilterPill active={filter === 'unsupported'} onClick={() => setFilter('unsupported')}>
+                unsupported {props.summary.unsupported}
+              </FilterPill>
+              {props.summary.pending > 0 ? (
+                <FilterPill active={filter === 'pending'} tone="sky" onClick={() => setFilter('pending')}>
+                  pending {props.summary.pending}
+                </FilterPill>
+              ) : null}
+            </div>
+
+            <ul className="grid grid-cols-1 gap-2 md:grid-cols-2 lg:grid-cols-3">
+              {checks.map((check) => (
+                <CheckCard key={check.id} check={check} />
+              ))}
+            </ul>
           </div>
+        ) : (
+          <div className="rounded-lg border border-dashed border-mist-300 bg-mist-50/60 px-4 py-6 text-center text-sm text-mist-500 dark:border-mist-800 dark:bg-mist-950/40 dark:text-mist-400">
+            Press <b className="font-medium text-mist-800 dark:text-mist-200">Collect report</b> to run safe probes and
+            populate the verification checklist.
+          </div>
+        )}
+      </div>
 
-          <ul className="grid grid-cols-1 gap-2 md:grid-cols-2 lg:grid-cols-3">
-            {checks.map((check) => (
-              <CheckCard key={check.id} check={check} />
-            ))}
-          </ul>
-        </div>
-      ) : null}
-
-      <CodeBlock testId="report" className="max-h-[min(60vh,32rem)] min-h-36">
-        {props.reportText ?? '(not collected)'}
-      </CodeBlock>
+      <div role="tabpanel" hidden={tab !== 'json'}>
+        <CodeBlock testId="report" className="max-h-[min(65vh,34rem)] min-h-40">
+          {props.reportText ?? '(not collected)'}
+        </CodeBlock>
+      </div>
     </Panel>
   )
 }
@@ -111,6 +136,26 @@ export function SummaryBadges(props: { summary: ReportSummary; className?: strin
       <Badge>unsupported {summary.unsupported}</Badge>
       {summary.pending > 0 ? <Badge tone="sky">pending {summary.pending}</Badge> : null}
     </div>
+  )
+}
+
+function TabButton(props: { active: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={props.active}
+      onClick={props.onClick}
+      className={cn(
+        'cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors',
+        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 dark:focus-visible:outline-sky-400',
+        props.active
+          ? 'bg-white text-mist-950 shadow-xs dark:bg-mist-800 dark:text-mist-50'
+          : 'text-mist-600 hover:text-mist-900 dark:text-mist-400 dark:hover:text-mist-200',
+      )}
+    >
+      {props.children}
+    </button>
   )
 }
 
