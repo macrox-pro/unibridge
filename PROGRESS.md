@@ -7,9 +7,7 @@ Session handoff log. Newest entry first. Update before ending a session.
 Done: Tag `v0.2.0` → Release
 https://github.com/macrox-pro/unibridge/actions/runs/49322958226 (success). npm `latest` is
 `0.2.0` for `@unibridge/core`, `react`, `vue`, and `signed-payload` (CI publish, Trusted
-Publisher). Bootstrap leftovers on npm: dist-tag `stage` on vue and signed-payload (`0.1.1`)
-and `0.0.0-stage` on react/vue/signed-payload; optional human cleanup:
-`npm dist-tag rm @unibridge/vue stage` (same for signed-payload). Next: pick from ROADMAP Later.
+Publisher). Next: pick from ROADMAP Later.
 
 ## 2026-12-14: Delete finished task files after validation
 
