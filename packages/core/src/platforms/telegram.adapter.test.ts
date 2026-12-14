@@ -311,6 +311,7 @@ describe('Telegram adapter', () => {
     const bridge = createBridge({ env })
     await bridge.connect()
     expect(bridge.supports('cloudStorage')).toBe(true)
+    expect(bridge.require('cloudStorage').limits.emptyValueIsAbsent).toBe(true)
     await expect(bridge.require('cloudStorage').set('bad.key', 'x')).rejects.toMatchObject({
       code: 'invalid_argument',
     })
@@ -319,6 +320,19 @@ describe('Telegram adapter', () => {
     const old = createBridge({ env: telegramEnv('6.8').env })
     await old.connect()
     expect(old.supports('cloudStorage')).toBe(false)
+  })
+
+  it('reads a missing CloudStorage key as null (host returns empty string)', async () => {
+    const { env, WebApp } = telegramEnv('6.9')
+    WebApp.CloudStorage.getItem.mockImplementation(
+      (_key: string, callback: (error: string | null, value: string | null) => void) => {
+        callback(null, '')
+      },
+    )
+    const bridge = createBridge({ env })
+    await bridge.connect()
+    await expect(bridge.require('cloudStorage').get('missing')).resolves.toBeNull()
+    expect(WebApp.CloudStorage.getItem).toHaveBeenCalledWith('missing', expect.any(Function))
   })
 
   it('exposes secure storage only at 9.0', async () => {

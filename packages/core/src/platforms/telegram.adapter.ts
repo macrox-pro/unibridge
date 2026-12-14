@@ -413,6 +413,8 @@ function buildFeatures(webApp: TelegramWebApp): Partial<FeatureMap> {
         maxValueSize: 4096,
         valueUnit: 'chars',
         maxKeys: 1024,
+        // Telegram returns "" for a missing CloudStorage key.
+        emptyValueIsAbsent: true,
       },
       wrapCallbackStorage(webApp.CloudStorage),
     )

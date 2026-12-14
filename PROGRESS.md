@@ -2,6 +2,12 @@
 
 Session handoff log. Newest entry first. Update before ending a session.
 
+## 2026-12-14: Telegram cloudStorage empty value = absent
+
+Done: Telegram `CloudStorage.getItem` returns `""` for a missing key. Set
+`emptyValueIsAbsent: true` on Telegram cloudStorage (same as VK). Fixes playground
+`cloudStorage.roundTrip` afterRemove mismatch. Test + mapping/telegram docs.
+
 ## 2026-12-14: Playground Copy report (clipboard, no download)
 
 Done: Replaced Download JSON with **Copy report**. Collect / Refresh still auto-copy the JSON.
