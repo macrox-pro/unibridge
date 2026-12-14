@@ -30,9 +30,10 @@ tuna http 5173
 ```
 
 Paste the printed `https://…` URL into Telegram / VK / OK / MAX as the mini-app entry.
-Full tunnel notes and checklist: [manual-verification.md](../../docs/platforms/manual-verification.md)
-(section **HTTPS tunnel with Tuna**). Disabled buttons mean the feature is unsupported on
-that host.
+The playground Vite config sets `server.allowedHosts` / `preview.allowedHosts` to `true` so
+tunnel Host headers are accepted. Full tunnel notes and checklist:
+[manual-verification.md](../../docs/platforms/manual-verification.md) (section **HTTPS tunnel
+with Tuna**). Disabled buttons mean the feature is unsupported on that host.
 
 Opening the same URL in a normal browser exercises platform `browser` (fallback controls + CSS
 safe-area). After `yarn build:apps`, production `dist/*` variants are installable as a

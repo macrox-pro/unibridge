@@ -6,6 +6,9 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 // `vite build --mode telegram` keeps only Telegram; the default keeps every platform.
 export default defineConfig({
+  // Tuna / other HTTPS tunnels rewrite Host; allow any host for local verification.
+  server: { allowedHosts: true },
+  preview: { allowedHosts: true },
   plugins: [
     react(),
     unibridge(),
