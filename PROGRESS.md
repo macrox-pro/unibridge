@@ -2,6 +2,12 @@
 
 Session handoff log. Newest entry first. Update before ending a session.
 
+## 2026-12-14: Playground Copy report (clipboard, no download)
+
+Done: Replaced Download JSON with **Copy report**. Collect / Refresh still auto-copy the JSON.
+Mobile sticky bar: first pass **Collect report**; after that **Refresh report** + **Copy report**.
+Removed unused `download.ts`. Docs: playground README + manual-verification.
+
 ## 2026-12-14: Playground Tailwind v4.3 + Vite PWA + report refactor
 
 Done: `@tailwindcss/vite` + `vite-plugin-pwa` + `clsx`/`tailwind-merge` in `apps/playground` only;

@@ -23,7 +23,7 @@ export function ReportPanel(props: {
   reportText: string | null
   summary: ReportSummary | null
   onCollect: () => void
-  onDownload: () => void
+  onCopy: () => void
 }) {
   const [tab, setTab] = useState<ReportTab>('checks')
   const [filter, setFilter] = useState<Filter>('all')
@@ -56,16 +56,24 @@ export function ReportPanel(props: {
         <>
           <ActionButton
             testId="collect-report"
-            label={props.collecting ? 'Collecting…' : 'Collect report'}
+            label={
+              props.collecting
+                ? props.report
+                  ? 'Refreshing…'
+                  : 'Collecting…'
+                : props.report
+                  ? 'Refresh report'
+                  : 'Collect report'
+            }
             disabled={props.collecting}
             variant="primary"
             onClick={props.onCollect}
           />
           <ActionButton
-            label="Download JSON"
+            label="Copy report"
             disabled={props.reportText == null}
-            title={props.reportText == null ? 'Collect a report first' : 'Download JSON'}
-            onClick={props.onDownload}
+            title={props.reportText == null ? 'Collect a report first' : 'Copy report JSON to clipboard'}
+            onClick={props.onCopy}
           />
         </>
       }
@@ -73,7 +81,7 @@ export function ReportPanel(props: {
       <p className="text-sm text-mist-600 dark:text-mist-400">
         Runs safe probes locally (lifecycle, storage, haptics, closing). Interactive checks stay{' '}
         <span className="font-medium text-amber-700 dark:text-amber-300">needs-human</span>. Stays on this device —
-        copied to clipboard and downloadable, never uploaded.
+        copied to the clipboard, never uploaded.
       </p>
 
       <div role="tabpanel" hidden={tab !== 'checks'}>

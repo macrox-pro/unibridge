@@ -14,4 +14,3 @@ export { formatCollectedAt, formatError, formatProbeLog, reportFilename, summari
 export { PROBE_IDS, runSafeProbes } from './probes'
 export { buildHumanChecks } from './human-checks'
 export { buildVerificationReport, capabilityMarks, collectVerificationReport } from './build'
-export { downloadJsonFile } from './download'

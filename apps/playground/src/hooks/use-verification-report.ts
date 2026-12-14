@@ -3,8 +3,6 @@ import { useCallback, useMemo, useState } from 'react'
 
 import {
   collectVerificationReport,
-  downloadJsonFile,
-  reportFilename,
   summarizeChecks,
   type ProbeTarget,
   type ReportSummary,
@@ -46,10 +44,22 @@ export function useVerificationReport(options: UseVerificationReportOptions) {
 
   const [report, setReport] = useState<VerificationReport | null>(null)
   const [reportText, setReportText] = useState<string | null>(null)
-  const [reportName, setReportName] = useState('unibridge-report.json')
   const [collecting, setCollecting] = useState(false)
 
   const summary: ReportSummary | null = useMemo(() => (report ? summarizeChecks(report.checks) : null), [report])
+
+  const copyReportText = useCallback(
+    async (text: string) => {
+      try {
+        await navigator.clipboard.writeText(text)
+        appendLog('[ok] copy report')
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error)
+        appendLog(`[err] copy report: ${message}`)
+      }
+    },
+    [appendLog],
+  )
 
   const collect = useCallback(async () => {
     setCollecting(true)
@@ -72,23 +82,16 @@ export function useVerificationReport(options: UseVerificationReportOptions) {
       const text = JSON.stringify(next, null, 2)
       setReport(next)
       setReportText(text)
-      setReportName(reportFilename(next))
       replaceLog(next.log)
-      try {
-        await navigator.clipboard.writeText(text)
-        appendLog('[ok] copy report')
-      } catch (error) {
-        const message = error instanceof Error ? error.message : String(error)
-        appendLog(`[err] copy report: ${message}`)
-      }
+      await copyReportText(text)
     } finally {
       setCollecting(false)
     }
   }, [
-    appendLog,
     backPresses,
     bridge,
     controls,
+    copyReportText,
     features,
     launch,
     log,
@@ -100,18 +103,17 @@ export function useVerificationReport(options: UseVerificationReportOptions) {
     status,
   ])
 
-  const download = useCallback(() => {
+  const copy = useCallback(async () => {
     if (reportText == null) return
-    downloadJsonFile(reportName, reportText)
-  }, [reportName, reportText])
+    await copyReportText(reportText)
+  }, [copyReportText, reportText])
 
   return {
     report,
     reportText,
-    reportName,
     summary,
     collecting,
     collect,
-    download,
+    copy,
   }
 }

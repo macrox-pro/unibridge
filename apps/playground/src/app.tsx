@@ -110,7 +110,9 @@ export function App() {
       platform={state.platform}
       collecting={report.collecting}
       summary={report.summary}
+      hasReport={report.reportText != null}
       onCollect={() => void report.collect()}
+      onCopyReport={() => void report.copy()}
       session={
         <SessionPanel
           state={state}
@@ -163,7 +165,7 @@ export function App() {
           reportText={report.reportText}
           summary={report.summary}
           onCollect={() => void report.collect()}
-          onDownload={report.download}
+          onCopy={() => void report.copy()}
         />
       }
     />
