@@ -2,6 +2,10 @@
 
 Session handoff log. Newest entry first. Update before ending a session.
 
+## 2026-12-14: S01–S14 signedPayload recipes
+
+Done: `examples/verify-signed-payload/` + `docs/platforms/signed-payload.md` + ADR 0006; links in mapping/AGENTS/ARCHITECTURE/CONCEPTION; ROADMAP item moved to Done. Gate: `yarn verify` exit 0. Core has no verify export.
+
 ## 2026-12-14: defer real-client checklist
 
 Human runs of `docs/platforms/manual-verification.md` are deferred. Next roadmap item is `signedPayload` verification recipes.

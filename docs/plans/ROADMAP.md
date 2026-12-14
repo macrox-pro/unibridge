@@ -16,14 +16,19 @@ Ordered backlog. The human reorders; the planner turns the top item into a task 
 - `launch.extras`, typed `nativeOf`, `dialog`, `qr`.
 - Per-platform method docs and ADR 0005.
 
+## Done (signedPayload recipes)
+
+- Documented backend verification for `telegram-init-data`, `max-init-data`, `vk-launch-params`.
+- Executable example in `examples/verify-signed-payload/` (not a core export; package later).
+
 ## Next
 
-1. Backend helpers: documented recipes (later a package) to verify `signedPayload` for each platform.
-2. Feature growth, one cross-platform concept at a time: share, safe-area insets, main/secondary button, payments, geolocation.
-3. `@unibridge/vue` on the same core contract.
-4. Dev-mode mock host: simulate each platform in a plain browser.
-5. Release automation: changesets, provenance publishing.
-6. Replace the browser-less manual checks with an end-to-end test (Playwright) over the playground variants.
+1. Feature growth, one cross-platform concept at a time: share, safe-area insets, main/secondary button, payments, geolocation.
+2. `@unibridge/vue` on the same core contract.
+3. Dev-mode mock host: simulate each platform in a plain browser.
+4. Release automation: changesets, provenance publishing.
+5. Replace the browser-less manual checks with an end-to-end test (Playwright) over the playground variants.
+6. Published package to verify `signedPayload` (lifted from the example).
 
 ## Later
 

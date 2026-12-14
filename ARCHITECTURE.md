@@ -55,7 +55,8 @@ have the shape `useSyncExternalStore` needs, so the React layer is a thin wrappe
   `platform_unavailable` when another platform is connected.
 - `LaunchInfo`: normalised platform, OS, user, locale, start param, `extras`, plus
   `signedPayload` (`telegram-init-data`, `max-init-data`, `vk-launch-params`) for backend
-  verification.
+  verification. Recipes: `docs/platforms/signed-payload.md` and
+  `examples/verify-signed-payload/` (not exported from core).
 
 ## Detection
 
