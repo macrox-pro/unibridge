@@ -1,4 +1,4 @@
-import { cn } from '../lib/cn'
+import { cn } from 'cn'
 import { ActionButton } from './ui/action-button'
 import { Badge } from './ui/badge'
 import { Panel } from './ui/panel'

@@ -2,7 +2,7 @@ import { resolveThemeCssNames, type ThemeColors } from '@unibridge/core'
 import { useBridgeState, useThemeColors } from '@unibridge/react'
 import { useMemo } from 'react'
 
-import { cn } from '../lib/cn'
+import { cn } from 'cn'
 import { Panel, controlGap } from './ui/panel'
 
 const SLOT_ORDER = [

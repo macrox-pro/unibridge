@@ -2,7 +2,7 @@ import type { FeatureMap, StorageFeature } from '@unibridge/core'
 import { useBridgeState, useFeature } from '@unibridge/react'
 import { useState, type ReactNode } from 'react'
 
-import { cn } from '../lib/cn'
+import { cn } from 'cn'
 import { ActionButton } from './ui/action-button'
 import { Panel, controlGap, panelGap } from './ui/panel'
 

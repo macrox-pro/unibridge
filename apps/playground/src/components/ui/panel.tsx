@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-import { cn } from '../../lib/cn'
+import { cn } from 'cn'
 
 /** Shared surface padding / gap scale used across playground panels. */
 export const panelPad = 'p-4 md:p-5'

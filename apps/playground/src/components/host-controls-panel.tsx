@@ -1,6 +1,6 @@
 import { ControlSlot } from '@unibridge/react'
 
-import { cn } from '../lib/cn'
+import { cn } from 'cn'
 import { FallbackBackButton } from './fallbacks/fallback-back-button'
 import { FallbackMainButton } from './fallbacks/fallback-main-button'
 import { FallbackSecondaryButton } from './fallbacks/fallback-secondary-button'

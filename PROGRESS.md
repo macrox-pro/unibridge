@@ -2,6 +2,11 @@
 
 Session handoff log. Newest entry first. Update before ending a session.
 
+## 2026-12-15: Playground uses npm `cn` for class merging
+
+Done: Replaced local `clsx` + `tailwind-merge` helper with [`cn`](https://www.npmjs.com/package/cn)
+(`shadcn-ui/cn`). Imports are `from 'cn'`; removed `src/lib/cn.ts`.
+
 ## 2026-12-15: Joint release 0.3.0 — published
 
 Done: Version lock `0.2.0` → `0.3.0` on core / react / vue / signed-payload. Tag `v0.3.0`

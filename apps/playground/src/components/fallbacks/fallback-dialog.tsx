@@ -1,6 +1,6 @@
 import type { DialogState } from '@unibridge/core'
 
-import { cn } from '../../lib/cn'
+import { cn } from 'cn'
 import { ActionButton } from '../ui/action-button'
 import { controlGap, panelGap, panelPad } from '../ui/panel'
 

@@ -3,7 +3,7 @@ import type { BridgeState, LaunchInfo, SafeArea } from '@unibridge/core'
 import { ActionButton } from './ui/action-button'
 import { CodeBlock } from './ui/code-block'
 import { Panel, controlGap } from './ui/panel'
-import { cn } from '../lib/cn'
+import { cn } from 'cn'
 
 export function SessionPanel(props: {
   state: BridgeState
