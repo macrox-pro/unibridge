@@ -2256,10 +2256,9 @@ __metadata:
     "@unibridge/core": "workspace:^"
     "@unibridge/react": "workspace:^"
     "@vitejs/plugin-react": "npm:^6.3.1"
-    clsx: "npm:^2.1.1"
+    cn: "npm:^0.5.2"
     react: "npm:^19.3.1"
     react-dom: "npm:^19.3.1"
-    tailwind-merge: "npm:^3.7.3"
     tailwindcss: "npm:^4.3.0"
     vite: "npm:^8.4.2"
     vite-plugin-pwa: "npm:^2.0.0"
@@ -2750,10 +2749,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"clsx@npm:^2.1.1":
-  version: 2.1.1
-  resolution: "clsx@npm:2.1.1"
-  checksum: 10c0/c4c8eb865f8c82baab07e71bfa8897c73454881c4f99d6bc81585aecd7c441746c1399d08363dc096c550cceaf97bd4ce1e8854e1771e9998d9f94c4fe075839
+"cn@npm:^0.5.2":
+  version: 0.5.2
+  resolution: "cn@npm:0.5.2"
+  bin:
+    cn: bin/cn.mjs
+  checksum: 10c0/8ace6457ae6094658f75c6795ad1ce73f4bd75e0134cc93a1d3514d83b1be1ab1bb75eba8c295b27302cf9a5dff6582ac105870e862aa2af2205b52a9371a353
   languageName: node
   linkType: hard
 
@@ -5115,13 +5116,6 @@ __metadata:
   version: 1.0.0
   resolution: "supports-preserve-symlinks-flag@npm:1.0.0"
   checksum: 10c0/6c4032340701a9950865f7ae8ef38578d8d7053f5e10518076e6554a9381fa91bd9c6850193695c141f32b21f979c985db07265a758867bac95de05f7d8aeb39
-  languageName: node
-  linkType: hard
-
-"tailwind-merge@npm:^3.7.3":
-  version: 3.7.3
-  resolution: "tailwind-merge@npm:3.7.3"
-  checksum: 10c0/df4416035adf670ca344a1cdb5ec2c3fa2a87800d3bf9f441a4a19fc239640f272874cf02f215d8f79937e8edc7d3e69e09d91dce1a80dc8d40840f8fa91acc0
   languageName: node
   linkType: hard
 

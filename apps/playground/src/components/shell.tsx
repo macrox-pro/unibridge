@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 
-import { cn } from '../lib/cn'
+import { cn } from 'cn'
 import type { ReportSummary } from '../lib/report'
 import { SummaryBadges } from './report-panel'
 import { ActionButton } from './ui/action-button'

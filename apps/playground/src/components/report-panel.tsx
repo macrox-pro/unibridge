@@ -1,4 +1,4 @@
-import { cn } from '../lib/cn'
+import { cn } from 'cn'
 import type { CheckDisposition, ReportCheck, ReportSummary, VerificationReport } from '../lib/report'
 import { ActionButton } from './ui/action-button'
 import { Badge } from './ui/badge'

@@ -1,6 +1,6 @@
 import type { Bridge, FeatureName } from '@unibridge/core'
 
-import { cn } from '../lib/cn'
+import { cn } from 'cn'
 import { FEATURE_NAMES } from '../lib/report'
 import { Badge } from './ui/badge'
 import { Panel, controlGap } from './ui/panel'
