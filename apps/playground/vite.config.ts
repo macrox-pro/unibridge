@@ -4,8 +4,18 @@ import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
+// Local / CI variant builds keep base `/`. GitHub Pages uses UNIBRIDGE_PLAYGROUND_BASE
+// (`/unibridge/playground/`) so assets, the SW, and the web manifest stay under that path.
+const base = process.env.UNIBRIDGE_PLAYGROUND_BASE ?? '/'
+const pagesBuild = Boolean(process.env.UNIBRIDGE_PLAYGROUND_BASE)
+
 // `vite build --mode telegram` keeps only Telegram; the default keeps every platform.
 export default defineConfig({
+  base,
+  build: {
+    // Pages outDir is repo `site/playground` (outside apps/playground); allow clearing it.
+    emptyOutDir: pagesBuild,
+  },
   // Tuna / other HTTPS tunnels rewrite Host; allow any host for local verification.
   server: { allowedHosts: true },
   preview: { allowedHosts: true },
@@ -27,8 +37,9 @@ export default defineConfig({
         short_name: 'unibridge',
         description: 'Manual verification console for unibridge',
         display: 'standalone',
-        start_url: '/',
-        scope: '/',
+        // Relative paths so vite-plugin-pwa resolves them against Vite `base`.
+        start_url: './',
+        scope: './',
         theme_color: '#000000',
         background_color: '#000000',
         icons: [

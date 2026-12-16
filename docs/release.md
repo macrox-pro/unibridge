@@ -116,3 +116,36 @@ yarn workspace @unibridge/vue npm publish --dry-run
 yarn workspace @unibridge/signed-payload npm publish --dry-run
 node scripts/check-release-tag.mjs v0.3.0
 ```
+
+## GitHub Pages (docs + playground)
+
+Project site URL: [https://macrox-pro.github.io/unibridge/](https://macrox-pro.github.io/unibridge/).
+Playground: [https://macrox-pro.github.io/unibridge/playground/](https://macrox-pro.github.io/unibridge/playground/).
+
+Workflow: [`.github/workflows/pages.yml`](../.github/workflows/pages.yml) builds with
+`yarn build:packages` + `yarn pages:build` (VitePress → `site/`, playground `all` variant →
+`site/playground/` with Vite `base` `/unibridge/playground/`), uploads the artifact, and
+deploys with `actions/deploy-pages`.
+
+### One-time human step (required)
+
+CI cannot turn Pages on by itself. In the GitHub repo:
+
+1. **Settings → Pages → Build and deployment → Source:** choose **GitHub Actions**.
+2. Merge the Pages workflow to `main` (or run **Deploy Pages** via `workflow_dispatch`).
+3. After the first green deploy, open the URLs above.
+
+Until Source is **GitHub Actions**, the deploy job stays blocked even if the workflow file
+exists.
+
+### Pages vs Tuna
+
+| Surface      | Use for                                           |
+| ------------ | ------------------------------------------------- |
+| GitHub Pages | Published docs + published playground demo        |
+| Tuna (local) | Live mini-app hosts hitting your machine / `vite` |
+
+### SPA fallback
+
+The playground is a single entry with **no client-side router**. A GitHub Pages `404.html`
+copy of `index.html` is **N/A** for this app (deep paths under `/playground/` are not used).

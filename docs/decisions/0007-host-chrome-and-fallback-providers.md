@@ -9,7 +9,7 @@ when documented on at least two hosts. That fits imperative bridge APIs (`haptic
 
 However, applications that ship across Telegram, VK, MAX, and standalone PWA/browser run into two
 classes of UI-adjacent capabilities where scattering `if (platform === ...)` checks across every
-screen is harmful, while shipping an opinionated UI kit violates [CONCEPTION.md](../../CONCEPTION.md):
+screen is harmful, while shipping an opinionated UI kit violates [CONCEPTION.md](../conception.md):
 
 1. **Host chrome** (`backButton`, `mainButton`, `secondaryButton`, `dialog`): some hosts render
    native chrome outside the DOM, while other mini-app hosts and PWAs have none and must render

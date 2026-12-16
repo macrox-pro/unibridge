@@ -1,6 +1,9 @@
 node_modules/
 dist/
 dist-*/
+site/
+docs/.vitepress/cache/
+docs/.vitepress/dist/
 coverage/
 .yarn/
 yarn.lock

@@ -7,7 +7,7 @@ browsers / PWAs — without shipping an opinionated UI kit and without coupling 
 Related: [ADR 0004](../decisions/0004-capability-based-api.md),
 [ADR 0005](../decisions/0005-platform-options-and-storage.md),
 [ADR 0007](../decisions/0007-host-chrome-and-fallback-providers.md),
-[CONCEPTION.md](../../CONCEPTION.md), [ARCHITECTURE.md](../../ARCHITECTURE.md).
+[CONCEPTION.md](../conception.md), [ARCHITECTURE.md](../system-architecture.md).
 
 ## 1. Problem
 

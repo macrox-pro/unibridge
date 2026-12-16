@@ -18,6 +18,9 @@
     "**/dist/**",
     "**/node_modules/**",
     "**/coverage/**",
+    "site/**",
+    "docs/.vitepress/cache/**",
+    "docs/.vitepress/dist/**",
     ".yarn/**",
     "playwright-report/**",
     "test-results/**"

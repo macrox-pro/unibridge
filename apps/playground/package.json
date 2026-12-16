@@ -10,6 +10,7 @@
     "build:telegram": "vite build --mode telegram --outDir dist/telegram",
     "build:vk": "vite build --mode vk --outDir dist/vk",
     "build:max": "vite build --mode max --outDir dist/max",
+    "build:pages": "vite build --outDir ../../site/playground",
     "typecheck": "yarn run -T tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {

@@ -86,4 +86,4 @@ _(empty — pick from Later or a new slice)_
 
 - Human checklist in real clients (deferred). Playground console and `docs/platforms/manual-verification.md` are already on main.
 - Payments: Telegram `openInvoice` vs VK pay/order boxes; no shared model yet ([CONCEPTION.md](../../CONCEPTION.md) non-goal until clear).
-- Docs site, examples per platform, size budget gate per variant.
+- Docs + playground on GitHub Pages (in progress: VitePress site + `/playground/` + Deploy Pages workflow; enable Settings → Pages → Source = GitHub Actions after merge). Examples per platform, size budget gate per variant.

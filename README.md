@@ -19,6 +19,11 @@ extensible to more platforms.
 > Status: v0. Packages `@unibridge/core`, `@unibridge/react`, `@unibridge/vue`, and
 > `@unibridge/signed-payload` publish from git tags `vX.Y.Z` to the
 > [unibridge](https://www.npmjs.com/org/unibridge) npm org (see [docs/release.md](docs/release.md)).
+> Docs + playground publish to GitHub Pages:
+> [https://macrox-pro.github.io/unibridge/](https://macrox-pro.github.io/unibridge/)
+> (playground at [`/playground/`](https://macrox-pro.github.io/unibridge/playground/)).
+> Live mini-app iteration against a local Vite server still uses a local HTTPS tunnel
+> ([Tuna](https://tuna.am)) — Pages is the published surface, not a replacement for tunnels.
 
 ## Packages
 
@@ -96,16 +101,22 @@ yarn install
 yarn test                                   # Vitest against sources
 yarn format && yarn verify                  # the done-gate: lint, format, build, typecheck, test, bundles
 yarn workspace @unibridge/playground dev    # local http://localhost:5173
+yarn docs:dev                               # VitePress docs locally
+yarn pages:build                            # docs + playground → site/ (GitHub Pages artifact)
 ```
 
-Mini-app hosts need **HTTPS**. Expose the playground with [Tuna](https://tuna.am)
-(`tuna http 5173`) — see [manual-verification.md](docs/platforms/manual-verification.md#https-tunnel-with-tuna)
-and [apps/playground/README.md](apps/playground/README.md).
+Mini-app hosts need **HTTPS**. For **local** iteration, expose the playground with
+[Tuna](https://tuna.am) (`tuna http 5173`) — see
+[manual-verification.md](docs/platforms/manual-verification.md#https-tunnel-with-tuna)
+and [apps/playground/README.md](apps/playground/README.md). The published demo lives on
+[GitHub Pages](https://macrox-pro.github.io/unibridge/playground/).
 
 If Corepack fails with a permission error, prefix commands with
 `COREPACK_HOME=/tmp/corepack COREPACK_ENABLE_DOWNLOAD_PROMPT=0`.
 
 ## Documentation
+
+Published site: [https://macrox-pro.github.io/unibridge/](https://macrox-pro.github.io/unibridge/).
 
 - [CONCEPTION.md](CONCEPTION.md): what the product is and why.
 - [ARCHITECTURE.md](ARCHITECTURE.md): module map, runtime flow, build variants.
@@ -115,7 +126,7 @@ If Corepack fails with a permission error, prefix commands with
 - [docs/platforms/manual-verification.md](docs/platforms/manual-verification.md): real clients + [Tuna](docs/platforms/manual-verification.md#https-tunnel-with-tuna) + [browser/PWA](docs/platforms/manual-verification.md#browser--standalone-pwa).
 - [docs/decisions/](docs/decisions): architecture decision records.
 - [docs/plans/ROADMAP.md](docs/plans/ROADMAP.md): ordered backlog.
-- [docs/release.md](docs/release.md): npm publish from git tags (CI secrets / Trusted Publisher).
+- [docs/release.md](docs/release.md): npm publish from git tags + GitHub Pages enablement.
 - [AGENTS.md](AGENTS.md): rules for AI agents working in this repository.
 
 ## License

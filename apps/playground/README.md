@@ -14,6 +14,14 @@ modules under `src/components/` / `src/hooks/` / `src/lib/report/`, and class me
 **Vite PWA** manifest and service worker (`vite-plugin-pwa`, `registerType: 'autoUpdate'`); the SW
 is **off** in `vite dev` so `?mock=` and Playwright stay stable.
 
+## Published demo
+
+GitHub Pages hosts the `all` variant at
+[https://macrox-pro.github.io/unibridge/playground/](https://macrox-pro.github.io/unibridge/playground/)
+(docs site root: [https://macrox-pro.github.io/unibridge/](https://macrox-pro.github.io/unibridge/)).
+That URL is the **published** console. For live mini-app checks against a **local** Vite
+server, keep using a tunnel ([Tuna](https://tuna.am) below) — Pages does not replace tunnels.
+
 ## Run
 
 ```sh
@@ -45,13 +53,15 @@ and the [browser / PWA checklist](../../docs/platforms/manual-verification.md#br
 
 ## Build variants
 
-| Script           | Output           | Contains                |
-| ---------------- | ---------------- | ----------------------- |
-| `build:all`      | `dist/all`       | Telegram, MAX and VK/OK |
-| `build:telegram` | `dist/telegram`  | Telegram only           |
-| `build:vk`       | `dist/vk`        | VK/OK only              |
-| `build:max`      | `dist/max`       | MAX only                |
-| `build`          | all of the above |                         |
+| Script           | Output                                          | Contains                                                |
+| ---------------- | ----------------------------------------------- | ------------------------------------------------------- |
+| `build:all`      | `dist/all`                                      | Telegram, MAX and VK/OK                                 |
+| `build:telegram` | `dist/telegram`                                 | Telegram only                                           |
+| `build:vk`       | `dist/vk`                                       | VK/OK only                                              |
+| `build:max`      | `dist/max`                                      | MAX only                                                |
+| `build:pages`    | `site/playground` (via root `yarn pages:build`) | `all` variant with Vite `base` `/unibridge/playground/` |
+| `build`          | all of the above (CI variants)                  |                                                         |
 
 `yarn check:bundles` (run from the repository root after `yarn build:apps`) fails if a variant
-contains another platform's code or lacks its own.
+contains another platform's code or lacks its own. Root `yarn pages:build` builds VitePress
+docs into `site/` and then this Pages playground under `site/playground/`.
