@@ -2,8 +2,13 @@ import type { Plugin } from 'vite'
 import { defineConfig } from 'vitepress'
 
 const siteBase = '/unibridge/'
+/** Absolute Pages origin+path; crawlers require absolute `og:image` / `twitter:image`. */
+const siteOrigin = 'https://macrox-pro.github.io'
+const siteUrl = `${siteOrigin}${siteBase}`
+const siteImage = `${siteUrl}icon-128.png`
+const siteDescription = 'One typed bridge API for Telegram, VK (OK), and MAX mini-apps.'
 /** Absolute Pages URL so VitePress does not treat playground as an in-docs route. */
-const playgroundUrl = 'https://macrox-pro.github.io/unibridge/playground/'
+const playgroundUrl = `${siteUrl}playground/`
 
 /**
  * Markdown in this repo uses JSX/Vue examples with `{{` / `}}`. VitePress compiles each page
@@ -24,7 +29,7 @@ function escapeMarkdownMustache(): Plugin {
 
 export default defineConfig({
   title: 'unibridge',
-  description: 'One typed bridge API for Telegram, VK (OK), and MAX mini-apps.',
+  description: siteDescription,
   base: siteBase,
   // Emit next to the repo root so the Pages deploy root is `site/`.
   outDir: '../site',
@@ -35,12 +40,24 @@ export default defineConfig({
   // Playground is merged into `site/playground/` by `yarn pages:build`, not authored as Markdown.
   ignoreDeadLinks: [(url) => url.includes('/playground')],
   // VitePress applies `base` to `themeConfig.logo`, but not always to `head` hrefs — pin the
-  // project Pages prefix so favicons are not root-absolute on github.io.
+  // project Pages prefix so favicons are not root-absolute on github.io. Share tags use absolute
+  // https URLs under `/unibridge/` because Open Graph crawlers do not resolve site-relative paths.
   head: [
     ['link', { rel: 'icon', href: `${siteBase}favicon.ico`, sizes: 'any' }],
     ['link', { rel: 'icon', type: 'image/png', sizes: '32x32', href: `${siteBase}favicon-32x32.png` }],
     ['link', { rel: 'icon', type: 'image/png', sizes: '64x64', href: `${siteBase}favicon-64x64.png` }],
     ['link', { rel: 'apple-touch-icon', sizes: '180x180', href: `${siteBase}apple-touch-icon.png` }],
+    ['link', { rel: 'canonical', href: siteUrl }],
+    ['meta', { property: 'og:type', content: 'website' }],
+    ['meta', { property: 'og:site_name', content: 'unibridge' }],
+    ['meta', { property: 'og:title', content: 'unibridge' }],
+    ['meta', { property: 'og:description', content: siteDescription }],
+    ['meta', { property: 'og:url', content: siteUrl }],
+    ['meta', { property: 'og:image', content: siteImage }],
+    ['meta', { name: 'twitter:card', content: 'summary' }],
+    ['meta', { name: 'twitter:title', content: 'unibridge' }],
+    ['meta', { name: 'twitter:description', content: siteDescription }],
+    ['meta', { name: 'twitter:image', content: siteImage }],
   ],
   vite: {
     plugins: [escapeMarkdownMustache()],
