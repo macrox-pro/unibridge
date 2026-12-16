@@ -26,7 +26,10 @@
     "check:release-tag": "node scripts/check-release-tag.mjs",
     "verify": "yarn lint && yarn format:check && yarn build:packages && yarn typecheck && yarn test && yarn build:apps && yarn check:bundles && yarn test:e2e",
     "clean": "node scripts/clean.mjs",
-    "build:apps": "yarn workspace @unibridge/playground run build"
+    "build:apps": "yarn workspace @unibridge/playground run build",
+    "docs:dev": "vitepress dev docs",
+    "docs:build": "vitepress build docs",
+    "pages:build": "node scripts/build-pages.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",
@@ -44,6 +47,7 @@
     "react-dom": "^19.3.1",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",
+    "vitepress": "1.6.4",
     "vitest": "^5.1.2",
     "vue": "^3.5.47"
   }
