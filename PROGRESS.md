@@ -2,16 +2,13 @@
 
 Session handoff log. Newest entry first. Update before ending a session.
 
-## 2026-12-16: GitHub Pages docs + playground
+## 2026-12-16: GitHub Pages docs + playground — merged
 
-Done: VitePress docs site (`yarn docs:build` / `yarn pages:build`) with base `/unibridge/`;
-playground Pages build with `UNIBRIDGE_PLAYGROUND_BASE=/unibridge/playground/` and
-vite-plugin-pwa relative `start_url`/`scope`; `.github/workflows/pages.yml` (upload +
-`actions/deploy-pages@v5`); README + playground README distinguish Pages vs Tuna;
-`docs/release.md` documents the human Pages enablement step. SPA `404.html` N/A (no client
-router). ROADMAP Later item updated to in-progress.
-Next: merge PR, then human enables Settings → Pages → Source = GitHub Actions; first green
-Deploy Pages run proves https://macrox-pro.github.io/unibridge/.
+Done: PR https://github.com/macrox-pro/unibridge/pull/34 merged to `main` (CI green). VitePress
+docs + playground Pages artifact, Deploy Pages workflow, README/Tuna distinction, release docs
+for human enablement. ROADMAP moved to Done (examples / size budget stay in Later).
+Next: human enables Settings → Pages → Source = GitHub Actions; first green Deploy Pages run
+proves https://macrox-pro.github.io/unibridge/.
 
 ## 2026-12-15: Playground uses npm `cn` for class merging
 
