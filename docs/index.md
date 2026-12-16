@@ -8,6 +8,11 @@ extensible to more platforms.
   Vite build drops the other platforms from the bundle.
 - **Escape hatch.** `bridge.native()` / `bridge.nativeOf(id)` return the raw SDK.
 
+**Try it:** open the published
+[Playground](https://macrox-pro.github.io/unibridge/playground/) verification console. Same
+entry is in the top nav and sidebar. For live mini-app hosts against a local Vite server, use a
+tunnel ([Tuna](https://tuna.am)) instead of Pages.
+
 ## Quick start
 
 ```tsx
@@ -56,6 +61,7 @@ use **Tuna** (or another local HTTPS tunnel) — see
 
 ## Next
 
+- [Playground](https://macrox-pro.github.io/unibridge/playground/) — published verification console
 - [Packages](/packages) — npm packages and playground app
 - [Capability matrix](/platforms/mapping) — what each host provides
 - [Architecture](/system-architecture) — module map and build variants

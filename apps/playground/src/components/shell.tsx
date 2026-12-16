@@ -51,7 +51,8 @@ export function Shell(props: {
         <header className={cn('mb-5 flex flex-wrap items-center justify-between md:mb-6', controlGap)}>
           <div className={cn('flex min-w-0 items-center', controlGap, 'gap-3')}>
             <img
-              src="/icon-128.png"
+              // Public assets must respect Vite `base` (Pages: /unibridge/playground/).
+              src={`${import.meta.env.BASE_URL}icon-128.png`}
               alt="unibridge"
               width={56}
               height={56}

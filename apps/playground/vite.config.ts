@@ -37,26 +37,26 @@ export default defineConfig({
         short_name: 'unibridge',
         description: 'Manual verification console for unibridge',
         display: 'standalone',
-        // Relative paths so vite-plugin-pwa resolves them against Vite `base`.
+        // Relative to the manifest URL so icons stay under Vite `base` on Pages.
         start_url: './',
         scope: './',
         theme_color: '#000000',
         background_color: '#000000',
         icons: [
           {
-            src: 'pwa-192x192.png',
+            src: './pwa-192x192.png',
             sizes: '192x192',
             type: 'image/png',
             purpose: 'any',
           },
           {
-            src: 'pwa-512x512.png',
+            src: './pwa-512x512.png',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'any',
           },
           {
-            src: 'pwa-maskable-512x512.png',
+            src: './pwa-maskable-512x512.png',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'maskable',
