@@ -29,33 +29,53 @@ export default defineConfig({
   // Emit next to the repo root so the Pages deploy root is `site/`.
   outDir: '../site',
   cleanUrls: true,
+  lastUpdated: true,
   // Agent workflow / plan stubs stay in-repo but are not part of the public site.
   srcExclude: ['**/plans/**', '**/agents/**'],
   // Playground is merged into `site/playground/` by `yarn pages:build`, not authored as Markdown.
   ignoreDeadLinks: [(url) => url.includes('/playground')],
+  // VitePress applies `base` to `themeConfig.logo`, but not always to `head` hrefs — pin the
+  // project Pages prefix so favicons are not root-absolute on github.io.
+  head: [
+    ['link', { rel: 'icon', href: `${siteBase}favicon.ico`, sizes: 'any' }],
+    ['link', { rel: 'icon', type: 'image/png', sizes: '32x32', href: `${siteBase}favicon-32x32.png` }],
+    ['link', { rel: 'icon', type: 'image/png', sizes: '64x64', href: `${siteBase}favicon-64x64.png` }],
+    ['link', { rel: 'apple-touch-icon', sizes: '180x180', href: `${siteBase}apple-touch-icon.png` }],
+  ],
   vite: {
     plugins: [escapeMarkdownMustache()],
   },
   themeConfig: {
+    // Copied from apps/playground/public into docs/public; VitePress prefixes `base`.
+    logo: '/icon-128.png',
+    siteTitle: 'unibridge',
+    // Top nav mirrors telegram-mini-apps: few primary sections (guide / platforms / packages).
     nav: [
-      { text: 'Getting started', link: '/' },
-      { text: 'Playground', link: playgroundUrl },
-      { text: 'Packages', link: '/packages' },
+      { text: 'Guide', link: '/conception' },
       { text: 'Platforms', link: '/platforms/mapping' },
-      { text: 'Architecture', link: '/system-architecture' },
-      { text: 'Release', link: '/release' },
+      { text: 'Packages', link: '/packages' },
+      { text: 'Playground', link: playgroundUrl },
     ],
     sidebar: [
       {
-        text: 'Start',
+        text: 'Start here',
         items: [
-          { text: 'Getting started', link: '/' },
+          { text: 'Introduction', link: '/' },
           { text: 'Playground', link: playgroundUrl },
-          { text: 'Packages', link: '/packages' },
+        ],
+      },
+      {
+        text: 'Guide',
+        items: [
           { text: 'Conception', link: '/conception' },
           { text: 'Architecture', link: '/system-architecture' },
-          { text: 'Release & Pages', link: '/release' },
+          { text: 'Host chrome & fallbacks', link: '/architecture/fallback-providers' },
+          { text: 'Release & GitHub Pages', link: '/release' },
         ],
+      },
+      {
+        text: 'Packages',
+        items: [{ text: 'Overview', link: '/packages' }],
       },
       {
         text: 'Platforms',
@@ -70,15 +90,22 @@ export default defineConfig({
         ],
       },
       {
-        text: 'Architecture',
-        items: [
-          { text: 'Fallback providers', link: '/architecture/fallback-providers' },
-          { text: 'ADRs', link: '/decisions/0001-yarn-node-modules' },
-        ],
+        text: 'Reference',
+        items: [{ text: 'Architecture decisions', link: '/decisions/' }],
       },
     ],
     socialLinks: [{ icon: 'github', link: 'https://github.com/macrox-pro/unibridge' }],
     search: { provider: 'local' },
+    outline: { level: [2, 3] },
+    editLink: {
+      pattern: 'https://github.com/macrox-pro/unibridge/edit/main/docs/:path',
+      text: 'Edit this page on GitHub',
+    },
+    lastUpdated: { text: 'Updated' },
+    docFooter: {
+      prev: 'Previous',
+      next: 'Next',
+    },
     footer: {
       message: 'MIT License',
       copyright: 'Published on GitHub Pages · live mini-app iteration still uses a local HTTPS tunnel (Tuna).',

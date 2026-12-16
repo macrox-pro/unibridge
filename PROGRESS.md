@@ -2,11 +2,17 @@
 
 Session handoff log. Newest entry first. Update before ending a session.
 
+## 2026-12-16: Docs logo + IA refactor
+
+In progress: VitePress had no `logo` / favicon (`/unibridge/favicon.ico` 404). Copy project
+icons into `docs/public`, set `themeConfig.logo` + `head` (base-aware). Restructure nav/sidebar
+like telegram-mini-apps docs patterns: Start here / Guide / Packages / Platforms / Reference.
+
 ## 2026-12-16: Pages playground icon base + docs Playground link
 
-In progress: header logo used absolute `/icon-128.png` (404 on project Pages). Switch to
-`import.meta.env.BASE_URL`; favicon links use `%BASE_URL%`. Docs home/nav/sidebar: clear
-Playground entry → `/playground/`.
+Done: header logo used absolute `/icon-128.png` (404 on project Pages). Switched to
+`import.meta.env.BASE_URL`; favicon links use `%BASE_URL%`. Docs home/nav/sidebar: Playground
+entry. Merged as #36.
 
 ## 2026-12-16: GitHub Pages docs + playground — merged
 
