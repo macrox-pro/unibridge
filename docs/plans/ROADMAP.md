@@ -78,6 +78,13 @@ Ordered backlog. The human reorders; the planner turns the top item into a task 
 - Telegram `cloudStorage` empty get → absent (`emptyValueIsAbsent`).
 - Playground: Copy report, storage feedback, host-scoped Actions, back/main off by default.
 
+## Done (GitHub Pages docs + playground)
+
+- VitePress docs site + playground `all` variant on project Pages
+  (`https://macrox-pro.github.io/unibridge/`, playground at `/playground/`).
+- Workflow `.github/workflows/pages.yml`. Human one-time: Settings → Pages → Source = GitHub Actions
+  (see [docs/release.md](../release.md)).
+
 ## Next
 
 _(empty — pick from Later or a new slice)_
@@ -86,4 +93,4 @@ _(empty — pick from Later or a new slice)_
 
 - Human checklist in real clients (deferred). Playground console and `docs/platforms/manual-verification.md` are already on main.
 - Payments: Telegram `openInvoice` vs VK pay/order boxes; no shared model yet ([CONCEPTION.md](../../CONCEPTION.md) non-goal until clear).
-- Docs + playground on GitHub Pages (in progress: VitePress site + `/playground/` + Deploy Pages workflow; enable Settings → Pages → Source = GitHub Actions after merge). Examples per platform, size budget gate per variant.
+- Examples per platform, size budget gate per variant.
