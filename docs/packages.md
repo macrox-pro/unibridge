@@ -1,12 +1,12 @@
 # Packages
 
-| Package                                                                                | Purpose                                                                          |
-| -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| [`@unibridge/core`](https://www.npmjs.com/package/@unibridge/core)                     | Framework-free bridge: detection, adapters, features, host controls, Vite plugin |
-| [`@unibridge/react`](https://www.npmjs.com/package/@unibridge/react)                   | `UnibridgeProvider`, hooks, and `<ControlSlot>` over the core state              |
-| [`@unibridge/vue`](https://www.npmjs.com/package/@unibridge/vue)                       | `createUnibridge` plugin, provider, composables, and `<ControlSlot>`             |
-| [`@unibridge/signed-payload`](https://www.npmjs.com/package/@unibridge/signed-payload) | Node-only `verifySignedPayload` for backend launch verification                  |
-| Playground                                                                             | Manual verification console (published at [/playground/](/playground/))          |
+| Package                                                                                | Purpose                                                                                                  |
+| -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| [`@unibridge/core`](https://www.npmjs.com/package/@unibridge/core)                     | Framework-free bridge: detection, adapters, features, host controls, Vite plugin                         |
+| [`@unibridge/react`](https://www.npmjs.com/package/@unibridge/react)                   | `UnibridgeProvider`, hooks, and `<ControlSlot>` over the core state                                      |
+| [`@unibridge/vue`](https://www.npmjs.com/package/@unibridge/vue)                       | `createUnibridge` plugin, provider, composables, and `<ControlSlot>`                                     |
+| [`@unibridge/signed-payload`](https://www.npmjs.com/package/@unibridge/signed-payload) | Node-only `verifySignedPayload` for backend launch verification                                          |
+| Playground                                                                             | Manual verification console ([published playground](https://macrox-pro.github.io/unibridge/playground/)) |
 
 Source lives in the [GitHub repository](https://github.com/macrox-pro/unibridge):
 `packages/core`, `packages/react`, `packages/vue`, `packages/signed-payload`, and

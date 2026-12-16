@@ -8,10 +8,20 @@ extensible to more platforms.
   Vite build drops the other platforms from the bundle.
 - **Escape hatch.** `bridge.native()` / `bridge.nativeOf(id)` return the raw SDK.
 
-**Try it:** open the published
-[Playground](https://macrox-pro.github.io/unibridge/playground/) verification console. Same
-entry is in the top nav and sidebar. For live mini-app hosts against a local Vite server, use a
-tunnel ([Tuna](https://tuna.am)) instead of Pages.
+## Start here
+
+| Go to                                                            | What you get                   |
+| ---------------------------------------------------------------- | ------------------------------ |
+| [Quick start](#quick-start) below                                | Minimal React / core snippets  |
+| [Playground](https://macrox-pro.github.io/unibridge/playground/) | Published verification console |
+| [Guide → Conception](/conception)                                | Product intent and non-goals   |
+| [Platforms → Capability matrix](/platforms/mapping)              | What each host provides        |
+| [Packages](/packages)                                            | npm packages and Vite plugin   |
+
+For **local** mini-app hosts against a Vite server, use an HTTPS tunnel
+([Tuna](https://tuna.am)) — see
+[Manual verification](/platforms/manual-verification#https-tunnel-with-tuna). GitHub Pages is the
+published docs + playground surface, not a replacement for tunnels.
 
 ## Quick start
 
@@ -47,22 +57,12 @@ const launch = await bridge.connect()
 bridge.feature('haptics')?.impact('light')
 ```
 
-## Docs vs playground
+## How the docs are organized
 
-| Surface                                      | URL                                                                                                      | Purpose                                    |
-| -------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| This documentation site                      | [https://macrox-pro.github.io/unibridge/](https://macrox-pro.github.io/unibridge/)                       | Published docs                             |
-| Playground                                   | [https://macrox-pro.github.io/unibridge/playground/](https://macrox-pro.github.io/unibridge/playground/) | Published verification console             |
-| Local HTTPS tunnel ([Tuna](https://tuna.am)) | your tunnel URL                                                                                          | Live mini-app hosts against a local `vite` |
+Inspired by common mini-app doc sites (clear **guide** vs **platform** vs **package** sections):
 
-Pages is the published demo and docs surface. Mini-app hosts that must hit your machine still
-use **Tuna** (or another local HTTPS tunnel) — see
-[Manual verification](/platforms/manual-verification#https-tunnel-with-tuna).
-
-## Next
-
-- [Playground](https://macrox-pro.github.io/unibridge/playground/) — published verification console
-- [Packages](/packages) — npm packages and playground app
-- [Capability matrix](/platforms/mapping) — what each host provides
-- [Architecture](/system-architecture) — module map and build variants
-- [Release & GitHub Pages](/release) — npm tags and Pages enablement
+- **Guide** — why the library exists, architecture, host chrome / fallbacks, release.
+- **Platforms** — capability matrix, method inventory, per-host notes, signed payload, manual checks.
+- **Packages** — what to install from npm and how single-platform Vite builds work.
+- **Reference** — architecture decision records (ADRs).
+- **Playground** — live console on Pages (separate app under `/playground/`).
