@@ -2,6 +2,8 @@ import type { Plugin } from 'vite'
 import { defineConfig } from 'vitepress'
 
 const siteBase = '/unibridge/'
+/** Absolute Pages URL so VitePress does not treat playground as an in-docs route. */
+const playgroundUrl = 'https://macrox-pro.github.io/unibridge/playground/'
 
 /**
  * Markdown in this repo uses JSX/Vue examples with `{{` / `}}`. VitePress compiles each page
@@ -37,17 +39,18 @@ export default defineConfig({
   themeConfig: {
     nav: [
       { text: 'Getting started', link: '/' },
+      { text: 'Playground', link: playgroundUrl },
       { text: 'Packages', link: '/packages' },
       { text: 'Platforms', link: '/platforms/mapping' },
       { text: 'Architecture', link: '/system-architecture' },
       { text: 'Release', link: '/release' },
-      { text: 'Playground', link: '/playground/', target: '_blank' },
     ],
     sidebar: [
       {
         text: 'Start',
         items: [
           { text: 'Getting started', link: '/' },
+          { text: 'Playground', link: playgroundUrl },
           { text: 'Packages', link: '/packages' },
           { text: 'Conception', link: '/conception' },
           { text: 'Architecture', link: '/system-architecture' },

@@ -2,6 +2,12 @@
 
 Session handoff log. Newest entry first. Update before ending a session.
 
+## 2026-12-16: Pages playground icon base + docs Playground link
+
+In progress: header logo used absolute `/icon-128.png` (404 on project Pages). Switch to
+`import.meta.env.BASE_URL`; favicon links use `%BASE_URL%`. Docs home/nav/sidebar: clear
+Playground entry → `/playground/`.
+
 ## 2026-12-16: GitHub Pages docs + playground — merged
 
 Done: PR https://github.com/macrox-pro/unibridge/pull/34 merged to `main` (CI green). VitePress
