@@ -148,8 +148,8 @@ How to read `checks`:
 the bot (Telegram) or return it with a proof (VK / MAX). Use a test account. QR and dialogs
 trigger real permission UI.
 
-If something fails, add a dated note under Known gaps in [mapping.md](mapping.md) and a line
-in `PROGRESS.md`. Attach the report JSON.
+If something fails, add a dated note under Known gaps in [mapping.md](mapping.md). Attach the
+report JSON to your issue or PR.
 
 ---
 
@@ -262,4 +262,3 @@ in `PROGRESS.md`. Attach the report JSON.
 
 1. Paste each report into the review thread or ticket.
 2. Update Known gaps in [mapping.md](mapping.md) for every Fail.
-3. Add a `PROGRESS.md` entry with the date and which hosts passed.

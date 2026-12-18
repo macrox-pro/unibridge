@@ -28,15 +28,16 @@ function escapeMarkdownMustache(): Plugin {
 }
 
 export default defineConfig({
-  title: 'unibridge',
+  title: 'UNIBRIDGE',
   description: siteDescription,
   base: siteBase,
   // Emit next to the repo root so the Pages deploy root is `site/`.
   outDir: '../site',
   cleanUrls: true,
   lastUpdated: true,
-  // Agent workflow / plan stubs stay in-repo but are not part of the public site.
-  srcExclude: ['**/plans/**', '**/agents/**'],
+  // Keep maintainer materials in the git tree; do not publish them on Pages.
+  // plans/agents: agent workflow. decisions: internal ADRs. release.md: npm/CI publish guide.
+  srcExclude: ['**/plans/**', '**/agents/**', '**/decisions/**', 'release.md'],
   // Playground is merged into `site/playground/` by `yarn pages:build`, not authored as Markdown.
   ignoreDeadLinks: [(url) => url.includes('/playground')],
   // VitePress applies `base` to `themeConfig.logo`, but not always to `head` hrefs — pin the
@@ -49,13 +50,13 @@ export default defineConfig({
     ['link', { rel: 'apple-touch-icon', sizes: '180x180', href: `${siteBase}apple-touch-icon.png` }],
     ['link', { rel: 'canonical', href: siteUrl }],
     ['meta', { property: 'og:type', content: 'website' }],
-    ['meta', { property: 'og:site_name', content: 'unibridge' }],
-    ['meta', { property: 'og:title', content: 'unibridge' }],
+    ['meta', { property: 'og:site_name', content: 'UNIBRIDGE' }],
+    ['meta', { property: 'og:title', content: 'UNIBRIDGE' }],
     ['meta', { property: 'og:description', content: siteDescription }],
     ['meta', { property: 'og:url', content: siteUrl }],
     ['meta', { property: 'og:image', content: siteImage }],
     ['meta', { name: 'twitter:card', content: 'summary' }],
-    ['meta', { name: 'twitter:title', content: 'unibridge' }],
+    ['meta', { name: 'twitter:title', content: 'UNIBRIDGE' }],
     ['meta', { name: 'twitter:description', content: siteDescription }],
     ['meta', { name: 'twitter:image', content: siteImage }],
   ],
@@ -65,8 +66,8 @@ export default defineConfig({
   themeConfig: {
     // Copied from apps/playground/public into docs/public; VitePress prefixes `base`.
     logo: '/icon-128.png',
-    siteTitle: 'unibridge',
-    // Top nav mirrors telegram-mini-apps: few primary sections (guide / platforms / packages).
+    siteTitle: 'UNIBRIDGE',
+    // Consumer nav: install/use the library — not repo maintainer workflows.
     nav: [
       { text: 'Guide', link: '/conception' },
       { text: 'Platforms', link: '/platforms/mapping' },
@@ -84,10 +85,9 @@ export default defineConfig({
       {
         text: 'Guide',
         items: [
-          { text: 'Conception', link: '/conception' },
-          { text: 'Architecture', link: '/system-architecture' },
+          { text: 'Why unibridge', link: '/conception' },
+          { text: 'How it works', link: '/how-it-works' },
           { text: 'Host chrome & fallbacks', link: '/architecture/fallback-providers' },
-          { text: 'Release & GitHub Pages', link: '/release' },
         ],
       },
       {
@@ -106,10 +106,6 @@ export default defineConfig({
           { text: 'Manual verification', link: '/platforms/manual-verification' },
         ],
       },
-      {
-        text: 'Reference',
-        items: [{ text: 'Architecture decisions', link: '/decisions/' }],
-      },
     ],
     socialLinks: [{ icon: 'github', link: 'https://github.com/macrox-pro/unibridge' }],
     search: { provider: 'local' },
@@ -125,7 +121,7 @@ export default defineConfig({
     },
     footer: {
       message: 'MIT License',
-      copyright: 'Published on GitHub Pages · live mini-app iteration still uses a local HTTPS tunnel (Tuna).',
+      copyright: 'Published on GitHub Pages · for local mini-app hosts use an HTTPS tunnel (for example Tuna).',
     },
   },
 })

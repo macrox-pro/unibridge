@@ -1,13 +1,10 @@
-# Host Controls & Fallback Providers Architecture
+# Host chrome and fallbacks
 
-Design reference for handling UI-adjacent capabilities (`safeArea`, `backButton`, `mainButton`,
+How to handle UI-adjacent capabilities (`safeArea`, `backButton`, `mainButton`,
 `secondaryButton`, `dialog`) when an application runs across Telegram, VK/OK, MAX, and standalone
 browsers / PWAs — without shipping an opinionated UI kit and without coupling logic to React.
 
-Related: [ADR 0004](../decisions/0004-capability-based-api.md),
-[ADR 0005](../decisions/0005-platform-options-and-storage.md),
-[ADR 0007](../decisions/0007-host-chrome-and-fallback-providers.md),
-[CONCEPTION.md](../conception.md), [ARCHITECTURE.md](../system-architecture.md).
+See also: [Why unibridge](/conception), [How it works](/how-it-works), [Packages](/packages).
 
 ## 1. Problem
 
@@ -71,7 +68,7 @@ four categories:
 
 | Category                                    | Examples                                                                                                                               | Core contract                                                                                                               | Fallback strategy                                                                                              |
 | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| **1. Universal Bridge Capabilities**        | `lifecycle`, `links`, `haptics`, `closingConfirmation`, `storage`, `cloudStorage`, `secureStorage`, `phone`, `qr`, `share`, `location` | `FeatureMap` (2+ hosts, ADR 0004). Missing = `undefined`.                                                                   | None. Callers handle absence explicitly; never fake haptics or secure storage.                                 |
+| **1. Universal Bridge Capabilities**        | `lifecycle`, `links`, `haptics`, `closingConfirmation`, `storage`, `cloudStorage`, `secureStorage`, `phone`, `qr`, `share`, `location` | `FeatureMap` (concepts shared by 2+ hosts). Missing = `undefined`.                                                          | None. Callers handle absence explicitly; never fake haptics or secure storage.                                 |
 | **2. Host Controls with IoC Fallback**      | `backButton`, `mainButton`, `secondaryButton`, `dialog`                                                                                | Native host driver attached by adapter when host provides it + framework-free headless controller store (`createControls`). | Developer supplies visual fallback component/slot once in React/Vue provider or layout slot.                   |
 | **3. Layered Environment / Layout Signals** | `safeArea`, `theme` _(future: `viewport`)_                                                                                             | Universal read/subscribe contract when 2+ hosts report it.                                                                  | Layered resolution: Developer override → Live host value → Web/PWA standard (`env()`, `prefers-color-scheme`). |
 | **4. Platform-Only Escape Hatch**           | `openInvoice`, `VKWebAppShowOrderBox`, `shareToStory`, `NfcManager`, `OKWebAppCallAPIMethod`                                           | `bridge.nativeOf(id)` only.                                                                                                 | None. No cross-platform abstraction until semantics align across hosts.                                        |
@@ -120,7 +117,8 @@ flowchart TB
 
 ### Single-Platform Bundle Isolation Guarantee
 
-Per `AGENTS.md` and [ADR 0002](../decisions/0002-build-time-platform-flags.md):
+Single-platform builds (see [How it works](/how-it-works#single-platform-builds) and
+[Packages](/packages#single-platform-builds)):
 
 - Adapters are loaded only via dynamic `import()` inside `platforms/<id>.ts`.
 - Native control drivers (for example Telegram `MainButton` / `SecondaryButton`) MUST be created
@@ -290,7 +288,7 @@ Safe-area insets are layout signals, not UI widgets.
 | Browser / PWA     | CSS `env(safe-area-inset-top\|right\|bottom\|left)` (requires `viewport-fit=cover`)                        | Desktop PWAs with Window Controls Overlay also have `env(titlebar-area-*)` in CSS.                                                                |
 
 Because **two hosts** (Telegram and VK) natively report safe-area insets, `safeArea` qualifies as a
-universal capability under [ADR 0004](../decisions/0004-capability-based-api.md) while also
+universal capability (present on at least two hosts) while also
 supporting clean layered fallbacks for MAX and standalone PWAs.
 
 ### 6.2 Data Shape & Precedence

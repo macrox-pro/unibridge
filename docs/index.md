@@ -1,4 +1,4 @@
-# unibridge
+# UNIBRIDGE
 
 One typed bridge API for mini-apps on **Telegram**, **VK** (including **OK**) and **MAX**,
 extensible to more platforms.
@@ -10,13 +10,14 @@ extensible to more platforms.
 
 ## Start here
 
-| Go to                                                            | What you get                   |
-| ---------------------------------------------------------------- | ------------------------------ |
-| [Quick start](#quick-start) below                                | Minimal React / core snippets  |
-| [Playground](https://macrox-pro.github.io/unibridge/playground/) | Published verification console |
-| [Guide → Conception](/conception)                                | Product intent and non-goals   |
-| [Platforms → Capability matrix](/platforms/mapping)              | What each host provides        |
-| [Packages](/packages)                                            | npm packages and Vite plugin   |
+| Go to                                                            | What you get                       |
+| ---------------------------------------------------------------- | ---------------------------------- |
+| [Quick start](#quick-start) below                                | Minimal React / core snippets      |
+| [Playground](https://macrox-pro.github.io/unibridge/playground/) | Live verification console on Pages |
+| [Why unibridge](/conception)                                     | Product intent and non-goals       |
+| [How it works](/how-it-works)                                    | Runtime flow, detection, contracts |
+| [Platforms → Capability matrix](/platforms/mapping)              | What each host provides            |
+| [Packages](/packages)                                            | npm packages and Vite plugin       |
 
 For **local** mini-app hosts against a Vite server, use an HTTPS tunnel
 ([Tuna](https://tuna.am)) — see
@@ -59,10 +60,7 @@ bridge.feature('haptics')?.impact('light')
 
 ## How the docs are organized
 
-Inspired by common mini-app doc sites (clear **guide** vs **platform** vs **package** sections):
-
-- **Guide** — why the library exists, architecture, host chrome / fallbacks, release.
+- **Guide** — why the library exists, how the bridge works, host chrome / fallbacks.
 - **Platforms** — capability matrix, method inventory, per-host notes, signed payload, manual checks.
 - **Packages** — what to install from npm and how single-platform Vite builds work.
-- **Reference** — architecture decision records (ADRs).
 - **Playground** — live console on Pages (separate app under `/playground/`).
