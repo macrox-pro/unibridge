@@ -1,5 +1,13 @@
 # Packages
 
+Install what your app needs from npm:
+
+```sh
+yarn add @unibridge/core @unibridge/react
+# or: yarn add @unibridge/core @unibridge/vue
+# backend verify: yarn add @unibridge/signed-payload
+```
+
 | Package                                                                                | Purpose                                                                                                  |
 | -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | [`@unibridge/core`](https://www.npmjs.com/package/@unibridge/core)                     | Framework-free bridge: detection, adapters, features, host controls, Vite plugin                         |
@@ -8,9 +16,7 @@
 | [`@unibridge/signed-payload`](https://www.npmjs.com/package/@unibridge/signed-payload) | Node-only `verifySignedPayload` for backend launch verification                                          |
 | Playground                                                                             | Manual verification console ([published playground](https://macrox-pro.github.io/unibridge/playground/)) |
 
-Source lives in the [GitHub repository](https://github.com/macrox-pro/unibridge):
-`packages/core`, `packages/react`, `packages/vue`, `packages/signed-payload`, and
-`apps/playground`.
+Source lives in the [GitHub repository](https://github.com/macrox-pro/unibridge).
 
 ## Single-platform builds
 
@@ -28,4 +34,4 @@ then the Vite `--mode` when it is a platform id, then all platforms.
 
 For an installable PWA of the same app, add [`VitePWA`](https://vite-pwa-org.netlify.app/) in
 that Vite config (do not put it inside `@unibridge/*`). Recipe:
-[Fallback providers §9](/architecture/fallback-providers#9-standalone-pwa-with-vite-pwa).
+[Host chrome & fallbacks §9](/architecture/fallback-providers#9-standalone-pwa-with-vite-pwa).
