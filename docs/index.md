@@ -60,7 +60,7 @@ bridge.feature('haptics')?.impact('light')
 
 ## How the docs are organized
 
-- **Guide** — why the library exists, how the bridge works, host chrome / fallbacks.
+- **Guide** — why the library exists, how the bridge works, host controls and fallbacks.
 - **Platforms** — capability matrix, method inventory, per-host notes, signed payload, manual checks.
 - **Packages** — what to install from npm and how single-platform Vite builds work.
 - **Playground** — live console on Pages (separate app under `/playground/`).

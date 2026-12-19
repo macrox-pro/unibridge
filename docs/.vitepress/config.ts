@@ -90,7 +90,7 @@ export default defineConfig({
         items: [
           { text: 'Why unibridge', link: '/conception' },
           { text: 'How it works', link: '/how-it-works' },
-          { text: 'Host chrome & fallbacks', link: '/architecture/fallback-providers' },
+          { text: 'Host controls and fallbacks', link: '/architecture/fallback-providers' },
         ],
       },
       {

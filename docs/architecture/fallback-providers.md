@@ -1,4 +1,4 @@
-# Host chrome and fallbacks
+# Host controls and fallbacks
 
 How to handle UI-adjacent capabilities (`safeArea`, `backButton`, `mainButton`,
 `secondaryButton`, `dialog`) when an application runs across Telegram, VK/OK, MAX, and standalone
@@ -8,7 +8,7 @@ See also: [Why unibridge](/conception), [How it works](/how-it-works), [Packages
 
 ## 1. Problem
 
-Mini-app hosts differ in what native chrome they render outside the WebView DOM:
+Mini-app hosts differ in what native controls they render outside the WebView DOM:
 
 | Capability                          | Telegram                                          | MAX                           | VK / OK                                                      | Browser / PWA                                       |
 | ----------------------------------- | ------------------------------------------------- | ----------------------------- | ------------------------------------------------------------ | --------------------------------------------------- |
@@ -53,7 +53,7 @@ This design synthesizes proven patterns used across cross-framework and hybrid w
   - On web/PWA, CSS `env(safe-area-inset-*)` (with `viewport-fit=cover`) is the standard mechanism
     and needs zero JS measurement for pure CSS layout.
   - Telegram exposes two distinct layers: `safeAreaInset` (device notch / home indicator) and
-    `contentSafeAreaInset` (Telegram's own header/chrome), plus `--tg-safe-area-inset-*` and
+    `contentSafeAreaInset` (Telegram's own header and bars), plus `--tg-safe-area-inset-*` and
     `--tg-content-safe-area-inset-*`.
   - VK Bridge 3.1 exposes `insets?: { top, right, bottom, left }` via `VKWebAppUpdateConfig` and
     `VKWebAppUpdateInsets`; VKUI accepts `<AppRoot safeAreaInsets={useInsets() || undefined}>` and
@@ -189,7 +189,7 @@ Rules:
 5. Click callbacks are dispatched through the top entry's latest function reference, so inline
    arrow functions never cause native button flicker.
 
-### 5.3 Candidate Chrome Surfaces
+### 5.3 Candidate host control surfaces
 
 Names stay short, precise, and consistent across core, React, and Vue:
 
@@ -306,7 +306,7 @@ export interface SafeArea {
   source: 'override' | 'host' | 'css-env' | 'none'
   /** Hardware/OS safe area (notch, status bar, home indicator). */
   device: Insets
-  /** Host UI chrome safe area (Telegram header/bar; zeros where host has none). */
+  /** Host UI safe area (Telegram header/bar; zeros where host has none). */
   content: Insets
   /** Combined inset (device + content per side) — what app content should pad against. */
   total: Insets
@@ -547,12 +547,12 @@ Any implementation slice following this architecture must test:
 
 unibridge **supports PWA as a runtime target**, not as a packaging plugin:
 
-| Concern                        | Who owns it                                                                                           |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------- |
-| Detect “plain browser / PWA”   | `@unibridge/core` → platform `browser`                                                                |
-| Host chrome when no native SDK | `createControls` → `mode: 'fallback'` + React/Vue `<ControlSlot>` / `fallbacks`                       |
-| Notch / home-indicator padding | Layered `safeArea` → CSS `env(safe-area-inset-*)` when no host insets (`viewport-fit=cover` required) |
-| Installability, SW, offline    | **Your app** — typically [`vite-plugin-pwa`](https://vite-pwa-org.netlify.app/)                       |
+| Concern                          | Who owns it                                                                                           |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Detect “plain browser / PWA”     | `@unibridge/core` → platform `browser`                                                                |
+| Host controls when no native SDK | `createControls` → `mode: 'fallback'` + React/Vue `<ControlSlot>` / `fallbacks`                       |
+| Notch / home-indicator padding   | Layered `safeArea` → CSS `env(safe-area-inset-*)` when no host insets (`viewport-fit=cover` required) |
+| Installability, SW, offline      | **Your app** — typically [`vite-plugin-pwa`](https://vite-pwa-org.netlify.app/)                       |
 
 Do **not** add `vite-plugin-pwa` to `@unibridge/core` / `react` / `vue`. Keep the service worker
 and Web App Manifest in the application Vite config next to `unibridge()`.

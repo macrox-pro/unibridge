@@ -73,4 +73,4 @@ Compile-time flags and the drop of unused adapter chunks: [How it works](/how-it
 
 For an installable PWA of the same app, add [`VitePWA`](https://vite-pwa-org.netlify.app/) in
 that Vite config (do not put it inside `@unibridge/*`). Recipe:
-[Host chrome & fallbacks §9](/architecture/fallback-providers#9-standalone-pwa-with-vite-pwa).
+[Host controls and fallbacks §9](/architecture/fallback-providers#9-standalone-pwa-with-vite-pwa).

@@ -2,6 +2,12 @@
 
 Session handoff log. Newest entry first. Update before ending a session.
 
+## 2026-12-19: Host controls docs title
+
+Done: published docs rename “Host chrome and fallbacks” to “Host controls and
+fallbacks” (sidebar, headings, user-facing copy). URL `/architecture/fallback-providers`
+unchanged. Code APIs unchanged. Gate: `yarn verify` exit 0; `yarn pages:build` exit 0.
+
 ## 2026-12-19: Playground connecting spinner
 
 Done: while `useBridgeState().status` is `idle` or `connecting`, the playground

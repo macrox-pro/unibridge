@@ -71,4 +71,4 @@ Add a platform: create a `PlatformDefinition`, pass it in
 Add a feature: augment `FeatureMap` via `declare module '@unibridge/core'` and fill it in the
 adapter.
 
-Host chrome without native controls: [Host chrome & fallbacks](/architecture/fallback-providers).
+Host controls without native buttons: [Host controls and fallbacks](/architecture/fallback-providers).

@@ -11,7 +11,7 @@ Labels: `universal`, `nativeOf`, `not wrapped`.
 - `sendData` — nativeOf — keyboard Mini Apps only
 - `switchInlineQuery` — not wrapped — chat UX, not a bridge capability shared with VK/MAX yet
 
-## Chrome and gestures
+## Host controls and gestures
 
 - `BackButton.*` — universal — backButton (Bot API >= 6.1)
 - `MainButton.*` — host control driver — `createControls().mainButton` (native mode via `AdapterSession.drivers`)

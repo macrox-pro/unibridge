@@ -11,7 +11,7 @@ A mini-app reaches the host in exactly one of three ways. Prefer the first that 
    exist on one platform only. Throws `platform_unavailable` when the connected platform differs.
 
 Methods marked **not wrapped** stay off the universal surface on purpose (wrong semantics, UI
-chrome owned by the host, or not yet scheduled). Call them through `nativeOf` if the host exposes
+host controls owned by the host, or not yet scheduled). Call them through `nativeOf` if the host exposes
 them, or wait for a later feature task.
 
 Inventories:
