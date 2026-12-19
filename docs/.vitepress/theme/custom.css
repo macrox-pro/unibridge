@@ -1,15 +1,16 @@
-/* Two-weight UNIBRIDGE wordmark. Inter (OFL, variable 100–900) is loaded by VitePress. */
-.VPNavBarTitle .title .ub-brand {
+/* Two-weight UNIBRIDGE wordmark. Inter (OFL, variable 100–900) is loaded by VitePress.
+   UNI 700 / BRIDGE 200 (ExtraLight). */
+.ub-brand {
   display: inline-flex;
   align-items: baseline;
   letter-spacing: 0.04em;
   font-family: var(--vp-font-family-base);
 }
 
-.VPNavBarTitle .title .ub-brand-uni {
+.ub-brand-uni {
   font-weight: 700;
 }
 
-.VPNavBarTitle .title .ub-brand-bridge {
-  font-weight: 300;
+.ub-brand-bridge {
+  font-weight: 200;
 }

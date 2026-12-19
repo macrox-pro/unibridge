@@ -62,7 +62,7 @@ export function Shell(props: {
             <div className="min-w-0">
               <h1 className="text-xl tracking-tight md:text-2xl">
                 <BrandWordmark />
-                <span className="font-medium"> playground</span>
+                <span className="brand-wordmark-suffix"> PLAYGROUND</span>
               </h1>
               <p className="mt-0.5 text-sm text-mist-600 dark:text-mist-400">
                 Verification console for Telegram, VK, OK, MAX, and the browser.
