@@ -2,6 +2,13 @@
 
 Session handoff log. Newest entry first. Update before ending a session.
 
+## 2026-12-19: Half-size Session user ID
+
+Done: the copyable user id in the Session plaque uses `text-[6px]`, half of the
+previous 12px. Username extras stay `text-xs` (12px) and the display name stays
+`text-sm` (14px). Avatar, copy, and the plaque inside Session are unchanged.
+Gate: `yarn verify` exit 0. E2e: `mock=telegram copies the launch user id`.
+
 ## 2026-12-19: Smaller Session user ID
 
 Done: the copyable user id in the Session plaque uses `text-xs`, the same size as
