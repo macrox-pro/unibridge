@@ -31,6 +31,16 @@ for (const mock of mocks) {
       await expect(launch).toContainText('"client": "ok"')
     }
 
+    const userId = page.getByTestId('launch-user-id')
+    await expect(userId).toContainText('mock-user')
+    await expect(page.getByTestId('copy-user-id')).toBeVisible()
+    const user = page.getByTestId('launch-user')
+    await expect(user).toContainText('Mock')
+    await expect(user).not.toContainText('lastName')
+    await expect(user).not.toContainText('username')
+    await expect(user).not.toContainText('languageCode')
+    await expect(user).not.toContainText('photoUrl')
+
     const caps = page.getByTestId('capabilities')
     if (mock.expectLocation) {
       await expect(caps).toContainText('location: yes')
@@ -58,6 +68,25 @@ for (const mock of mocks) {
   })
 }
 
+test('plain browser has no mini-app user', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'networkidle' })
+  await expect(page.getByTestId('status')).toContainText('platform: browser')
+  await expect(page.getByTestId('status')).toContainText('status: ready')
+  await expect(page.getByTestId('launch-user-id')).toHaveText('This platform does not expose a user id.')
+  await expect(page.getByTestId('launch-user')).toHaveText('There is no mini-app user.')
+  await expect(page.getByTestId('copy-user-id')).toHaveCount(0)
+  await expect(page.getByTestId('launch')).not.toContainText('"user"')
+})
+
+test('mock=telegram copies the launch user id', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto('/?mock=telegram', { waitUntil: 'networkidle' })
+  await expect(page.getByTestId('launch-user-id')).toContainText('mock-user')
+  await page.getByTestId('copy-user-id').click()
+  await expect(page.getByTestId('log')).toContainText('[ok] copy user id')
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('mock-user')
+})
+
 test('shows a connecting spinner and hides the console until the bridge is ready', async ({ page }) => {
   await page.addInitScript(() => {
     const seen = { loading: false, consoleBeforeReady: false }
@@ -65,7 +94,12 @@ test('shows a connecting spinner and hides the console until the bridge is ready
     const record = () => {
       if (document.querySelector('[data-testid="bridge-loading"], #boot-loading')) seen.loading = true
       const ready = document.querySelector('[data-testid="status"]')?.textContent?.includes('status: ready')
-      if (!ready && document.querySelector('[data-testid="launch"]')) seen.consoleBeforeReady = true
+      if (
+        !ready &&
+        document.querySelector('[data-testid="launch"], [data-testid="launch-user"], [data-testid="launch-user-id"]')
+      ) {
+        seen.consoleBeforeReady = true
+      }
     }
     const start = () => {
       record()
