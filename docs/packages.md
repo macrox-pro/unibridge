@@ -18,10 +18,28 @@ yarn add @unibridge/core @unibridge/react
 
 Source lives in the [GitHub repository](https://github.com/macrox-pro/unibridge).
 
+## Vite plugin
+
+A new app adds the plugin in `vite.config.ts`. Getting-started copy of this config:
+[Quick start](/#quick-start).
+
+`unibridge()` keeps every mini-app adapter. Pass `platforms` when the bundle should keep
+only some hosts.
+
+```ts
+// vite.config.ts
+import { defineConfig } from 'vite'
+import { unibridge } from '@unibridge/core/vite'
+
+export default defineConfig({
+  plugins: [unibridge()],
+})
+```
+
 ## Single-platform builds
 
 Ship one mini-app host per bundle when you want the other host adapters left out. Add the
-Vite plugin, then pick the platform in one of three ways. The first match wins:
+Vite plugin as above, then pick the platform in one of three ways. The first match wins:
 
 1. Plugin option `platforms`
 2. Environment variable `UNIBRIDGE_PLATFORMS` (comma-separated ids)

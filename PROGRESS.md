@@ -2,6 +2,13 @@
 
 Session handoff log. Newest entry first. Update before ending a session.
 
+## 2026-12-19: Vite plugin quick start
+
+Done: Introduction Quick start now shows install, a complete `vite.config.ts` with
+`unibridge()`, and how to keep one platform or all. Packages links to that start path
+and shows the default `unibridge()` config. How it works links to Quick start.
+Gate: `yarn verify` exit 0; `yarn pages:build` exit 0.
+
 ## 2026-12-19: Host controls docs title
 
 Done: published docs rename “Host chrome and fallbacks” to “Host controls and
