@@ -15,7 +15,7 @@ export function CapabilitiesPanel(props: { bridge: Bridge; ready: boolean }) {
       title="Capabilities"
       meta={
         <Badge tone={props.ready ? (supportedCount > 0 ? 'emerald' : 'neutral') : 'amber'}>
-          {props.ready ? `${supportedCount} / ${FEATURE_NAMES.length}` : 'loading'}
+          {props.ready ? `${supportedCount} / ${FEATURE_NAMES.length}` : 'Connecting…'}
         </Badge>
       }
     >

@@ -39,10 +39,10 @@ export function ThemeColorsPanel() {
   if (entries.length === 0) return null
 
   return (
-    <Panel title="Theme colors" meta={<span className="text-xs text-mist-500 dark:text-mist-400">Host palette</span>}>
+    <Panel title="Theme colors">
       <p className="text-xs text-mist-500 dark:text-mist-400">
-        Slots from <span className="font-mono">theme.colors()</span>. CSS vars use the default{' '}
-        <span className="font-mono">--ub-theme-*</span> prefix.
+        Host palette from <span className="font-mono">theme.colors()</span>, exposed as{' '}
+        <span className="font-mono">--ub-theme-*</span> CSS variables.
       </p>
       <ul className={cn('grid grid-cols-1 sm:grid-cols-2', controlGap)}>
         {entries.map((entry) => (

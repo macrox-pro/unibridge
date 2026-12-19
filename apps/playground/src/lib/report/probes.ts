@@ -16,7 +16,7 @@ export const PROBE_IDS = [
 
 export async function runSafeProbes(target: ProbeTarget, options?: { ready?: boolean }): Promise<ReportCheck[]> {
   if (options?.ready === false) {
-    return PROBE_IDS.map((id) => ({ id, disposition: 'pending', detail: 'bridge not ready' }))
+    return PROBE_IDS.map((id) => ({ id, disposition: 'pending', detail: 'Not connected yet' }))
   }
 
   const checks: ReportCheck[] = []
@@ -42,7 +42,7 @@ export async function runSafeProbes(target: ProbeTarget, options?: { ready?: boo
 }
 
 function unsupported(id: string): ReportCheck {
-  return { id, disposition: 'unsupported', detail: 'capability no' }
+  return { id, disposition: 'unsupported', detail: 'Not available on this host' }
 }
 
 function callProbe(id: string, fn: () => void): ReportCheck {

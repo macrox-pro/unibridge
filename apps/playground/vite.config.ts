@@ -33,9 +33,9 @@ export default defineConfig({
         skipWaiting: true,
       },
       manifest: {
-        name: 'unibridge playground',
-        short_name: 'unibridge',
-        description: 'Manual verification console for unibridge',
+        name: 'UNIBRIDGE playground',
+        short_name: 'UNIBRIDGE',
+        description: 'Verification console for Telegram, VK, OK, MAX, and the browser.',
         display: 'standalone',
         // Relative to the manifest URL so icons stay under Vite `base` on Pages.
         start_url: './',

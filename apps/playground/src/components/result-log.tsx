@@ -25,7 +25,7 @@ export function ResultLog(props: { log: readonly string[]; onClear: () => void; 
         )}
       >
         {empty ? (
-          <p className="text-mist-500">No events yet. Run an action or collect a report.</p>
+          <p className="text-mist-500">No events yet. Run an action or collect a verification report.</p>
         ) : (
           <ul className="space-y-1.5">
             {props.log.map((line, index) => (

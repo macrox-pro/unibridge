@@ -39,7 +39,7 @@ export function SessionPanel(props: {
         data-testid="safe-area"
         className="rounded-lg border border-mist-200 bg-mist-50 px-3 py-2 text-xs tabular-nums text-mist-700 dark:border-mist-800 dark:bg-mist-950/60 dark:text-mist-300"
       >
-        <span className="font-medium text-mist-500 dark:text-mist-400">safeArea</span>{' '}
+        <span className="font-medium text-mist-500 dark:text-mist-400">Safe area</span>{' '}
         <span className="font-semibold text-mist-900 dark:text-mist-100">{safeArea.source}</span>
         {' · '}
         <span className={hasNonZeroInsets ? 'font-medium text-sky-700 dark:text-sky-300' : ''}>

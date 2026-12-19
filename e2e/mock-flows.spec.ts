@@ -35,7 +35,7 @@ for (const mock of mocks) {
     await expect(page.getByTestId('controls-mode')).toContainText(`main=${mock.mainMode}/hidden`)
     await expect(page.getByTestId('fallback-main')).toHaveCount(0)
 
-    await page.getByRole('button', { name: 'Toggle mainButton' }).click()
+    await page.getByRole('button', { name: 'Toggle main button' }).click()
     await expect(page.getByTestId('controls-mode')).toContainText(`main=${mock.mainMode}/visible`)
 
     if (mock.mainMode === 'fallback') {

@@ -114,7 +114,7 @@ export function App() {
     features,
     replaceLog,
     appendLog,
-    onCopied: () => dialog.alert('Report copied to the clipboard'),
+    onCopied: () => dialog.alert('Verification report copied to the clipboard'),
   })
 
   return (
@@ -155,17 +155,17 @@ export function App() {
           onToggleMain={() => setMainEnabled((value) => !value)}
           onRenameMain={() => setMainLabel((value) => (value === 'Main action' ? 'Confirm' : 'Main action'))}
           onToggleSecondary={() => setSecondaryEnabled((value) => !value)}
-          onDialogAlert={() => void runAction('dialog.alert', () => dialog.alert('unibridge alert'))}
+          onDialogAlert={() => void runAction('dialog.alert', () => dialog.alert('UNIBRIDGE alert'))}
           onDialogConfirm={() =>
             void runAction('dialog.confirm', async () => {
-              const accepted = await dialog.confirm('unibridge confirm?')
+              const accepted = await dialog.confirm('Confirm this action?')
               appendLog(`[detail] dialog.confirm → ${accepted}`)
             })
           }
           onDialogShow={() =>
             void runAction('dialog.show', async () => {
               const id = await dialog.show({
-                title: 'unibridge',
+                title: 'UNIBRIDGE',
                 message: 'Choose an action',
                 buttons: [
                   { id: 'cancel', style: 'cancel' },
