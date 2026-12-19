@@ -2,6 +2,15 @@
 
 Session handoff log. Newest entry first. Update before ending a session.
 
+## 2026-12-19: Session user plaque
+
+Done: the playground shows launch.user inside the Session card as a plaque —
+avatar, copyable user id, full name under the id. The separate USER card is gone.
+No photo uses a placeholder avatar. Plain browser: no invented user, empty state
+inside Session. Connecting spinner and error screen unchanged.
+Gate: `yarn verify` exit 0. E2e: `plain browser has no mini-app user`,
+`mock=telegram copies the launch user id`.
+
 ## 2026-12-19: Playground launch user data
 
 Done: after `ready`, the playground shows `launch.user` fields that the connected
