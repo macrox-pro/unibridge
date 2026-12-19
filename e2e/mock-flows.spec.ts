@@ -88,7 +88,7 @@ test('mock=telegram copies the launch user id', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await page.goto('/?mock=telegram', { waitUntil: 'networkidle' })
   await expect(page.getByTestId('launch-user-id')).toContainText('mock-user')
-  await expect(page.getByTestId('copy-user-id')).toHaveCSS('font-size', '6px')
+  await expect(page.getByTestId('copy-user-id')).toHaveCSS('font-size', '9px')
   await expect(page.getByTestId('launch-user-extras')).toHaveCSS('font-size', '12px')
   await expect(page.getByTestId('launch-user-name')).toHaveCSS('font-size', '14px')
   await page.getByTestId('copy-user-id').click()

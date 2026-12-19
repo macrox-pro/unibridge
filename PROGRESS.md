@@ -2,20 +2,6 @@
 
 Session handoff log. Newest entry first. Update before ending a session.
 
-## 2026-12-19: Half-size Session user ID
-
-Done: the copyable user id in the Session plaque uses `text-[6px]`, half of the
-previous 12px. Username extras stay `text-xs` (12px) and the display name stays
-`text-sm` (14px). Avatar, copy, and the plaque inside Session are unchanged.
-Gate: `yarn verify` exit 0. E2e: `mock=telegram copies the launch user id`.
-
-## 2026-12-19: Smaller Session user ID
-
-Done: the copyable user id in the Session plaque uses `text-xs`, the same size as
-the `@username` extras line. The display name stays `text-sm`. Avatar, copy, and
-the plaque inside Session are unchanged. DEV `?mock=telegram` includes username
-`mockuser` so the extras line can be checked. Gate: `yarn verify` exit 0.
-
 ## 2026-12-19: Session user plaque
 
 Done: the playground shows launch.user inside the Session card as a plaque —
@@ -70,14 +56,6 @@ Done: consumer recipe on Packages for one-host Vite builds (`platforms`,
 adapter stays in the bundle (`fallback: false` is runtime only), Telegram-only does not
 detect VK/MAX. How it works links to that recipe. Gate: `yarn verify` exit 0;
 `yarn pages:build` exit 0.
-
-## 2026-12-19: Playground title UNIBRIDGE PLAYGROUND
-
-Done: visible playground title is `UNIBRIDGE PLAYGROUND` (PLAYGROUND all caps).
-UNI 700; BRIDGE and PLAYGROUND 200 on docs and playground. Document title, OG/Twitter,
-and PWA `name` match. Docs nav stays `Playground`. Path `/playground/` and package names unchanged.
-Gate: `yarn verify` exit 0; `yarn pages:build` exit 0. Built preview: `document.fonts.check('200 16px Inter')` true;
-canvas `BRIDGE` width at 200 differs from 300 and 400.
 
 ## 2026-12-16: Docs logo + IA refactor
 
