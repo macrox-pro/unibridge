@@ -1,5 +1,11 @@
 import { test, expect } from '@playwright/test'
 
+declare global {
+  interface Window {
+    __ubBoot?: { loading: boolean; consoleBeforeReady: boolean }
+  }
+}
+
 const mocks = [
   { query: 'telegram', platform: 'telegram', expectLocation: true, mainMode: 'native' },
   { query: 'vk', platform: 'vk', expectLocation: true, mainMode: 'fallback' },
@@ -51,6 +57,47 @@ for (const mock of mocks) {
     expect(errors, errors.join('\n')).toEqual([])
   })
 }
+
+test('shows a connecting spinner and hides the console until the bridge is ready', async ({ page }) => {
+  await page.addInitScript(() => {
+    const seen = { loading: false, consoleBeforeReady: false }
+    window.__ubBoot = seen
+    const record = () => {
+      if (document.querySelector('[data-testid="bridge-loading"], #boot-loading')) seen.loading = true
+      const ready = document.querySelector('[data-testid="status"]')?.textContent?.includes('status: ready')
+      if (!ready && document.querySelector('[data-testid="launch"]')) seen.consoleBeforeReady = true
+    }
+    const start = () => {
+      record()
+      new MutationObserver(record).observe(document.documentElement, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+      })
+    }
+    if (document.documentElement) start()
+    else document.addEventListener('DOMContentLoaded', start)
+  })
+
+  await page.goto('/?mock=telegram', { waitUntil: 'networkidle' })
+  await expect(page.getByTestId('status')).toContainText('status: ready')
+  await expect(page.getByTestId('bridge-loading')).toHaveCount(0)
+  await expect(page.getByTestId('launch')).toBeVisible()
+
+  const boot = await page.evaluate(() => window.__ubBoot)
+  expect(boot?.loading, 'connecting UI appeared before ready').toBe(true)
+  expect(boot?.consoleBeforeReady, 'console stayed hidden until ready').toBe(false)
+})
+
+test('mock=fail shows the connection error instead of the console', async ({ page }) => {
+  await page.goto('/?mock=fail', { waitUntil: 'networkidle' })
+  const error = page.getByTestId('bridge-error')
+  await expect(error).toBeVisible()
+  await expect(error).toContainText('platform_not_detected')
+  await expect(page.getByTestId('bridge-loading')).toHaveCount(0)
+  await expect(page.getByTestId('launch')).toHaveCount(0)
+  await expect(page.getByTestId('status')).toHaveCount(0)
+})
 
 test('mock=telegram collect report probes storage and leaves location for a person', async ({ page }) => {
   await page.goto('/?mock=telegram', { waitUntil: 'networkidle' })

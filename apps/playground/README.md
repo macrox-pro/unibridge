@@ -2,7 +2,9 @@
 
 Private demo app and manual verification console for unibridge. It shows the session,
 every `FeatureMap` capability (`yes` / `no` per host), action buttons for each feature, host
-controls with fallbacks, and a result log. **Collect report** writes one JSON on the device
+controls with fallbacks, and a result log. Until the bridge is ready, the page shows a
+connecting spinner; a connection error shows the error code and message instead.
+**Collect report** writes one JSON on the device
 (clipboard via Collect / Refresh / Copy report, with a host dialog on success): session snapshot,
 safe API probes (`probed`), and `needs-human` rows. Nothing is uploaded. On narrow viewports the
 sticky bar switches to **Refresh report** + **Copy report** after the first collect. Storage

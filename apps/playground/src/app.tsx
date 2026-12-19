@@ -13,6 +13,8 @@ import {
 import { useMemo, useState } from 'react'
 
 import { ActionsPanel } from './components/actions-panel'
+import { BridgeError } from './components/bridge-error'
+import { BridgeLoading } from './components/bridge-loading'
 import { CapabilitiesPanel } from './components/capabilities-panel'
 import { HostControlsPanel } from './components/host-controls-panel'
 import { ReportPanel } from './components/report-panel'
@@ -116,6 +118,14 @@ export function App() {
     appendLog,
     onCopied: () => dialog.alert('Verification report copied to the clipboard'),
   })
+
+  if (state.status === 'error') {
+    return <BridgeError scheme={scheme} error={state.error} />
+  }
+
+  if (state.status !== 'ready') {
+    return <BridgeLoading scheme={scheme} />
+  }
 
   return (
     <Shell
