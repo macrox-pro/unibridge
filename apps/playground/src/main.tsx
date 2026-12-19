@@ -14,6 +14,10 @@ async function resolveBridge(): Promise<Bridge | undefined> {
   const params = new URLSearchParams(window.location.search)
   const mock = params.get('mock')
   if (!mock) return undefined
+  if (mock === 'fail') {
+    const { createBridge } = await import('@unibridge/core')
+    return createBridge({ platforms: [], fallback: false })
+  }
   if (mock !== 'telegram' && mock !== 'vk' && mock !== 'ok' && mock !== 'max' && mock !== 'browser') {
     return undefined
   }

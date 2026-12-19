@@ -2,6 +2,16 @@
 
 Session handoff log. Newest entry first. Update before ending a session.
 
+## 2026-12-19: Playground connecting spinner
+
+Done: while `useBridgeState().status` is `idle` or `connecting`, the playground
+shows a spinner and "Connecting to the bridge…" instead of the console. `ready` shows
+the existing UI; `error` shows `state.error` code and message. React `useBridgeState()`
+already exposes this; no `@unibridge/react` change. Docs site untouched.
+DEV `?mock=fail` forces `platform_not_detected` so the error screen can be checked.
+Gate: `yarn verify` exit 0. E2e: `shows a connecting spinner and hides the console until the bridge is ready`,
+`mock=fail shows the connection error instead of the console`.
+
 ## 2026-12-19: Single-platform build docs
 
 Done: consumer recipe on Packages for one-host Vite builds (`platforms`,
