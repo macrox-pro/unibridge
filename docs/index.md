@@ -14,6 +14,7 @@ extensible to more platforms.
 | ---------------------------------------------------------------- | --------------------------------------- |
 | [Quick start](#quick-start) below                                | Install, Vite plugin, and app snippets  |
 | [Playground](https://macrox-pro.github.io/unibridge/playground/) | Live verification console on Pages      |
+| [Telegram check bot](https://t.me/unibridge_playground_bot)      | Opens the playground in Telegram        |
 | [Why unibridge](/conception)                                     | Product intent and non-goals            |
 | [How it works](/how-it-works)                                    | Runtime flow, detection, contracts      |
 | [Platforms → Capability matrix](/platforms/mapping)              | What each host provides                 |
@@ -108,4 +109,4 @@ bridge.feature('haptics')?.impact('light')
 - **Guide** — why the library exists, how the bridge works, host controls and fallbacks.
 - **Platforms** — capability matrix, method inventory, per-host notes, signed payload, manual checks.
 - **Packages** — what to install from npm and how to keep one platform or all of them.
-- **Playground** — live console on Pages (separate app under `/playground/`).
+- **Playground** — live console on Pages (separate app under `/playground/`). Open it in Telegram with the [check bot](https://t.me/unibridge_playground_bot).

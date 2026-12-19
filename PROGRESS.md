@@ -2,6 +2,12 @@
 
 Session handoff log. Newest entry first. Update before ending a session.
 
+## 2026-12-19: Playground Telegram check bot
+
+Done: user-facing docs link `https://t.me/unibridge_playground_bot` next to Playground
+on Introduction, Packages, and Manual verification (Telegram open). The label says the
+bot opens the playground for a check. Gate: `yarn verify` exit 0; `yarn pages:build` exit 0.
+
 ## 2026-12-19: Vite plugin quick start
 
 Done: Introduction Quick start now shows install, a complete `vite.config.ts` with
