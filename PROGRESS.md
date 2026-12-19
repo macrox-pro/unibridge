@@ -2,6 +2,15 @@
 
 Session handoff log. Newest entry first. Update before ending a session.
 
+## 2026-12-19: Playground launch user data
+
+Done: after `ready`, the playground shows `launch.user` fields that the connected
+platform actually returned (`id`, `firstName`, `lastName`, `username`, `languageCode`,
+`photoUrl`). The user id is prominent with Copy ID. Missing id: "This platform does
+not expose a user id." Plain browser: no mini-app user. Connecting spinner and error
+screen unchanged. No invented fields. Gate: `yarn verify` exit 0. E2e:
+`plain browser has no mini-app user`, `mock=telegram copies the launch user id`.
+
 ## 2026-12-19: Playground Telegram check bot
 
 Done: user-facing docs link `https://t.me/unibridge_playground_bot` next to Playground
