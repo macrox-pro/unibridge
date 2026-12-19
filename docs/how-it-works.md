@@ -50,13 +50,19 @@ the same stores with `shallowRef` and `onScopeDispose`.
 
 ## Single-platform builds
 
+Consumer recipe (Vite config, the three ways to select a platform, browser fallback):
+[Packages](/packages#single-platform-builds).
+
 1. The `unibridge()` Vite plugin defines `__UNIBRIDGE_TELEGRAM__`, `__UNIBRIDGE_VK__`,
    `__UNIBRIDGE_MAX__` as booleans. Source of truth, in order: plugin option,
    `UNIBRIDGE_PLATFORMS` env (comma-separated), Vite `--mode` when it equals a platform id,
    otherwise all.
 2. With a flag `false`, the bundler drops that platform's definition and its lazy adapter
-   `import()`, so the adapter chunk is not emitted.
-3. Install with the plugin as shown in [Packages](/packages#single-platform-builds).
+   `import()`, so the adapter chunk is not emitted. A Telegram-only build therefore cannot
+   detect VK or MAX.
+3. A `vk` build keeps the VK adapter, which also serves OK.
+4. The browser adapter is not behind those flags. It stays in the bundle. `fallback: false`
+   only skips using it at runtime when no mini-app host matches.
 
 ## Extending
 
