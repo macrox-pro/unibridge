@@ -27,6 +27,7 @@ async function resolveBridge(): Promise<Bridge | undefined> {
   if (mock === 'telegram') {
     return createMockBridge({
       platform: 'telegram',
+      launch: { user: { id: 'mock-user', firstName: 'Mock', username: 'mockuser' } },
       colorScheme: 'dark',
       themeColors: {
         background: '#17212b',
