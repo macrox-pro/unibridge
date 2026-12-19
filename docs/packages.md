@@ -8,20 +8,38 @@ yarn add @unibridge/core @unibridge/react
 # backend verify: yarn add @unibridge/signed-payload
 ```
 
-| Package                                                                                | Purpose                                                                                                  |
-| -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| [`@unibridge/core`](https://www.npmjs.com/package/@unibridge/core)                     | Framework-free bridge: detection, adapters, features, host controls, Vite plugin                         |
-| [`@unibridge/react`](https://www.npmjs.com/package/@unibridge/react)                   | `UnibridgeProvider`, hooks, and `<ControlSlot>` over the core state                                      |
-| [`@unibridge/vue`](https://www.npmjs.com/package/@unibridge/vue)                       | `createUnibridge` plugin, provider, composables, and `<ControlSlot>`                                     |
-| [`@unibridge/signed-payload`](https://www.npmjs.com/package/@unibridge/signed-payload) | Node-only `verifySignedPayload` for backend launch verification                                          |
-| Playground                                                                             | Manual verification console ([published playground](https://macrox-pro.github.io/unibridge/playground/)) |
+| Package                                                                                | Purpose                                                                                                                                                                                    |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [`@unibridge/core`](https://www.npmjs.com/package/@unibridge/core)                     | Framework-free bridge: detection, adapters, features, host controls, Vite plugin                                                                                                           |
+| [`@unibridge/react`](https://www.npmjs.com/package/@unibridge/react)                   | `UnibridgeProvider`, hooks, and `<ControlSlot>` over the core state                                                                                                                        |
+| [`@unibridge/vue`](https://www.npmjs.com/package/@unibridge/vue)                       | `createUnibridge` plugin, provider, composables, and `<ControlSlot>`                                                                                                                       |
+| [`@unibridge/signed-payload`](https://www.npmjs.com/package/@unibridge/signed-payload) | Node-only `verifySignedPayload` for backend launch verification                                                                                                                            |
+| Playground                                                                             | Manual verification console ([published playground](https://macrox-pro.github.io/unibridge/playground/); [Telegram check bot](https://t.me/unibridge_playground_bot) opens it for a check) |
 
 Source lives in the [GitHub repository](https://github.com/macrox-pro/unibridge).
+
+## Vite plugin
+
+A new app adds the plugin in `vite.config.ts`. Getting-started copy of this config:
+[Quick start](/#quick-start).
+
+`unibridge()` keeps every mini-app adapter. Pass `platforms` when the bundle should keep
+only some hosts.
+
+```ts
+// vite.config.ts
+import { defineConfig } from 'vite'
+import { unibridge } from '@unibridge/core/vite'
+
+export default defineConfig({
+  plugins: [unibridge()],
+})
+```
 
 ## Single-platform builds
 
 Ship one mini-app host per bundle when you want the other host adapters left out. Add the
-Vite plugin, then pick the platform in one of three ways. The first match wins:
+Vite plugin as above, then pick the platform in one of three ways. The first match wins:
 
 1. Plugin option `platforms`
 2. Environment variable `UNIBRIDGE_PLATFORMS` (comma-separated ids)
@@ -73,4 +91,4 @@ Compile-time flags and the drop of unused adapter chunks: [How it works](/how-it
 
 For an installable PWA of the same app, add [`VitePWA`](https://vite-pwa-org.netlify.app/) in
 that Vite config (do not put it inside `@unibridge/*`). Recipe:
-[Host chrome & fallbacks §9](/architecture/fallback-providers#9-standalone-pwa-with-vite-pwa).
+[Host controls and fallbacks §9](/architecture/fallback-providers#9-standalone-pwa-with-vite-pwa).

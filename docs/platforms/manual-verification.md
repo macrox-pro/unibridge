@@ -157,7 +157,12 @@ report JSON to your issue or PR.
 
 ### Open
 
-1. Open the mini-app from the bot (Menu Button or `/start` web app link).
+The published playground opens in Telegram from the
+[check bot](https://t.me/unibridge_playground_bot). That bot launches the playground so you
+can run this checklist without pointing a new bot at your own HTTPS URL.
+
+1. Open the mini-app from the bot (Menu Button or `/start` web app link). For the published
+   playground, use the check bot above.
 2. Pass a test start parameter in the deep link (`startapp` / `startattach` as documented by
    Telegram) and confirm `launch.startParam` in Session matches it.
 

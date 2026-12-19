@@ -50,8 +50,9 @@ the same stores with `shallowRef` and `onScopeDispose`.
 
 ## Single-platform builds
 
-Consumer recipe (Vite config, the three ways to select a platform, browser fallback):
-[Packages](/packages#single-platform-builds).
+Getting-started Vite config (`unibridge()` keeps every adapter):
+[Quick start](/#quick-start). Consumer recipe (the three ways to select a platform,
+browser fallback): [Packages](/packages#single-platform-builds).
 
 1. The `unibridge()` Vite plugin defines `__UNIBRIDGE_TELEGRAM__`, `__UNIBRIDGE_VK__`,
    `__UNIBRIDGE_MAX__` as booleans. Source of truth, in order: plugin option,
@@ -71,4 +72,4 @@ Add a platform: create a `PlatformDefinition`, pass it in
 Add a feature: augment `FeatureMap` via `declare module '@unibridge/core'` and fill it in the
 adapter.
 
-Host chrome without native controls: [Host chrome & fallbacks](/architecture/fallback-providers).
+Host controls without native buttons: [Host controls and fallbacks](/architecture/fallback-providers).

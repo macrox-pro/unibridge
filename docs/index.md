@@ -10,14 +10,15 @@ extensible to more platforms.
 
 ## Start here
 
-| Go to                                                            | What you get                       |
-| ---------------------------------------------------------------- | ---------------------------------- |
-| [Quick start](#quick-start) below                                | Minimal React / core snippets      |
-| [Playground](https://macrox-pro.github.io/unibridge/playground/) | Live verification console on Pages |
-| [Why unibridge](/conception)                                     | Product intent and non-goals       |
-| [How it works](/how-it-works)                                    | Runtime flow, detection, contracts |
-| [Platforms → Capability matrix](/platforms/mapping)              | What each host provides            |
-| [Packages](/packages)                                            | npm packages and Vite plugin       |
+| Go to                                                            | What you get                            |
+| ---------------------------------------------------------------- | --------------------------------------- |
+| [Quick start](#quick-start) below                                | Install, Vite plugin, and app snippets  |
+| [Playground](https://macrox-pro.github.io/unibridge/playground/) | Live verification console on Pages      |
+| [Telegram check bot](https://t.me/unibridge_playground_bot)      | Opens the playground in Telegram        |
+| [Why unibridge](/conception)                                     | Product intent and non-goals            |
+| [How it works](/how-it-works)                                    | Runtime flow, detection, contracts      |
+| [Platforms → Capability matrix](/platforms/mapping)              | What each host provides                 |
+| [Packages](/packages)                                            | npm packages and single-platform builds |
 
 For **local** mini-app hosts against a Vite server, use an HTTPS tunnel
 ([Tuna](https://tuna.am)) — see
@@ -25,6 +26,51 @@ For **local** mini-app hosts against a Vite server, use an HTTPS tunnel
 published docs + playground surface, not a replacement for tunnels.
 
 ## Quick start
+
+Install core and the React bindings (or Vue):
+
+```sh
+yarn add @unibridge/core @unibridge/react
+# or: yarn add @unibridge/core @unibridge/vue
+```
+
+Add the Vite plugin in the app's `vite.config.ts`. Keep the framework plugin you already
+use (`react()` or `vue()`). `unibridge()` keeps every mini-app adapter (Telegram, VK
+including OK, and MAX). That is the default for a new app:
+
+```ts
+// vite.config.ts
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+import { unibridge } from '@unibridge/core/vite'
+
+export default defineConfig({
+  plugins: [react(), unibridge()],
+})
+```
+
+To ship one host, pass `platforms` with the ids to keep (`telegram`, `vk`, or `max`):
+
+```ts
+// vite.config.ts
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+import { unibridge } from '@unibridge/core/vite'
+
+export default defineConfig({
+  plugins: [react(), unibridge({ platforms: ['telegram'] })],
+})
+```
+
+The same subset also comes from either of these commands:
+
+```sh
+UNIBRIDGE_PLATFORMS=telegram vite build
+vite build --mode telegram
+```
+
+`unibridge()` and `unibridge({ platforms: 'all' })` both keep every adapter. The three
+selection methods, in order: [Packages](/packages#single-platform-builds).
 
 ```tsx
 import { UnibridgeProvider, useBridgeState, useFeature } from '@unibridge/react'
@@ -60,7 +106,7 @@ bridge.feature('haptics')?.impact('light')
 
 ## How the docs are organized
 
-- **Guide** — why the library exists, how the bridge works, host chrome / fallbacks.
+- **Guide** — why the library exists, how the bridge works, host controls and fallbacks.
 - **Platforms** — capability matrix, method inventory, per-host notes, signed payload, manual checks.
-- **Packages** — what to install from npm and how single-platform Vite builds work.
-- **Playground** — live console on Pages (separate app under `/playground/`).
+- **Packages** — what to install from npm and how to keep one platform or all of them.
+- **Playground** — live console on Pages (separate app under `/playground/`). Open it in Telegram with the [check bot](https://t.me/unibridge_playground_bot).

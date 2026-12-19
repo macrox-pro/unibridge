@@ -15,7 +15,7 @@ Labels: `universal`, `nativeOf`, `not wrapped`. Methods refer to `window.WebApp`
 - `enableVerticalSwipes` / `disableVerticalSwipes` — nativeOf
 - `lockOrientation` / `unlockOrientation` — nativeOf
 
-## Chrome and dialogs
+## Host controls and dialogs
 
 - `BackButton.show/hide/onClick/offClick/isVisible` — universal — backButton
 - `enableClosingConfirmation` / `disableClosingConfirmation` — universal — closingConfirmation

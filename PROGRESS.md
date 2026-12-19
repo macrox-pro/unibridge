@@ -2,6 +2,25 @@
 
 Session handoff log. Newest entry first. Update before ending a session.
 
+## 2026-12-19: Playground Telegram check bot
+
+Done: user-facing docs link `https://t.me/unibridge_playground_bot` next to Playground
+on Introduction, Packages, and Manual verification (Telegram open). The label says the
+bot opens the playground for a check. Gate: `yarn verify` exit 0; `yarn pages:build` exit 0.
+
+## 2026-12-19: Vite plugin quick start
+
+Done: Introduction Quick start now shows install, a complete `vite.config.ts` with
+`unibridge()`, and how to keep one platform or all. Packages links to that start path
+and shows the default `unibridge()` config. How it works links to Quick start.
+Gate: `yarn verify` exit 0; `yarn pages:build` exit 0.
+
+## 2026-12-19: Host controls docs title
+
+Done: published docs rename “Host chrome and fallbacks” to “Host controls and
+fallbacks” (sidebar, headings, user-facing copy). URL `/architecture/fallback-providers`
+unchanged. Code APIs unchanged. Gate: `yarn verify` exit 0; `yarn pages:build` exit 0.
+
 ## 2026-12-19: Playground connecting spinner
 
 Done: while `useBridgeState().status` is `idle` or `connecting`, the playground
