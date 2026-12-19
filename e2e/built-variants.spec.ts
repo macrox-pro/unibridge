@@ -53,11 +53,54 @@ for (const [index, variant] of variants.entries()) {
     })
     await page.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'networkidle' })
     await expect(page.getByTestId('status')).toBeVisible()
+    await expect(page).toHaveTitle('UNIBRIDGE PLAYGROUND')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName('UNIBRIDGE PLAYGROUND')
+    await expect(page.locator('.brand-wordmark-uni')).toHaveCSS('font-weight', '700')
+    await expect(page.locator('.brand-wordmark-bridge')).toHaveCSS('font-weight', '200')
+    await expect(page.locator('.brand-wordmark-suffix')).toHaveCSS('font-weight', '200')
+    await expect(page.locator('.brand-wordmark-suffix')).toHaveText('PLAYGROUND')
+    const interFaces = await page.evaluate(async () => {
+      await document.fonts.load('200 48px Inter')
+      await document.fonts.load('300 48px Inter')
+      await document.fonts.load('400 48px Inter')
+      await document.fonts.load('700 48px Inter')
+      await document.fonts.ready
+      const canvas = document.createElement('canvas')
+      const ctx = canvas.getContext('2d')
+      if (!ctx) throw new Error('canvas 2d context missing')
+      const width = (weight: number) => {
+        ctx.font = `${weight} 48px Inter`
+        return ctx.measureText('BRIDGE').width
+      }
+      return {
+        extraLight: document.fonts.check('200 16px Inter'),
+        light: document.fonts.check('300 16px Inter'),
+        regular: document.fonts.check('400 16px Inter'),
+        bold: document.fonts.check('700 16px Inter'),
+        w200: width(200),
+        w300: width(300),
+        w400: width(400),
+        w700: width(700),
+      }
+    })
+    expect(interFaces.extraLight, `${variant} Inter 200 available`).toBe(true)
+    expect(interFaces.light, `${variant} Inter 300 available`).toBe(true)
+    expect(interFaces.regular, `${variant} Inter 400 available`).toBe(true)
+    expect(interFaces.bold, `${variant} Inter 700 available`).toBe(true)
+    // 200 must be a real ExtraLight face, not a fallback to 300/400.
+    expect(interFaces.w200, `${variant} Inter 200 distinct from 300`).not.toBe(interFaces.w300)
+    expect(interFaces.w200, `${variant} Inter 200 distinct from 400`).not.toBe(interFaces.w400)
+    expect(interFaces.w200, `${variant} Inter 200 narrower than 300`).toBeLessThan(interFaces.w300)
+    expect(interFaces.w400, `${variant} Inter 400 narrower than 700`).toBeLessThan(interFaces.w700)
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', 'UNIBRIDGE PLAYGROUND')
+    await expect(page.locator('meta[name="twitter:title"]')).toHaveAttribute('content', 'UNIBRIDGE PLAYGROUND')
     const manifestHref = await page.locator('link[rel="manifest"]').getAttribute('href')
     expect(manifestHref, `${variant} missing link[rel=manifest]`).toBeTruthy()
     const manifestUrl = new URL(manifestHref!, `http://127.0.0.1:${port}/`)
     const manifestResponse = await page.request.get(manifestUrl.toString())
     expect(manifestResponse.status(), `${variant} manifest HTTP status`).toBe(200)
+    const manifest = (await manifestResponse.json()) as { name?: string }
+    expect(manifest.name, `${variant} PWA name`).toBe('UNIBRIDGE PLAYGROUND')
     expect(errors, errors.join('\n')).toEqual([])
     await page.close()
     await new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())))

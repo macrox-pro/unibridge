@@ -2,6 +2,14 @@
 
 Session handoff log. Newest entry first. Update before ending a session.
 
+## 2026-12-19: Playground title UNIBRIDGE PLAYGROUND
+
+Done: visible playground title is `UNIBRIDGE PLAYGROUND` (PLAYGROUND all caps).
+UNI 700; BRIDGE and PLAYGROUND 200 on docs and playground. Document title, OG/Twitter,
+and PWA `name` match. Docs nav stays `Playground`. Path `/playground/` and package names unchanged.
+Gate: `yarn verify` exit 0; `yarn pages:build` exit 0. Built preview: `document.fonts.check('200 16px Inter')` true;
+canvas `BRIDGE` width at 200 differs from 300 and 400.
+
 ## 2026-12-16: Docs logo + IA refactor
 
 In progress: VitePress had no `logo` / favicon (`/unibridge/favicon.ico` 404). Copy project

@@ -1,6 +1,6 @@
 import { cn } from 'cn'
 
-/** Two-weight UNIBRIDGE mark: UNI bold, BRIDGE light. */
+/** Two-weight UNIBRIDGE mark: UNI 700, BRIDGE 200. */
 export function BrandWordmark(props: { className?: string }) {
   return (
     <span className={cn('brand-wordmark', props.className)} aria-label="UNIBRIDGE">

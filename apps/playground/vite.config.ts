@@ -33,7 +33,7 @@ export default defineConfig({
         skipWaiting: true,
       },
       manifest: {
-        name: 'UNIBRIDGE playground',
+        name: 'UNIBRIDGE PLAYGROUND',
         short_name: 'UNIBRIDGE',
         description: 'Verification console for Telegram, VK, OK, MAX, and the browser.',
         display: 'standalone',

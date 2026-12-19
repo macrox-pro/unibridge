@@ -2,7 +2,7 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Inter variable (SIL OFL 1.1) — weights 100–900 so UNI 700 / BRIDGE 300 render as real faces. */
+/* Inter variable (SIL OFL 1.1) — weights 100–900 so UNI 700 / BRIDGE 200 / PLAYGROUND 200 render as real faces. */
 @font-face {
   font-family: Inter;
   font-style: normal;
@@ -91,5 +91,11 @@
 }
 
 .brand-wordmark-bridge {
-  font-weight: 300;
+  font-weight: 200;
+}
+
+/* PLAYGROUND sits next to the wordmark at the same ExtraLight weight as BRIDGE. */
+.brand-wordmark-suffix {
+  font-weight: 200;
+  letter-spacing: 0.04em;
 }
