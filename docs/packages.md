@@ -20,15 +20,54 @@ Source lives in the [GitHub repository](https://github.com/macrox-pro/unibridge)
 
 ## Single-platform builds
 
+Ship one mini-app host per bundle when you want the other host adapters left out. Add the
+Vite plugin, then pick the platform in one of three ways. The first match wins:
+
+1. Plugin option `platforms`
+2. Environment variable `UNIBRIDGE_PLATFORMS` (comma-separated ids)
+3. Vite `--mode` when the mode is `telegram`, `vk`, or `max`
+
+If none of those select a subset, the build keeps every mini-app adapter.
+
 ```ts
 // vite.config.ts
+import { defineConfig } from 'vite'
 import { unibridge } from '@unibridge/core/vite'
 
-export default { plugins: [unibridge({ platforms: ['telegram'] })] }
+export default defineConfig({
+  plugins: [unibridge({ platforms: ['telegram'] })],
+})
 ```
 
-The platform set resolves from the plugin option, then `UNIBRIDGE_PLATFORMS` (comma separated),
-then the Vite `--mode` when it is a platform id, then all platforms.
+The same result without a plugin option:
+
+```sh
+UNIBRIDGE_PLATFORMS=telegram vite build
+vite build --mode telegram
+```
+
+Use `vk` or `max` the same way. A `vk` build includes OK, because OK uses the VK adapter
+(`launch.platform` stays `vk`).
+
+A Telegram-only build drops the VK and MAX adapters. That bundle will not detect a VK or MAX
+launch.
+
+The Vite flags cover mini-app adapters only. The browser adapter stays in the bundle either
+way. With the default `fallback: true`, a page opened outside a mini-app connects as
+`browser`. Pass `fallback: false` when you create the bridge to reject that case instead
+(`platform_not_detected`). That option changes runtime detection; it does not remove the
+browser adapter from the build.
+
+```ts
+import { createBridge } from '@unibridge/core'
+
+const bridge = createBridge({ fallback: false })
+```
+
+With React or Vue, pass the same object as the provider `options` prop
+(`options` in React, `:options` in Vue).
+
+Compile-time flags and the drop of unused adapter chunks: [How it works](/how-it-works#single-platform-builds).
 
 ## Installable PWA
 

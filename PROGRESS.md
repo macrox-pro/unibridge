@@ -2,6 +2,14 @@
 
 Session handoff log. Newest entry first. Update before ending a session.
 
+## 2026-12-19: Single-platform build docs
+
+Done: consumer recipe on Packages for one-host Vite builds (`platforms`,
+`UNIBRIDGE_PLATFORMS`, `--mode`), dropped mini-app adapters, VK includes OK, browser
+adapter stays in the bundle (`fallback: false` is runtime only), Telegram-only does not
+detect VK/MAX. How it works links to that recipe. Gate: `yarn verify` exit 0;
+`yarn pages:build` exit 0.
+
 ## 2026-12-19: Playground title UNIBRIDGE PLAYGROUND
 
 Done: visible playground title is `UNIBRIDGE PLAYGROUND` (PLAYGROUND all caps).
