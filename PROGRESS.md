@@ -4,9 +4,10 @@ Session handoff log. Newest entry first. Update before ending a session.
 
 ## 2026-12-19: Smaller Session user ID
 
-Done: the copyable user id in the Session plaque uses `text-sm`, the same size as
-the name under it. Avatar, name, copy, and the plaque inside Session are unchanged.
-Gate: `yarn verify` exit 0.
+Done: the copyable user id in the Session plaque uses `text-xs`, the same size as
+the `@username` extras line. The display name stays `text-sm`. Avatar, copy, and
+the plaque inside Session are unchanged. DEV `?mock=telegram` includes username
+`mockuser` so the extras line can be checked. Gate: `yarn verify` exit 0.
 
 ## 2026-12-19: Session user plaque
 

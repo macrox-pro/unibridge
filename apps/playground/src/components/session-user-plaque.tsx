@@ -73,7 +73,7 @@ export function SessionUserPlaque(props: { user: UnibridgeUser | undefined; onCo
           data-testid="copy-user-id"
           title="Copy user id"
           onClick={() => props.onCopyId(id)}
-          className="block max-w-full cursor-pointer truncate text-left font-mono text-sm font-semibold tracking-tight text-mist-950 hover:text-sky-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 dark:text-mist-50 dark:hover:text-sky-300 dark:focus-visible:outline-sky-400"
+          className="block max-w-full cursor-pointer truncate text-left font-mono text-xs font-semibold tracking-tight text-mist-950 hover:text-sky-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 dark:text-mist-50 dark:hover:text-sky-300 dark:focus-visible:outline-sky-400"
         >
           <span data-testid="launch-user-id">{id}</span>
         </button>
@@ -82,7 +82,11 @@ export function SessionUserPlaque(props: { user: UnibridgeUser | undefined; onCo
             {name}
           </p>
         ) : null}
-        {extras ? <p className="mt-0.5 truncate text-xs text-mist-500 dark:text-mist-400">{extras}</p> : null}
+        {extras ? (
+          <p data-testid="launch-user-extras" className="mt-0.5 truncate text-xs text-mist-500 dark:text-mist-400">
+            {extras}
+          </p>
+        ) : null}
       </div>
     </div>
   )
