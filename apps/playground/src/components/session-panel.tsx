@@ -1,5 +1,6 @@
 import type { BridgeState, LaunchInfo, SafeArea } from '@unibridge/core'
 
+import { SessionUserPlaque } from './session-user-plaque'
 import { ActionButton } from './ui/action-button'
 import { CodeBlock } from './ui/code-block'
 import { Panel, controlGap } from './ui/panel'
@@ -11,6 +12,7 @@ export function SessionPanel(props: {
   safeArea: SafeArea
   backPresses: number
   onCopyLaunch: () => void
+  onCopyUserId: (id: string) => void
 }) {
   const { state, launch, safeArea } = props
   const { top, right, bottom, left } = safeArea.total
@@ -26,6 +28,8 @@ export function SessionPanel(props: {
           error: {state.error.code} — {state.error.message}
         </p>
       ) : null}
+
+      <SessionUserPlaque user={launch?.user} onCopyId={props.onCopyUserId} />
 
       <dl className={cn('grid grid-cols-2 text-xs', controlGap)}>
         <MetaCell label="OS" value={launch?.os ?? '-'} />

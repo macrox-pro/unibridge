@@ -22,7 +22,6 @@ import { ResultLog } from './components/result-log'
 import { SessionPanel } from './components/session-panel'
 import { Shell } from './components/shell'
 import { ThemeColorsPanel } from './components/theme-colors-panel'
-import { UserPanel } from './components/user-panel'
 import { usePlaygroundLog } from './hooks/use-playground-log'
 import { useVerificationReport } from './hooks/use-verification-report'
 
@@ -146,8 +145,8 @@ export function App() {
             safeArea={safeArea}
             backPresses={backPresses}
             onCopyLaunch={() => void copyText('copy launch JSON', JSON.stringify(launch ?? null, null, 2))}
+            onCopyUserId={(id) => void copyText('copy user id', id)}
           />
-          <UserPanel user={launch?.user} onCopyId={(id) => void copyText('copy user id', id)} />
           <ThemeColorsPanel />
         </>
       }
