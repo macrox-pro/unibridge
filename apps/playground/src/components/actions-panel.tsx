@@ -8,7 +8,7 @@ import { Panel, controlGap, panelGap } from './ui/panel'
 
 const DEMO_KEY = 'unibridge-demo'
 const EXAMPLE_URL = 'https://example.com'
-const UNSUPPORTED = 'Unsupported on this host'
+const UNSUPPORTED = 'Not available on this host'
 
 export function ActionsPanel(props: {
   runAction: (label: string, fn: () => void | Promise<void>) => Promise<void>
@@ -33,7 +33,7 @@ export function ActionsPanel(props: {
       title="Actions"
       meta={
         <span className="text-xs text-mist-500 dark:text-mist-400">
-          Dimmed = unsupported; platform options only on that host
+          Disabled means the host does not offer that feature. Extra options appear only on the matching host.
         </span>
       }
     >
@@ -59,7 +59,7 @@ export function ActionsPanel(props: {
           />
           {platform === 'telegram' ? (
             <ActionButton
-              label="Open with tryInstantView"
+              label="Open with Instant View"
               disabled={!links}
               title={!links ? UNSUPPORTED : undefined}
               onClick={() =>
@@ -92,7 +92,7 @@ export function ActionsPanel(props: {
           />
           {platform === 'max' ? (
             <ActionButton
-              label="Haptic impact (MAX fallback)"
+              label="Haptic impact without vibration fallback"
               disabled={!haptics}
               title={!haptics ? UNSUPPORTED : undefined}
               onClick={() =>
@@ -118,8 +118,8 @@ export function ActionsPanel(props: {
 
         <Section title="Storage" stack>
           <p className="text-xs text-mist-500 dark:text-mist-400">
-            Demo key <span className="font-mono text-mist-700 dark:text-mist-300">{DEMO_KEY}</span>. Value updates under
-            each store after Set / Get / Remove.
+            Demo key <span className="font-mono text-mist-700 dark:text-mist-300">{DEMO_KEY}</span>. Each store shows
+            the last Set, Get, or Remove result.
           </p>
           <StorageRow name="storage" feature={storage} runAction={runAction} appendLog={appendLog} />
           <StorageRow name="cloudStorage" feature={cloudStorage} runAction={runAction} appendLog={appendLog} />
@@ -139,7 +139,7 @@ export function ActionsPanel(props: {
             }
           />
           <ActionButton
-            label="QR scan"
+            label="Scan QR code"
             disabled={!qr}
             title={!qr ? UNSUPPORTED : undefined}
             onClick={() =>
@@ -150,7 +150,7 @@ export function ActionsPanel(props: {
             }
           />
           <ActionButton
-            label="Share link+text"
+            label="Share link and text"
             disabled={!share}
             title={!share ? UNSUPPORTED : undefined}
             onClick={() => void runAction('share', () => share!.share({ link: EXAMPLE_URL, text: 'unibridge demo' }))}
@@ -264,14 +264,13 @@ function StorageRow(props: {
 
 function StorageValue(props: { feature: StorageFeature | undefined; snapshot: StorageSnapshot | null }) {
   if (!props.feature) {
-    return <p className="text-xs text-mist-400 dark:text-mist-500">Unsupported on this host</p>
+    return <p className="text-xs text-mist-400 dark:text-mist-500">Not available on this host</p>
   }
 
   if (!props.snapshot) {
     return (
       <p className="text-xs text-mist-500 dark:text-mist-400">
-        Last action:{' '}
-        <span className="text-mist-400 italic dark:text-mist-500">none yet — press Set, Get, or Remove</span>
+        Last action: <span className="text-mist-400 italic dark:text-mist-500">none yet</span>
       </p>
     )
   }

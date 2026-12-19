@@ -26,7 +26,7 @@ export function buildHumanChecks(snapshot: ReportSnapshot): ReportCheck[] {
     alwaysHuman(
       ready,
       'backButton.press',
-      `mode ${controls.back.mode}, ${controls.back.visible ? 'visible' : 'hidden'}; Toggle backButton then press and check the counter`,
+      `mode ${controls.back.mode}, ${controls.back.visible ? 'visible' : 'hidden'}; toggle the back button, press it, and check the counter`,
     ),
     alwaysHuman(
       ready,
@@ -70,12 +70,12 @@ export function buildHumanChecks(snapshot: ReportSnapshot): ReportCheck[] {
 }
 
 function gate(ready: boolean, supported: boolean, id: string, detail: string): ReportCheck {
-  if (!ready) return { id, disposition: 'pending', detail: 'bridge not ready' }
-  if (!supported) return { id, disposition: 'unsupported', detail: 'capability no' }
+  if (!ready) return { id, disposition: 'pending', detail: 'Not connected yet' }
+  if (!supported) return { id, disposition: 'unsupported', detail: 'Not available on this host' }
   return { id, disposition: 'needs-human', detail }
 }
 
 function alwaysHuman(ready: boolean, id: string, detail: string): ReportCheck {
-  if (!ready) return { id, disposition: 'pending', detail: 'bridge not ready' }
+  if (!ready) return { id, disposition: 'pending', detail: 'Not connected yet' }
   return { id, disposition: 'needs-human', detail }
 }

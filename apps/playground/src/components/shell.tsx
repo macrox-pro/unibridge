@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 
 import { cn } from 'cn'
 import type { ReportSummary } from '../lib/report'
+import { BrandWordmark } from './brand-wordmark'
 import { SummaryBadges } from './report-panel'
 import { ActionButton } from './ui/action-button'
 import { Badge } from './ui/badge'
@@ -53,22 +54,25 @@ export function Shell(props: {
             <img
               // Public assets must respect Vite `base` (Pages: /unibridge/playground/).
               src={`${import.meta.env.BASE_URL}icon-128.png`}
-              alt="unibridge"
+              alt="UNIBRIDGE"
               width={56}
               height={56}
               className="h-12 w-12 shrink-0 rounded-xl border border-mist-200 shadow-xs md:h-14 md:w-14 dark:border-mist-800"
             />
             <div className="min-w-0">
-              <h1 className="text-xl font-semibold tracking-tight md:text-2xl">unibridge playground</h1>
+              <h1 className="text-xl tracking-tight md:text-2xl">
+                <BrandWordmark />
+                <span className="font-medium"> playground</span>
+              </h1>
               <p className="mt-0.5 text-sm text-mist-600 dark:text-mist-400">
-                Manual verification console for Telegram, VK, OK, MAX, and browser.
+                Verification console for Telegram, VK, OK, MAX, and the browser.
               </p>
             </div>
           </div>
           <div data-testid="status" className={cn('flex flex-wrap items-center', controlGap)}>
             <Badge tone={statusTone}>status: {props.status}</Badge>
             <Badge tone="sky">platform: {props.platform ?? 'none'}</Badge>
-            <Badge tone="neutral">scheme: {props.scheme ?? '-'}</Badge>
+            <Badge tone="neutral">color scheme: {props.scheme ?? '-'}</Badge>
           </div>
         </header>
 

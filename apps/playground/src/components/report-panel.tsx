@@ -79,9 +79,9 @@ export function ReportPanel(props: {
       }
     >
       <p className="text-sm text-mist-600 dark:text-mist-400">
-        Runs safe probes locally (lifecycle, storage, haptics, closing). Interactive checks stay{' '}
-        <span className="font-medium text-amber-700 dark:text-amber-300">needs-human</span>. Stays on this device —
-        copied to the clipboard, never uploaded.
+        Collects automatic checks for lifecycle, storage, haptics, and closing confirmation. Checks that need you to
+        look at the host stay marked <span className="font-medium text-amber-700 dark:text-amber-300">needs-human</span>
+        . The report stays on this device.
       </p>
 
       <div role="tabpanel" hidden={tab !== 'checks'}>
@@ -118,15 +118,15 @@ export function ReportPanel(props: {
           </div>
         ) : (
           <div className="rounded-lg border border-dashed border-mist-300 bg-mist-50/60 px-4 py-6 text-center text-sm text-mist-500 dark:border-mist-800 dark:bg-mist-950/40 dark:text-mist-400">
-            Press <b className="font-medium text-mist-800 dark:text-mist-200">Collect report</b> to run safe probes and
-            populate the verification checklist.
+            Press <b className="font-medium text-mist-800 dark:text-mist-200">Collect report</b> to run the automatic
+            checks.
           </div>
         )}
       </div>
 
       <div role="tabpanel" hidden={tab !== 'json'}>
         <CodeBlock testId="report" className="max-h-[min(65vh,34rem)] min-h-40">
-          {props.reportText ?? '(not collected)'}
+          {props.reportText ?? 'No report yet'}
         </CodeBlock>
       </div>
     </Panel>

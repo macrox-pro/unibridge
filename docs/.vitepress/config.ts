@@ -66,7 +66,10 @@ export default defineConfig({
   themeConfig: {
     // Copied from apps/playground/public into docs/public; VitePress prefixes `base`.
     logo: '/icon-128.png',
-    siteTitle: 'UNIBRIDGE',
+    // VPNavBarTitle renders siteTitle with v-html so UNI can be bold and BRIDGE light.
+    siteTitle:
+      '<span class="ub-brand" aria-label="UNIBRIDGE"><span class="ub-brand-uni">UNI</span><span class="ub-brand-bridge">BRIDGE</span></span>',
+
     // Consumer nav: install/use the library — not repo maintainer workflows.
     nav: [
       { text: 'Guide', link: '/conception' },

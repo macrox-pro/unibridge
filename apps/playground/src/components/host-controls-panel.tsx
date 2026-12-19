@@ -44,22 +44,22 @@ export function HostControlsPanel(props: {
       <div className={cn('flex flex-col', panelGap)}>
         <div className={cn('flex flex-wrap', controlGap)}>
           <ActionButton
-            label="Toggle backButton"
+            label="Toggle back button"
             title={
               props.backEnabled
-                ? 'Hide back (Telegram restores the close control)'
-                : 'Show back (Telegram replaces the close control)'
+                ? 'Hide the back button (Telegram restores the close control)'
+                : 'Show the back button (Telegram replaces the close control)'
             }
             onClick={props.onToggleBack}
           />
-          <ActionButton label="Toggle mainButton" onClick={props.onToggleMain} />
+          <ActionButton label="Toggle main button" onClick={props.onToggleMain} />
           <ActionButton
-            label="Rename mainButton"
+            label="Rename main button"
             disabled={!props.mainEnabled}
-            title={props.mainEnabled ? 'Rename mainButton' : 'Enable mainButton first'}
+            title={props.mainEnabled ? 'Switch the main button label' : 'Turn the main button on first'}
             onClick={props.onRenameMain}
           />
-          <ActionButton label="Toggle secondaryButton" onClick={props.onToggleSecondary} />
+          <ActionButton label="Toggle secondary button" onClick={props.onToggleSecondary} />
         </div>
 
         <div className={cn('flex flex-wrap', controlGap)}>
