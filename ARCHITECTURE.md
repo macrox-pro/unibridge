@@ -32,7 +32,7 @@ packages/
   signed-payload/        @unibridge/signed-payload: Node verifySignedPayload (zero runtime deps)
 apps/playground/         Demo app; builds the four bundle-checked variants plus the Pages build
 e2e/                     Playwright: built-variant smoke + mock-host flows
-scripts/                 check-bundles, check-release-tag, publish-packages, build-pages, clean
+scripts/                 check-bundles, check-release-tag, check-site, publish-packages, build-pages, build-info, clean
 docs/                    agent workflow, platform mapping, plans, ADRs
 ```
 
@@ -109,6 +109,13 @@ is built without the flags so consumers decide.
 
 Playground scripts: `build:all`, `build:telegram`, `build:vk`, `build:max`, plus `build:pages`
 for the GitHub Pages artifact.
+
+Docs site: VitePress builds `docs/` into `site/` (`yarn docs:build`; `yarn pages:build` adds the
+playground). A ```mermaid fence is rendered by `docs/.vitepress/theme/mermaid-diagram.ts`, which
+imports mermaid dynamically, so only a page with a diagram downloads it. `yarn check:site` fails the
+Pages build when the first page preloads more JS than its budget. The menu bar shows the package
+version and, behind it, the commit and time of the build (`scripts/build-info.mjs`); the same values
+are written to `site/build.json`.
 
 ## Packaging
 

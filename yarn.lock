@@ -1344,13 +1344,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@braintree/sanitize-url@npm:^6.0.0":
-  version: 6.0.4
-  resolution: "@braintree/sanitize-url@npm:6.0.4"
-  checksum: 10c0/5d7bac57f3e49931db83f65aaa4fd22f96caa323bf0c7fcf6851fdbed179a8cf29eaa5dd372d340fc51ca5f44345ea5bc0196b36c8b16179888a7c9044313420
-  languageName: node
-  linkType: hard
-
 "@braintree/sanitize-url@npm:^7.1.2":
   version: 7.1.2
   resolution: "@braintree/sanitize-url@npm:7.1.2"
@@ -1694,21 +1687,6 @@ __metadata:
     "@jridgewell/resolve-uri": "npm:^3.1.0"
     "@jridgewell/sourcemap-codec": "npm:^1.4.14"
   checksum: 10c0/4b30ec8cd56c5fd9a661f088230af01e0c1a3888d11ffb6b47639700f71225be21d1f7e168048d6d4f9449207b978a235c07c8f15c07705685d16dc06280e9d9
-  languageName: node
-  linkType: hard
-
-"@mermaid-js/mermaid-mindmap@npm:^9.3.0":
-  version: 9.3.0
-  resolution: "@mermaid-js/mermaid-mindmap@npm:9.3.0"
-  dependencies:
-    "@braintree/sanitize-url": "npm:^6.0.0"
-    cytoscape: "npm:^3.23.0"
-    cytoscape-cose-bilkent: "npm:^4.1.0"
-    cytoscape-fcose: "npm:^2.1.0"
-    d3: "npm:^7.0.0"
-    khroma: "npm:^2.0.0"
-    non-layered-tidy-tree-layout: "npm:^2.0.2"
-  checksum: 10c0/f1e76e79263fb681ea2143c3ce72fabb6b33520c3a8578321f487fa0aed9c421e2ef640b9e38c1800a0f11f953d20d1815c5bd0050ad69a9731522ccdbed30ae
   languageName: node
   linkType: hard
 
@@ -3977,7 +3955,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"cytoscape-fcose@npm:^2.1.0, cytoscape-fcose@npm:^2.2.0":
+"cytoscape-fcose@npm:^2.2.0":
   version: 2.2.0
   resolution: "cytoscape-fcose@npm:2.2.0"
   dependencies:
@@ -3988,7 +3966,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"cytoscape@npm:^3.23.0, cytoscape@npm:^3.34.0":
+"cytoscape@npm:^3.34.0":
   version: 3.35.1
   resolution: "cytoscape@npm:3.35.1"
   checksum: 10c0/7549c64be204ea2891c4c712d0aca4c28696de4dff6572c3bbf7500409ab25aa4eb54388c27dadb9f27f87b439edae97b43d7979425e8b6293caf45108ce9376
@@ -4311,7 +4289,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"d3@npm:^7.0.0, d3@npm:^7.9.0":
+"d3@npm:^7.9.0":
   version: 7.9.2
   resolution: "d3@npm:7.9.2"
   dependencies:
@@ -5726,7 +5704,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"khroma@npm:^2.0.0, khroma@npm:^2.1.0":
+"khroma@npm:^2.1.0":
   version: 2.1.0
   resolution: "khroma@npm:2.1.0"
   checksum: 10c0/634d98753ff5d2540491cafeb708fc98de0d43f4e6795256d5c8f6e3ad77de93049ea41433928fda3697adf7bbe6fe27351858f6d23b78f8b5775ef314c59891
@@ -6129,13 +6107,6 @@ __metadata:
   version: 2.0.69
   resolution: "node-releases@npm:2.0.69"
   checksum: 10c0/1350ab5d7dc1be4e7e62b3c279e532ca0e94c8c40381df6377e5c9a01a75b94f54f537774d03b763116f102f77c9c3a83839fb995ab9b1300e2ed8e4cf6e721a
-  languageName: node
-  linkType: hard
-
-"non-layered-tidy-tree-layout@npm:^2.0.2":
-  version: 2.0.2
-  resolution: "non-layered-tidy-tree-layout@npm:2.0.2"
-  checksum: 10c0/73856e9959667193e733a7ef2b06a69421f4d9d7428a3982ce39763cd979a04eed0007f2afb3414afa3f6dc4dc6b5c850c2af9aa71a974475236a465093ec9c7
   languageName: node
   linkType: hard
 
@@ -7630,7 +7601,6 @@ __metadata:
     typescript: "npm:^7.0.2"
     vite: "npm:^8.4.2"
     vitepress: "npm:1.6.4"
-    vitepress-plugin-mermaid: "npm:2.0.17"
     vitest: "npm:^5.1.2"
     vue: "npm:^3.5.47"
   languageName: unknown
@@ -7902,21 +7872,6 @@ __metadata:
   bin:
     vite: bin/vite.js
   checksum: 10c0/9611054ef118f9dc8ff1799ed3a3fe596620d2b7c976bd3df4ba6ea2ae88c4a3ff4fa1f15e4b6b520a04893101c231152a8eec85c8584d14300cb760ace669a0
-  languageName: node
-  linkType: hard
-
-"vitepress-plugin-mermaid@npm:2.0.17":
-  version: 2.0.17
-  resolution: "vitepress-plugin-mermaid@npm:2.0.17"
-  dependencies:
-    "@mermaid-js/mermaid-mindmap": "npm:^9.3.0"
-  peerDependencies:
-    mermaid: 10 || 11
-    vitepress: ^1.0.0 || ^1.0.0-alpha
-  dependenciesMeta:
-    "@mermaid-js/mermaid-mindmap":
-      optional: true
-  checksum: 10c0/706ea493dcad091d20a7964e0287b9ae2144bcdb9a85b3d925480b2512e51a92fe3e59d51bce9afddd0b607c021bbc30eb22fafafc4319ea29f0666121d73f48
   languageName: node
   linkType: hard
 

@@ -49,6 +49,8 @@ jobs:
         env:
           # Project sites live at https://<owner>.github.io/<repository>/.
           UNIBRIDGE_SITE_BASE: /${{ github.event.repository.name }}/
+          # Stamps the site nav and build.json with the commit that is deployed.
+          GITHUB_SHA: ${{ github.sha }}
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5

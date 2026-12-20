@@ -17,6 +17,10 @@ when red; never grep failures away.
 
 Add a gate only when a real failure slipped through. Add the matching rule to `AGENTS.md`.
 
+Outside `yarn verify`, the Pages workflow runs `yarn check:site` inside `yarn pages:build`: it fails
+when the first page preloads more JS than its budget, which is how a heavy dependency imported by the
+docs theme gets caught before a deploy.
+
 ## Loop limits
 
 - At most **2** fix attempts per distinct failure cause. A third attempt needs a different approach or human input.

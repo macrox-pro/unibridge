@@ -1,6 +1,9 @@
+import { writeFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import type { Plugin } from 'vite'
 import { defineConfig } from 'vitepress'
-import { withMermaid } from 'vitepress-plugin-mermaid'
+import { buildInfo } from '../../scripts/build-info.mjs'
 
 /** Path prefix of the published site; `scripts/build-pages.mjs` passes the same value. */
 const siteBase = process.env.UNIBRIDGE_SITE_BASE ?? '/unibridge/'
@@ -11,6 +14,19 @@ const siteImage = `${siteUrl}icon-128.png`
 const siteDescription = 'One typed bridge API for Telegram, VK (OK), and MAX mini-apps.'
 /** Absolute Pages URL so VitePress does not treat playground as an in-docs route. */
 const playgroundUrl = `${siteUrl}playground/`
+const repoUrl = 'https://github.com/macrox-pro/unibridge'
+
+/** What this build is: shown in the nav and written to `build.json` (see docs/release.md). */
+const build = buildInfo(fileURLToPath(new URL('../..', import.meta.url)))
+const buildStamp = {
+  text: `Built ${build.builtAt.slice(0, 16).replace('T', ' ')} UTC`,
+  items: [
+    { text: `Release v${build.version}`, link: `${repoUrl}/releases/tag/v${build.version}` },
+    ...(build.commit === 'unknown'
+      ? []
+      : [{ text: `Commit ${build.commit.slice(0, 7)}`, link: `${repoUrl}/commit/${build.commit}` }]),
+  ],
+}
 
 /**
  * Markdown in this repo uses JSX/Vue examples with `{{` / `}}`. VitePress compiles each page
@@ -29,7 +45,7 @@ function escapeMarkdownMustache(): Plugin {
   }
 }
 
-const config = defineConfig({
+export default defineConfig({
   title: 'UNIBRIDGE',
   description: siteDescription,
   base: siteBase,
@@ -62,8 +78,23 @@ const config = defineConfig({
     ['meta', { name: 'twitter:description', content: siteDescription }],
     ['meta', { name: 'twitter:image', content: siteImage }],
   ],
+  markdown: {
+    config(md) {
+      const fence = md.renderer.rules.fence
+      md.renderer.rules.fence = (tokens, idx, options, env, self) => {
+        const token = tokens[idx]
+        if (token.info.trim() !== 'mermaid')
+          return fence?.(tokens, idx, options, env, self) ?? self.renderToken(tokens, idx, options)
+        // Rendered by `MermaidDiagram` (theme/index.ts), which loads mermaid only on this page.
+        return `<MermaidDiagram code="${md.utils.escapeHtml(token.content)}" />`
+      }
+    },
+  },
   vite: {
     plugins: [escapeMarkdownMustache()],
+  },
+  async buildEnd({ outDir }) {
+    await writeFile(resolve(outDir, 'build.json'), `${JSON.stringify(build, null, 2)}\n`)
   },
   themeConfig: {
     // Copied from apps/playground/public into docs/public; VitePress prefixes `base`.
@@ -78,6 +109,8 @@ const config = defineConfig({
       { text: 'Platforms', link: '/platforms/mapping' },
       { text: 'Packages', link: '/packages' },
       { text: 'Playground', link: playgroundUrl },
+      // Which build is live: the version in the menu bar, the commit and time behind it.
+      { text: `v${build.version}`, items: [buildStamp] },
     ],
     sidebar: [
       {
@@ -133,6 +166,3 @@ const config = defineConfig({
     },
   },
 })
-
-// Renders the ```mermaid fence in fallback-providers.md as a diagram (loaded lazily on demand).
-export default withMermaid(config)

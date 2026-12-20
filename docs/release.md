@@ -139,6 +139,19 @@ tests, then builds with `yarn build:packages` + `yarn pages:build` (VitePress â†
 The path prefix comes from `UNIBRIDGE_SITE_BASE`; the workflow sets it to `/<repository>/`, so the
 playground base is `/unibridge/playground/` for this repository.
 
+### What is deployed
+
+Every build is stamped with what it was built from. The menu bar shows the package version; behind it
+sit the commit and the build time. The same values are in `build.json` at the site root, so a stale
+deploy is one request away:
+
+```sh
+curl -s https://macrox-pro.github.io/unibridge/build.json
+```
+
+`yarn pages:build` also runs `yarn check:site`: the build fails when the first page preloads more JS
+than its budget. That is where a heavy dependency imported by the docs theme gets caught.
+
 ### One-time human step (required)
 
 CI cannot turn Pages on by itself. In the GitHub repo:

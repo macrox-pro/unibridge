@@ -2,9 +2,26 @@
 
 Important project milestones only. Newest first.
 
+## 2026-12-21: Site preload budget and build stamp
+
+Done: mermaid is imported dynamically by `docs/.vitepress/theme/mermaid-diagram.ts`, so only a page
+with a diagram downloads it. `vitepress-plugin-mermaid` had put mermaid into the app entry: every page
+preloaded 2.2 MB of JS in 45 files and the first paint doubled (6.3 s to 13.1 s on a 400 ms / 25 KB/s
+profile). The home page is back to 4 files and 169 KB. `yarn check:site` (run by `yarn pages:build`)
+fails the build when the first page exceeds its JS preload budget. The menu bar shows the package
+version with the commit and build time behind it; `site/build.json` carries the same values
+(`scripts/build-info.mjs`, `GITHUB_SHA` from the Pages workflow). Also: the stock brand underline is
+removed from the navbar, and diagram labels no longer lose their last line to the article's `p`
+styles.
+
+## 2026-12-20: Joint release 0.4.0 — published
+
+Done: `@unibridge/core`, `@unibridge/react`, `@unibridge/vue` and
+`@unibridge/signed-payload` `0.4.0` on npm with provenance (tag `v0.4.0`, commit `af2504d`).
+
 ## 2026-12-20: Audit hardening (tasks `r01`–`r08`)
 
-In progress; one task file per slice (task files stay out of git, see the owner rule of
+Merged as `90e7d2e`. One task file per slice (task files stay out of git, see the owner rule of
 2026-12-20). Done: `r01` — local editor and agent state is ignored, scripts resolve the repo root
 portably and clean every workspace, publishing is idempotent (`scripts/publish-packages.mjs`),
 Pages builds run lint and unit tests first, GitHub Actions are pinned to commit SHAs and updated
@@ -28,7 +45,8 @@ now match React. The Vue FIFO dialog test also drains its queue now that provide
 rejects pending dialogs. Done: `r07` — agent docs match the gate and packages, task files moved
 out of git per the owner rule, ADR 0008 (VK Bridge dependency, browser fallback exemption), the
 canonical `docs/api.md` with a coverage guard test, relative doc links, fixed `#_9-…` site
-anchors, mermaid rendering on the site, and mapping known-gaps refreshed with dates. Done: `r08` —
+anchors, mermaid rendering on the site (through `vitepress-plugin-mermaid`, replaced on 2026-12-21),
+and mapping known-gaps refreshed with dates. Done: `r08` —
 pure state updaters and a `catch` around report collection in the playground, an accessible
 fallback dialog (dialog role, Escape, focus), dead code removed, capability marks typed, e2e now
 covers theme CSS variables, storage rows, the back-button fallback and the fallback dialog

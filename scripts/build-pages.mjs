@@ -7,6 +7,7 @@
  * `UNIBRIDGE_SITE_BASE` overrides the path prefix (default: the repository name). The Pages
  * workflow derives it from the repository, so forks publish under their own name.
  * Playground has no client-side router; SPA 404.html fallback is N/A (see docs/release.md).
+ * `scripts/check-site.mjs` keeps the first page inside its JS preload budget.
  */
 import { spawnSync } from 'node:child_process'
 import { existsSync, rmSync } from 'node:fs'
@@ -33,6 +34,7 @@ function run(command, args, env = {}) {
 rmSync(siteDir, { recursive: true, force: true })
 
 run('yarn', ['docs:build'], { UNIBRIDGE_SITE_BASE: siteBase })
+run('node', ['scripts/check-site.mjs', siteDir])
 run('yarn', ['workspace', '@unibridge/playground', 'run', 'build:pages'], {
   UNIBRIDGE_PLAYGROUND_BASE: `${siteBase}playground/`,
 })

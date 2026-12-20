@@ -14,3 +14,47 @@
 .ub-brand-bridge {
   font-weight: 200;
 }
+
+/* The stock theme underlines the brand on pages with a sidebar. The sidebar tint already sets the
+   brand block apart, and in dark mode that underline is the only visible line in the navbar. */
+.VPNavBar .VPNavBarTitle.has-sidebar .title {
+  border-bottom-color: transparent;
+}
+
+/* Below about 840px the menu row no longer fits once the version group is added; the hamburger
+   takes over below 768px. The version group is the last nav item (config.ts). */
+@media (min-width: 768px) and (max-width: 839.98px) {
+  .VPNavBarMenu > .VPNavBarMenuGroup:last-child {
+    display: none;
+  }
+}
+
+/* ```mermaid fences (theme/mermaid-diagram.ts): the source until the diagram is drawn, then the
+   diagram at natural size, scrolled sideways when it is wider than the text column. */
+.mermaid-source {
+  padding: 18px 24px;
+  border-radius: 8px;
+  background: var(--vp-code-block-bg);
+  font-size: 14px;
+  line-height: 24px;
+  overflow-x: auto;
+}
+
+.mermaid-diagram {
+  max-width: 100%;
+  margin: 16px 0;
+  overflow-x: auto;
+}
+
+.mermaid-diagram svg {
+  display: block;
+  max-width: none;
+  margin: 0 auto;
+}
+
+/* Labels are HTML inside the SVG and mermaid sizes their boxes with its own line height; the
+   article's `p` margins and 28px line height would push the last line out of every box. */
+.mermaid-diagram p {
+  margin: 0;
+  line-height: inherit;
+}

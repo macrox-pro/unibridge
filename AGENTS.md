@@ -40,6 +40,7 @@ Passing output is silent; read failures completely before changing code.
 - A missing feature is `undefined` (`bridge.feature(name)`), never a silent no-op and never a thrown error. `bridge.require(name)` is the throwing variant.
 - Every platform adapter lives in `platforms/<id>.adapter.ts` and is loaded only through a dynamic `import()` in `platforms/<id>.ts`. Never import an adapter statically. (Exempted default: the browser fallback adapter in `platforms/browser.ts` is statically imported — see ADR 0008.) This keeps single-platform builds small.
 - Compile-time flags `__UNIBRIDGE_<ID>__` are read only in `platforms/index.ts`.
+- The docs theme (`docs/.vitepress/`) loads anything heavier than the theme itself with a dynamic `import()`. `yarn check:site` fails the Pages build when the first page exceeds its JS preload budget.
 - Do not add runtime dependencies without an ADR in `docs/decisions/`.
 - Do not use `any`. Do not use `console` in library code.
 - Keep method, type, and variable names short and precise: prefer clear, idiomatic names without redundant prefixes or verbose qualifiers. Follow modern best practices (immutable snapshots, composition/IoC, native platform/framework primitives).
