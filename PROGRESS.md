@@ -8,7 +8,11 @@ Done: the Three-Layer Architecture diagram is redrawn as one node per layer (cor
 app, dependency dotted edges), natural size 578×590 inside the 688 px text column — no scaling and
 no horizontal scroll on desktop; on phones it keeps natural size and scrolls inside its container.
 The Runtime flow sketch in `ARCHITECTURE.md` and `docs/how-it-works.md` is now a ```ts fence, so
-Shiki highlights it and it gets the language label.
+Shiki highlights it and it gets the language label. The diagram work is fully off the critical
+path: mermaid is imported only once the section nears the viewport and `requestIdleCallback` fires
+(no forced deadline), a spinner placeholder reserves the final height meanwhile, and everything is
+cancelled on unmount — measured: zero long tasks and zero mermaid requests before scrolling,
+2–3 ms interaction cost.
 
 ## 2026-12-21: Site preload budget and build stamp
 

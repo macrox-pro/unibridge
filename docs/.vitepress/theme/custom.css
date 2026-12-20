@@ -60,6 +60,39 @@
   }
 }
 
+/* Spinner shown while mermaid loads and draws (theme/mermaid-diagram.ts). */
+.mermaid-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 1px dashed var(--vp-c-divider);
+  border-radius: 8px;
+  color: var(--vp-c-text-2);
+  font-size: 14px;
+}
+
+.mermaid-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--vp-c-divider);
+  border-top-color: var(--vp-c-brand-1);
+  border-radius: 50%;
+  animation: mermaid-spin 0.8s linear infinite;
+}
+
+@keyframes mermaid-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mermaid-spinner {
+    animation: none;
+  }
+}
+
 /* Labels are HTML inside the SVG and mermaid sizes their boxes with its own line height; the
    article's `p` margins and 28px line height would push the last line out of every box. */
 .mermaid-diagram p {
