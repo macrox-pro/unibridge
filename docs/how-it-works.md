@@ -2,16 +2,16 @@
 
 ## Runtime flow
 
-```
-createBridge(options)
-  env = createEnvironment()
-  definition = first platform whose detect(env) is true   (sync, cheap)
-  platform id known immediately (or "browser" fallback)
+```ts
+const bridge = createBridge(options)
+// env = createEnvironment()
+// definition = the first platform whose detect(env) is true   (sync, cheap)
+// -> the platform id is known immediately, or it is the "browser" fallback
 
-bridge.connect()                                           (async, once)
-  adapter = await definition.load()                        (dynamic import)
-  session = await adapter.connect({ env, sdkUrls })        (load SDK, read launch, build features)
-  state: idle -> connecting -> ready | error
+await bridge.connect() // async, once
+// adapter = await definition.load()                       (dynamic import)
+// session = await adapter.connect({ env, sdkUrls })       (load SDK, read launch, build features)
+// state: idle -> connecting -> ready | error
 ```
 
 `BridgeState` is an immutable snapshot replaced on every change. `subscribe` and `getState`

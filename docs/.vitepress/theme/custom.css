@@ -30,7 +30,9 @@
 }
 
 /* ```mermaid fences (theme/mermaid-diagram.ts): the source until the diagram is drawn, then the
-   diagram at natural size, scrolled sideways when it is wider than the text column. */
+   diagram sized to the text column. The sources are kept narrow enough for the column, so no
+   scaling artifacts appear on desktop; on phones the natural size scrolls sideways instead of
+   shrinking the labels to a few pixels. */
 .mermaid-source {
   padding: 18px 24px;
   border-radius: 8px;
@@ -48,8 +50,14 @@
 
 .mermaid-diagram svg {
   display: block;
-  max-width: none;
+  max-width: 100%;
   margin: 0 auto;
+}
+
+@media (max-width: 767px) {
+  .mermaid-diagram svg {
+    max-width: none;
+  }
 }
 
 /* Labels are HTML inside the SVG and mermaid sizes their boxes with its own line height; the

@@ -77,42 +77,14 @@ four categories:
 
 ```mermaid
 flowchart TB
-  subgraph core["@unibridge/core (framework-free, zero DOM UI)"]
-    bridge["Bridge + FeatureMap"]
-    drivers["Optional Host Control Drivers<br/>(attached inside lazy adapters)"]
-    chrome["Headless Control Stores<br/>(subscribe + getSnapshot + LIFO stack)"]
-    safeArea["SafeArea Resolver<br/>(override -> host -> CSS env)"]
-    bridge --> drivers
-    drivers --> chrome
-    bridge --> safeArea
-  end
-
-  subgraph react["@unibridge/react"]
-    rProv["UnibridgeProvider / fallbacks"]
-    rHooks["useMainButton, useBackButton,<br/>useControl, useSafeArea"]
-    rSlot["ControlSlot"]
-    rProv --> rHooks
-    rProv --> rSlot
-  end
-
-  subgraph vue["@unibridge/vue"]
-    vProv["createUnibridge / UnibridgeProvider<br/>(provide/inject + scoped slots)"]
-    vComp["useMainButton, useBackButton,<br/>useControl, useSafeArea"]
-    vSlot["ControlSlot"]
-    vProv --> vComp
-    vProv --> vSlot
-  end
-
-  subgraph app["Consumer App (Telegram / VK / MAX / PWA)"]
-    ds["App Design System Components<br/>(Button, BackButton, Modal, Layout)"]
-  end
-
-  chrome --> rProv
-  safeArea --> rProv
-  chrome --> vProv
-  safeArea --> vProv
-  ds -. "injected via IoC" .-> rSlot
-  ds -. "injected via IoC" .-> vSlot
+  core["@unibridge/core (framework-free, zero DOM UI)<br/>Bridge + FeatureMap · host control drivers<br/>headless control stores · safe-area resolver"]
+  react["@unibridge/react<br/>Provider + fallbacks<br/>control hooks · ControlSlot"]
+  vue["@unibridge/vue<br/>createUnibridge / Provider<br/>control composables · ControlSlot"]
+  app["Consumer App (Telegram / VK / MAX / PWA)<br/>design system components<br/>rendered into ControlSlots via IoC"]
+  core --> react
+  core --> vue
+  react -.-> app
+  vue -.-> app
 ```
 
 ### Single-Platform Bundle Isolation Guarantee

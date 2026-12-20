@@ -2,6 +2,14 @@
 
 Important project milestones only. Newest first.
 
+## 2026-12-21: Site diagram fits the column, highlighted runtime flow
+
+Done: the Three-Layer Architecture diagram is redrawn as one node per layer (core → react/vue →
+app, dependency dotted edges), natural size 578×590 inside the 688 px text column — no scaling and
+no horizontal scroll on desktop; on phones it keeps natural size and scrolls inside its container.
+The Runtime flow sketch in `ARCHITECTURE.md` and `docs/how-it-works.md` is now a ```ts fence, so
+Shiki highlights it and it gets the language label.
+
 ## 2026-12-21: Site preload budget and build stamp
 
 Done: mermaid is imported dynamically by `docs/.vitepress/theme/mermaid-diagram.ts`, so only a page
