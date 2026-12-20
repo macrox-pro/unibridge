@@ -1,6 +1,6 @@
 {
   "name": "@unibridge/core",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Unified bridge core for mini-app platforms (Telegram, VK including OK, MAX) with universal types and platform adapters.",
   "license": "MIT",
   "type": "module",

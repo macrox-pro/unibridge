@@ -123,7 +123,7 @@ yarn workspace @unibridge/core npm publish --dry-run
 yarn workspace @unibridge/react npm publish --dry-run
 yarn workspace @unibridge/vue npm publish --dry-run
 yarn workspace @unibridge/signed-payload npm publish --dry-run
-node scripts/check-release-tag.mjs v0.3.0
+node scripts/check-release-tag.mjs v0.4.0
 # What the Release workflow would publish (`skip` for versions already on npm):
 node scripts/publish-packages.mjs --dry-run
 ```
