@@ -166,7 +166,7 @@ export const vkAdapter: PlatformAdapter<VkBridge> = {
     const launch: LaunchInfo = {
       platform: 'vk',
       os,
-      startParam: env.window?.location.hash.replace(/^#/, '') || undefined,
+      startParam: env.rawHash || undefined,
       locale: params.get('vk_language') ?? undefined,
       user: userId && userId !== '0' ? await readUser(userId) : undefined,
       signedPayload: { kind: 'vk-launch-params', raw },

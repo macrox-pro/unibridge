@@ -60,7 +60,11 @@ export interface Bridge {
   readonly platform: AnyPlatformId | undefined
   getState(): BridgeState
   subscribe(listener: () => void): Unsubscribe
-  /** Connects once; later calls return the same promise. */
+  /**
+   * Connects while no attempt is in flight; concurrent calls share one attempt. A failed
+   * attempt clears itself, so a later call retries. After `dispose()` the pending promise
+   * rejects `not_connected` and a later call starts fresh.
+   */
   connect(): Promise<LaunchInfo>
   /** Launch data. Throws `not_connected` before `connect()` resolves. */
   readonly launch: LaunchInfo
@@ -76,10 +80,16 @@ export interface Bridge {
    * connected platform does not match `id`.
    */
   nativeOf<K extends keyof NativeMap>(id: K): NativeMap[K]
+  /**
+   * Drops the session, aborts an in-flight `connect()` (its promise rejects
+   * `not_connected`, a session arriving late is disposed), and notifies subscribers with
+   * the `idle` snapshot. Subscriptions stay; `connect()` can start again.
+   */
   dispose(): void
 }
 
 const NOT_CONNECTED = 'The bridge is not connected yet; await bridge.connect() first'
+const DISPOSED = 'The bridge was disposed while connecting; call connect() again'
 
 export function definePlatform(definition: PlatformDefinition): PlatformDefinition {
   return definition
@@ -95,7 +105,8 @@ export function createBridge(options: CreateBridgeOptions = {}): Bridge {
     ? platforms.find((candidate) => candidate.id === options.force)
     : platforms.find((candidate) => candidate.detect(env))
 
-  const platformId: AnyPlatformId | undefined = definition?.id ?? (fallback ? 'browser' : undefined)
+  // An explicit `force` never falls through to the browser fallback.
+  const platformId: AnyPlatformId | undefined = definition?.id ?? (options.force || !fallback ? undefined : 'browser')
 
   let state: BridgeState = {
     status: 'idle',
@@ -105,6 +116,10 @@ export function createBridge(options: CreateBridgeOptions = {}): Bridge {
   }
   let session: AdapterSession | undefined
   let connecting: Promise<LaunchInfo> | undefined
+  /** Bumped by `dispose()`; an in-flight attempt whose generation is stale gives up. */
+  let generation = 0
+  /** Aborts the in-flight attempt when `dispose()` wins the race against the adapter. */
+  let cancelConnect: ((cause: UnibridgeError) => void) | undefined
   const listeners = new Set<() => void>()
 
   function setState(patch: Partial<BridgeState>): void {
@@ -114,7 +129,7 @@ export function createBridge(options: CreateBridgeOptions = {}): Bridge {
 
   async function resolveAdapter(): Promise<PlatformAdapter> {
     if (definition) return definition.load()
-    if (fallback) return browserAdapter
+    if (!options.force && fallback) return browserAdapter
     throw new UnibridgeError(
       'platform_not_detected',
       options.force
@@ -124,17 +139,29 @@ export function createBridge(options: CreateBridgeOptions = {}): Bridge {
   }
 
   async function run(): Promise<LaunchInfo> {
+    const gen = generation
     setState({ status: 'connecting', error: undefined })
     try {
       const adapter = await resolveAdapter()
-      session = await adapter.connect(context)
+      const next = await adapter.connect(context)
+      if (gen !== generation) {
+        // Superseded by dispose() (or a newer attempt): never adopt this session.
+        next.dispose?.()
+        throw new UnibridgeError('not_connected', DISPOSED)
+      }
+      session = next
       setState({ status: 'ready', launch: session.launch, platform: session.launch.platform })
       return session.launch
     } catch (cause) {
+      if (gen !== generation) {
+        // A stale attempt must not paint state or clear a newer attempt.
+        throw new UnibridgeError('not_connected', DISPOSED)
+      }
       const error =
         cause instanceof UnibridgeError
           ? cause
           : new UnibridgeError('platform_unavailable', 'Failed to connect to the platform', { cause })
+      connecting = undefined // Let a later connect() retry.
       setState({ status: 'error', error })
       throw error
     }
@@ -158,7 +185,12 @@ export function createBridge(options: CreateBridgeOptions = {}): Bridge {
       return () => listeners.delete(listener)
     },
     connect() {
-      connecting ??= run()
+      if (connecting) return connecting
+      const { cancelled, cancel } = cancelSource()
+      cancelConnect = cancel
+      const attempt = run()
+      void attempt.catch(() => {}) // Rejections surface through the race; dispose() may win first.
+      connecting = Promise.race([attempt, cancelled])
       return connecting
     },
     supports: (name) => session?.features[name] !== undefined,
@@ -185,13 +217,25 @@ export function createBridge(options: CreateBridgeOptions = {}): Bridge {
       return current.native as NativeMap[typeof id]
     },
     dispose() {
+      generation += 1
+      cancelConnect?.(new UnibridgeError('not_connected', DISPOSED))
+      cancelConnect = undefined
       session?.dispose?.()
       session = undefined
       connecting = undefined
-      listeners.clear()
-      state = { status: 'idle', platform: platformId, launch: undefined, error: undefined }
+      setState({ status: 'idle', platform: platformId, launch: undefined, error: undefined })
     },
   }
   sessionByBridge.set(bridge, () => session)
   return bridge
+}
+
+/** A promise that only ever rejects; `dispose()` uses it to abort an in-flight attempt. */
+function cancelSource(): { cancelled: Promise<never>; cancel(cause: UnibridgeError): void } {
+  // The executor assigns `reject` synchronously, before `cancelSource` returns.
+  let reject: ((cause: UnibridgeError) => void) | undefined
+  const cancelled = new Promise<never>((_resolve, rej) => {
+    reject = rej
+  })
+  return { cancelled, cancel: (cause) => reject?.(cause) }
 }

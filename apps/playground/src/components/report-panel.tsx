@@ -44,10 +44,20 @@ export function ReportPanel(props: {
           aria-label="Verification report view"
           className="inline-flex rounded-lg border border-mist-200 bg-mist-100/80 p-0.5 dark:border-mist-800 dark:bg-mist-950"
         >
-          <TabButton active={tab === 'checks'} onClick={() => setTab('checks')}>
+          <TabButton
+            id="report-tab-checks"
+            controls="report-panel-checks"
+            active={tab === 'checks'}
+            onClick={() => setTab('checks')}
+          >
             Checks
           </TabButton>
-          <TabButton active={tab === 'json'} onClick={() => setTab('json')}>
+          <TabButton
+            id="report-tab-json"
+            controls="report-panel-json"
+            active={tab === 'json'}
+            onClick={() => setTab('json')}
+          >
             Raw JSON
           </TabButton>
         </div>
@@ -84,7 +94,7 @@ export function ReportPanel(props: {
         . The report stays on this device.
       </p>
 
-      <div role="tabpanel" hidden={tab !== 'checks'}>
+      <div id="report-panel-checks" aria-labelledby="report-tab-checks" role="tabpanel" hidden={tab !== 'checks'}>
         {props.summary ? (
           <div className={cn('flex flex-col', panelGap)}>
             <div className={cn('flex flex-wrap items-center', controlGap)}>
@@ -124,7 +134,7 @@ export function ReportPanel(props: {
         )}
       </div>
 
-      <div role="tabpanel" hidden={tab !== 'json'}>
+      <div id="report-panel-json" aria-labelledby="report-tab-json" role="tabpanel" hidden={tab !== 'json'}>
         <CodeBlock testId="report" className="max-h-[min(65vh,34rem)] min-h-40">
           {props.reportText ?? 'No report yet'}
         </CodeBlock>
@@ -146,11 +156,13 @@ export function SummaryBadges(props: { summary: ReportSummary; className?: strin
   )
 }
 
-function TabButton(props: { active: boolean; onClick: () => void; children: ReactNode }) {
+function TabButton(props: { id: string; controls: string; active: boolean; onClick: () => void; children: ReactNode }) {
   return (
     <button
       type="button"
       role="tab"
+      id={props.id}
+      aria-controls={props.controls}
       aria-selected={props.active}
       onClick={props.onClick}
       className={cn(

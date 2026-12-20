@@ -1,7 +1,7 @@
 import { createBridge, definePlatform, isUnibridgeError } from '@unibridge/core'
 import type { Bridge, DialogState } from '@unibridge/core'
 import { flushPromises, mount } from '@vue/test-utils'
-import { defineComponent, h, nextTick, ref } from 'vue'
+import { defineComponent, h, nextTick, ref, type App } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
 
 import { useBackButton, useControl, useDialog, useMainButton, useSecondaryButton } from './composables'
@@ -50,6 +50,20 @@ function nativeBackBridge(): {
 }
 
 describe('Vue controls', () => {
+  it('does not connect during SSR', () => {
+    const bridge = browserBridge()
+    const provide = vi.fn()
+    const app = { provide, onUnmount: vi.fn() } as unknown as App
+    vi.stubGlobal('window', undefined)
+    try {
+      createUnibridge({ bridge, autoConnect: true }).install?.(app)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+    expect(bridge.getState().status).toBe('idle')
+    expect(provide).toHaveBeenCalled()
+  })
+
   it('createUnibridge plugin provides bridge keys', async () => {
     const bridge = browserBridge()
     const Screen = defineComponent({
@@ -293,7 +307,48 @@ describe('Vue controls', () => {
     await wrapper.get('[data-testid="dlg"]').trigger('click')
     await nextTick()
     expect(wrapper.get('[data-testid="dlg"]').text()).toBe('two')
+    // Resolve the second dialog too: the provider now disposes its controls on unmount,
+    // and a dialog left pending would reject with `request_failed`.
+    await wrapper.get('[data-testid="dlg"]').trigger('click')
+    await nextTick()
+    expect(wrapper.find('[data-testid="dlg"]').exists()).toBe(false)
     wrapper.unmount()
+  })
+
+  it('useBackButton stacks LIFO when a later screen mounts on top', async () => {
+    const { bridge, backButton } = nativeBackBridge()
+    const calls: string[] = []
+    const ScreenA = defineComponent({
+      setup() {
+        useBackButton(() => calls.push('a'))
+        return () => null
+      },
+    })
+    const ScreenB = defineComponent({
+      setup() {
+        useBackButton(() => calls.push('b'))
+        return () => null
+      },
+    })
+    const showB = ref(true)
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          return () => h(UnibridgeProvider, { bridge }, () => [h(ScreenA), showB.value ? h(ScreenB) : null])
+        },
+      }),
+    )
+    await flushPromises()
+    await vi.waitFor(() => expect(backButton.press).toBeDefined())
+    backButton.press?.()
+    expect(calls).toEqual(['b'])
+
+    showB.value = false
+    await flushPromises()
+    backButton.press?.()
+    expect(calls).toEqual(['b', 'a'])
+    wrapper.unmount()
+    expect(backButton.hide).toHaveBeenCalled()
   })
 
   it('useDialog rejects unsupported_feature without renderer', async () => {

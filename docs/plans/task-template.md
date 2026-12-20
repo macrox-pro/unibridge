@@ -1,6 +1,6 @@
 # Task <id>: <title>
 
-State: proposed | planned | building | evaluating | failed | blocked | done
+State: proposed | planned | building | evaluating | failed | blocked | escalated | done
 Attempt: 0
 Owner roles: planner / builder / evaluator (model tiers, see docs/agents/workflow.md)
 

@@ -12,20 +12,27 @@ packages/
       environment.ts     Captures window/location/sessionStorage (fakeable in tests)
       errors.ts          UnibridgeError + codes
       utils.ts           Script loader, media-query theme helper
+      theme.ts           Telegram themeParams slots, syncThemeCss, CSS name resolution
+      safe-area.ts       Layered safe-area resolver + CSS sync
+      storage.ts         Storage validation shared by device/cloud/secure storage
+      dialog.ts          Dialog request validation
+      share.ts           Share request validation
+      location.ts        Location normalization
+      controls/          createControls(): LIFO buttons + FIFO dialog headless stores
       platforms/
         index.ts         getBuiltinPlatforms(): reads compile-time flags
         <id>.ts          PlatformDefinition: detect() + lazy load()
         <id>.adapter.ts  Adapter: connect() -> launch info + features + drivers? + native SDK
         vk.adapter.ts      VK Bridge adapter; OK is the same bridge with a smaller feature set
-        browser.ts       Fallback adapter for plain browsers
+        browser.ts       Fallback adapter for plain browsers (static import, ADR 0008)
       vite/index.ts      unibridge() Vite plugin (entry "@unibridge/core/vite")
       mock/index.ts      createMockBridge() for DEV / e2e (entry "@unibridge/core/mock")
   react/                 @unibridge/react: UnibridgeProvider, ControlSlot, control hooks
   vue/                   @unibridge/vue: createUnibridge plugin, UnibridgeProvider, ControlSlot, composables
   signed-payload/        @unibridge/signed-payload: Node verifySignedPayload (zero runtime deps)
-apps/playground/         Demo app; builds the five variants used by bundle checks
+apps/playground/         Demo app; builds the four bundle-checked variants plus the Pages build
 e2e/                     Playwright: built-variant smoke + mock-host flows
-scripts/                 check-bundles.mjs, clean.mjs
+scripts/                 check-bundles, check-release-tag, publish-packages, build-pages, clean
 docs/                    agent workflow, platform mapping, plans, ADRs
 ```
 
@@ -44,14 +51,18 @@ bridge.connect()                                           (async, once)
 ```
 
 `BridgeState` is an immutable snapshot replaced on every change. `subscribe` and `getState`
-have the shape `useSyncExternalStore` needs, so the React layer is a thin wrapper.
+have the shape `useSyncExternalStore` needs, so the React layer is a thin wrapper. `dispose()`
+notifies subscribers with the `idle` snapshot, aborts an in-flight `connect()` (its promise
+rejects `not_connected`, a session arriving late is disposed), and keeps subscriptions;
+`connect()` retries after a failed attempt.
 
 ## Contracts
 
 - `PlatformDefinition { id, detect(env), load() }`: registration record. `detect` is
   synchronous and cheap; `load` returns the adapter lazily.
 - `PlatformAdapter { id, connect(ctx) }` resolves to
-  `AdapterSession { launch, features, drivers?, native, dispose? }`.
+  `AdapterSession { launch, features, drivers?, native, dispose? }`. Adapters that register
+  host listeners (Telegram `themeChanged`, VK theme/insets) release them in `dispose()`.
 - `FeatureMap`: lifecycle, links, haptics, backButton, closingConfirmation, theme, storage,
   cloudStorage, secureStorage, phone, dialog, qr, share, location, safeArea. Adapters fill only the
   features the live client supports (version gates are applied there).
@@ -96,12 +107,13 @@ have the shape `useSyncExternalStore` needs, so the React layer is a thin wrappe
 The VK bundle includes the OK-host branches, because OK is the same platform. The library itself
 is built without the flags so consumers decide.
 
-Playground scripts: `build:all`, `build:telegram`, `build:vk`, `build:max`.
+Playground scripts: `build:all`, `build:telegram`, `build:vk`, `build:max`, plus `build:pages`
+for the GitHub Pages artifact.
 
 ## Packaging
 
 - ESM only, `sideEffects: false`, Node `>=22.12`.
-- Core builds with Vite library mode (entries `index` and `vite`), externalising
+- Core builds with Vite library mode (entries `index`, `vite`, and `mock`), externalising
   `@vkontakte/*` and `vite`. Declarations come from `tsc --emitDeclarationOnly` into `dist/types`
   because `vite-plugin-dts` does not support TypeScript 7.
 - `@unibridge/react` externalises `react`, `react/jsx-runtime` and `@unibridge/*`.

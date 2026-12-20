@@ -181,6 +181,40 @@ describe('Telegram adapter', () => {
     off()
   })
 
+  it('dispose removes the themeChanged listener and stops theme notifications', async () => {
+    const { env, WebApp } = telegramEnv('9.1')
+    const handlers = new Map<string, Array<(...args: unknown[]) => void>>()
+    WebApp.onEvent.mockImplementation((event: string, handler: (...args: unknown[]) => void) => {
+      const list = handlers.get(event) ?? []
+      list.push(handler)
+      handlers.set(event, list)
+    })
+    WebApp.offEvent.mockImplementation((event: string, handler: (...args: unknown[]) => void) => {
+      const list = handlers.get(event)
+      if (!list) return
+      const index = list.indexOf(handler)
+      if (index >= 0) list.splice(index, 1)
+    })
+    const bridge = createBridge({ env })
+    await bridge.connect()
+    const seen: string[] = []
+    const off = bridge.require('theme').subscribe((scheme) => {
+      seen.push(scheme)
+    })
+    expect((handlers.get('themeChanged') ?? []).length).toBe(1)
+
+    WebApp.themeParams = { bg_color: '#000000', text_color: '#ffffff' }
+    for (const handler of handlers.get('themeChanged') ?? []) handler()
+    expect(seen).toEqual(['dark'])
+
+    bridge.dispose()
+    expect((handlers.get('themeChanged') ?? []).length).toBe(0)
+    WebApp.themeParams = { bg_color: '#111111', text_color: '#eeeeee' }
+    for (const handler of handlers.get('themeChanged') ?? []) handler()
+    expect(seen).toEqual(['dark'])
+    off()
+  })
+
   it('exposes storage, cloudStorage and secureStorage on Telegram 9.1', async () => {
     const { env } = telegramEnv('9.1')
     const bridge = createBridge({ env })

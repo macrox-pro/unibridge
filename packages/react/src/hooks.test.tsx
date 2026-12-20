@@ -1,10 +1,12 @@
 import { createBridge, definePlatform } from '@unibridge/core'
 import { createMockBridge } from '@unibridge/core/mock'
-import type { Bridge, SafeAreaLayers } from '@unibridge/core'
+import type { Bridge, ColorScheme, SafeAreaLayers, ThemeColors } from '@unibridge/core'
 import { act, render, screen, waitFor } from '@testing-library/react'
+import { StrictMode } from 'react'
+import { renderToString } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 
-import { useBackButton, useBridgeState, useFeature, useSafeArea, useThemeColors } from './hooks'
+import { useBackButton, useBridgeState, useColorScheme, useFeature, useSafeArea, useThemeColors } from './hooks'
 import { UnibridgeProvider } from './provider'
 
 function makeBridge(options?: { withCloud?: boolean; withSafeArea?: boolean }): {
@@ -223,12 +225,191 @@ describe('UnibridgeProvider and hooks', () => {
         </p>
       )
     }
-    const view = render(
+    // renderToString separates adjacent text nodes with comment markers; strip them.
+    const html = renderToString(
       <UnibridgeProvider bridge={bridge} autoConnect={false} safeArea={{ insets: { top: 24 } }}>
         <View />
       </UnibridgeProvider>,
+    ).replaceAll('<!-- -->', '')
+    expect(html).toContain('override:24:0')
+  })
+
+  it('useColorScheme re-renders when the host scheme changes', async () => {
+    let scheme: ColorScheme = 'light'
+    const handlers = new Set<(scheme: ColorScheme) => void>()
+    const theme = {
+      colorScheme: () => scheme,
+      colors: () => undefined,
+      subscribe(handler: (scheme: ColorScheme) => void) {
+        handlers.add(handler)
+        return () => handlers.delete(handler)
+      },
+    }
+    const demo = definePlatform({
+      id: 'demo',
+      detect: () => true,
+      load: async () => ({
+        id: 'demo',
+        connect: async () => ({ launch: { platform: 'demo', os: 'web' as const }, features: { theme }, native: {} }),
+      }),
+    })
+    const bridge = createBridge({ platforms: [demo] })
+    function View() {
+      const current = useColorScheme()
+      return <p>{current ?? 'none'}</p>
+    }
+    render(
+      <UnibridgeProvider bridge={bridge}>
+        <View />
+      </UnibridgeProvider>,
     )
-    expect(view.getByText('override:24:0')).toBeTruthy()
+    await waitFor(() => expect(screen.getByText('light')).toBeTruthy())
+    act(() => {
+      scheme = 'dark'
+      for (const handler of handlers) handler(scheme)
+    })
+    expect(screen.getByText('dark')).toBeTruthy()
+  })
+
+  it('useThemeColors keeps a stable snapshot when colors() returns an equal object', async () => {
+    let palette: ThemeColors = { background: '#111111', text: '#eeeeee' }
+    const handlers = new Set<(scheme: ColorScheme) => void>()
+    const theme = {
+      colorScheme: (): ColorScheme => 'light',
+      colors: () => ({ ...palette }),
+      subscribe(handler: (scheme: ColorScheme) => void) {
+        handlers.add(handler)
+        return () => handlers.delete(handler)
+      },
+    }
+    const demo = definePlatform({
+      id: 'demo',
+      detect: () => true,
+      load: async () => ({
+        id: 'demo',
+        connect: async () => ({ launch: { platform: 'demo', os: 'web' as const }, features: { theme }, native: {} }),
+      }),
+    })
+    const bridge = createBridge({ platforms: [demo] })
+    const identities: Array<ThemeColors | undefined> = []
+    function View() {
+      const colors = useThemeColors()
+      identities.push(colors)
+      return <p>{colors?.background ?? 'none'}</p>
+    }
+    render(
+      <UnibridgeProvider bridge={bridge}>
+        <View />
+      </UnibridgeProvider>,
+    )
+    await waitFor(() => expect(screen.getByText('#111111')).toBeTruthy())
+    const stable = identities.at(-1)
+
+    // Same values, fresh identity: the cached snapshot must survive.
+    palette = { background: '#111111', text: '#eeeeee' }
+    act(() => {
+      for (const handler of handlers) handler('light')
+    })
+    expect(identities.at(-1)).toBe(stable)
+    expect(screen.getByText('#111111')).toBeTruthy()
+
+    // A real palette change replaces the snapshot.
+    palette = { background: '#222222', text: '#eeeeee' }
+    act(() => {
+      for (const handler of handlers) handler('light')
+    })
+    expect(screen.getByText('#222222')).toBeTruthy()
+    expect(identities.at(-1)?.background).toBe('#222222')
+  })
+
+  it('disposes a bridge it created on unmount', async () => {
+    const sessionDispose = vi.fn()
+    const demo = definePlatform({
+      id: 'demo',
+      detect: () => true,
+      load: async () => ({
+        id: 'demo',
+        connect: async () => ({
+          launch: { platform: 'demo', os: 'web' as const },
+          features: {},
+          native: {},
+          dispose: sessionDispose,
+        }),
+      }),
+    })
+    const view = render(
+      <UnibridgeProvider options={{ platforms: [demo] }}>
+        <Status />
+      </UnibridgeProvider>,
+    )
+    await waitFor(() => expect(view.getByText(/^ready/)).toBeTruthy())
+    view.unmount()
+    expect(sessionDispose).toHaveBeenCalledTimes(1)
+  })
+
+  it('leaves an app-owned bridge connected on unmount', async () => {
+    const sessionDispose = vi.fn()
+    const demo = definePlatform({
+      id: 'demo',
+      detect: () => true,
+      load: async () => ({
+        id: 'demo',
+        connect: async () => ({
+          launch: { platform: 'demo', os: 'web' as const },
+          features: {},
+          native: {},
+          dispose: sessionDispose,
+        }),
+      }),
+    })
+    const bridge = createBridge({ platforms: [demo] })
+    const view = render(
+      <UnibridgeProvider bridge={bridge}>
+        <Status />
+      </UnibridgeProvider>,
+    )
+    await waitFor(() => expect(bridge.getState().status).toBe('ready'))
+    view.unmount()
+    expect(sessionDispose).not.toHaveBeenCalled()
+    expect(bridge.getState().status).toBe('ready')
+  })
+
+  it('throws invalid_argument when the bridge prop changes', async () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const first = createBridge({ platforms: [], fallback: true })
+    const second = createBridge({ platforms: [], fallback: true })
+    const view = render(
+      <UnibridgeProvider bridge={first}>
+        <p>ok</p>
+      </UnibridgeProvider>,
+    )
+    expect(() =>
+      view.rerender(
+        <UnibridgeProvider bridge={second}>
+          <p>ok</p>
+        </UnibridgeProvider>,
+      ),
+    ).toThrowError(/changed identity/)
+    spy.mockRestore()
+  })
+
+  it('survives StrictMode double mount when it owns the bridge', async () => {
+    const demo = definePlatform({
+      id: 'demo',
+      detect: () => true,
+      load: async () => ({
+        id: 'demo',
+        connect: async () => ({ launch: { platform: 'demo', os: 'web' as const }, features: {}, native: {} }),
+      }),
+    })
+    render(
+      <StrictMode>
+        <UnibridgeProvider options={{ platforms: [demo] }}>
+          <Status />
+        </UnibridgeProvider>
+      </StrictMode>,
+    )
+    await waitFor(() => expect(screen.getByText(/^ready/)).toBeTruthy())
   })
 
   it('provider cssVars writes and clears custom properties', async () => {

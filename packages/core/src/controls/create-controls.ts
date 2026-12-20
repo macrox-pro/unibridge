@@ -1,4 +1,4 @@
-import type { Bridge } from '../bridge'
+import type { Bridge, BridgeStatus } from '../bridge'
 import { getBridgeDrivers, getBridgeSession } from '../bridge'
 import type {
   BackConfig,
@@ -54,22 +54,20 @@ export interface Controls {
 }
 
 function resolveMode(
-  status: string,
+  status: BridgeStatus,
   platform: string | undefined,
   hasNative: boolean,
   options: ControlsOptions,
 ): ControlMode {
-  if (status === 'idle' || status === 'connecting') {
-    if (options.eagerFallback === true && platform === 'browser') return 'fallback'
-    return 'pending'
+  switch (status) {
+    case 'idle':
+    case 'connecting':
+      return options.eagerFallback === true && platform === 'browser' ? 'fallback' : 'pending'
+    case 'error':
+      return options.fallbackOnError === true ? 'fallback' : 'pending'
+    case 'ready':
+      return hasNative ? 'native' : 'fallback'
   }
-  if (status === 'error') {
-    return options.fallbackOnError === true ? 'fallback' : 'pending'
-  }
-  if (status === 'ready') {
-    return hasNative ? 'native' : 'fallback'
-  }
-  return 'pending'
 }
 
 /**

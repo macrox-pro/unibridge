@@ -98,4 +98,16 @@ describe('createControls', () => {
     again.dispose()
     bridge.dispose()
   })
+
+  it('bridge.dispose() returns attached controls to pending', async () => {
+    const bridge = createBridge({ env: fakeEnv(), platforms: [] })
+    const controls = createControls(bridge)
+    await bridge.connect()
+    expect(controls.mainButton.getSnapshot().mode).toBe('fallback')
+    bridge.dispose()
+    expect(controls.mainButton.getSnapshot().mode).toBe('pending')
+    expect(controls.backButton.getSnapshot().mode).toBe('pending')
+    expect(controls.dialog.getSnapshot().mode).toBe('pending')
+    controls.dispose()
+  })
 })

@@ -72,6 +72,7 @@ export function SessionUserPlaque(props: { user: UnibridgeUser | undefined; onCo
           type="button"
           data-testid="copy-user-id"
           title="Copy user id"
+          aria-label="Copy user id"
           onClick={() => props.onCopyId(id)}
           className="block max-w-full cursor-pointer truncate text-left font-mono text-[9px] font-semibold tracking-tight text-mist-950 hover:text-sky-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 dark:text-mist-50 dark:hover:text-sky-300 dark:focus-visible:outline-sky-400"
         >

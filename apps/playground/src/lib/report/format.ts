@@ -1,6 +1,6 @@
 import { isUnibridgeError } from '@unibridge/core'
 
-import type { CheckDisposition, ReportCheck, ReportSummary, VerificationReport } from './types'
+import type { CheckDisposition, ReportCheck, ReportSummary } from './types'
 
 /**
  * `Europe/Moscow` wall time with a fixed `+03:00` offset (Moscow has no DST).
@@ -22,12 +22,6 @@ export function formatCollectedAt(date: Date): string {
     return found.value
   }
   return `${read('year')}-${read('month')}-${read('day')}T${read('hour')}:${read('minute')}:${read('second')}+03:00`
-}
-
-export function reportFilename(report: VerificationReport): string {
-  const platform = report.session.platform ?? 'none'
-  const stamp = report.collectedAt.slice(0, 19).replaceAll(':', '-')
-  return `unibridge-report-${platform}-${stamp}.json`
 }
 
 export function formatProbeLog(check: ReportCheck): string {

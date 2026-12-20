@@ -29,7 +29,8 @@ export function SessionPanel(props: {
         </p>
       ) : null}
 
-      <SessionUserPlaque user={launch?.user} onCopyId={props.onCopyUserId} />
+      {/* Remount per user so the photo-error flag cannot leak between users. */}
+      <SessionUserPlaque key={launch?.user?.id ?? 'none'} user={launch?.user} onCopyId={props.onCopyUserId} />
 
       <dl className={cn('grid grid-cols-2 text-xs', controlGap)}>
         <MetaCell label="OS" value={launch?.os ?? '-'} />

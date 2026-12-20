@@ -1,0 +1,8 @@
+# Actions are pinned to commit SHAs (see docs/release.md). Dependabot moves each pin when its
+# major-version tag advances, so the pins stay current without loosening the supply chain.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

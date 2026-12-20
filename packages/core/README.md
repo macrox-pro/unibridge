@@ -14,11 +14,15 @@ Framework-free core of [unibridge](../../README.md): one typed API over Telegram
   `backButton`, `closingConfirmation`, `theme`, `storage`, `cloudStorage`, `secureStorage`,
   `phone`, `dialog`, `qr`, `share`, `location`, `safeArea`.
 - `createControls(bridge)`: headless host-control stores with app-owned fallbacks.
-- Safe-area helpers: `resolveSafeArea`, `readCssSafeArea`, `syncSafeAreaCss`.
+- Safe-area and theme helpers: `resolveSafeArea`, `syncSafeAreaCss`, `syncThemeCss`.
 - `@unibridge/core/vite`: Vite plugin for single-platform bundles.
 - `UnibridgeError` with stable `code` values and `isUnibridgeError`.
 
-## Usage
+**API reference:** [docs/api.md](../../docs/api.md) — every option, method, feature signature,
+helper, and error code, kept in sync by `docs-coverage.test.ts`. Published at
+`/api` on [the docs site](https://macrox-pro.github.io/unibridge/).
+
+## Lifecycle
 
 ```ts
 import { createBridge, isUnibridgeError } from '@unibridge/core'
@@ -27,65 +31,18 @@ const bridge = createBridge()
 const launch = await bridge.connect() // idle -> connecting -> ready | error
 
 launch.platform // 'telegram' | 'vk' | 'max' | 'browser'
-launch.user // normalised user, if the host provides one
-launch.signedPayload // raw payload; verify it on your backend
-
 const haptics = bridge.feature('haptics') // undefined when unsupported
 haptics?.impact('medium')
 
-try {
-  const phone = bridge.require('phone') // throws `unsupported_feature` when absent
-  await phone.request()
-} catch (error) {
-  if (isUnibridgeError(error)) console.warn(error.code, error.message)
-}
-
-bridge.native() // raw SDK handle
-bridge.nativeOf('telegram') // typed raw SDK; throws `platform_unavailable` on another host
+bridge.dispose() // aborts an in-flight connect, notifies subscribers; connect() can start again
 ```
 
-| Method                      | Missing feature behaviour                  |
-| --------------------------- | ------------------------------------------ |
-| `bridge.feature(name)`      | returns `undefined`                        |
-| `bridge.supports(name)`     | returns `false`                            |
-| `bridge.require(name)`      | throws `unsupported_feature`               |
-| any call before `connect()` | `launch` / `require` throw `not_connected` |
+`connect()` shares one in-flight attempt and retries after a failure. `dispose()` drops the
+session, aborts an in-flight `connect()` (its promise rejects `not_connected`, a session arriving
+late is disposed), notifies subscribers with the `idle` snapshot, and keeps subscriptions.
 
-### Options
-
-`createBridge({ platforms, fallback, force, sdkUrls, env })`: custom platform list, disable the
-browser fallback, force a platform id, override or disable (`false`) SDK script URLs, or inject
-a fake environment in tests.
-
-## Host controls
-
-`createControls(bridge, options?)` returns stores for `backButton`, `mainButton`,
-`secondaryButton` and `dialog`. Each exposes `subscribe` / `getSnapshot` and a `mode`:
-
-| Mode       | Meaning                                                                     |
-| ---------- | --------------------------------------------------------------------------- |
-| `pending`  | The bridge is not ready yet (or SSR); render nothing                        |
-| `native`   | The host drives the control (Telegram buttons, back button on Telegram/MAX) |
-| `fallback` | No native control; render your own component from the snapshot              |
-
-```ts
-import { createBridge, createControls } from '@unibridge/core'
-
-const bridge = createBridge()
-const controls = createControls(bridge)
-void bridge.connect()
-
-// LIFO ownership: the latest acquire wins, release restores the previous one.
-const handle = controls.mainButton.acquire({ text: 'Pay', onClick: pay })
-handle.update({ text: 'Pay', loading: true, onClick: pay })
-handle.release()
-
-await controls.dialog.confirm('Delete?') // native dialog, or the FIFO fallback queue
-```
-
-Options: `{ eagerFallback?: boolean; fallbackOnError?: boolean }`. A fallback dialog needs a
-mounted renderer; otherwise it rejects with `unsupported_feature` (it never calls
-`window.alert`). Design: [docs/architecture/fallback-providers.md](../../docs/architecture/fallback-providers.md).
+Missing-feature behaviour: `feature` → `undefined`, `supports` → `false`, `require` → throws
+`unsupported_feature`, any pre-connect access throws `not_connected`.
 
 ## Single-platform builds
 
@@ -121,15 +78,10 @@ createBridge({ platforms: [...getBuiltinPlatforms(), mine] })
 
 Extend `FeatureMap` through `declare module '@unibridge/core'` for new features.
 
-## Errors
-
-`UnibridgeError.code`: `platform_not_detected`, `platform_unavailable`, `sdk_load_failed`,
-`not_connected`, `unsupported_feature`, `user_declined`, `request_failed`, `invalid_argument`.
-Platform failures keep the original error in `cause`.
-
 ## Dependencies
 
-Runtime: `@vkontakte/vk-bridge` (imported only by the VK adapter chunk). Optional peer: `vite ^8`
-for the plugin.
+Runtime: `@vkontakte/vk-bridge` (imported only by the VK adapter chunk; ADR 0008). Optional peer:
+`vite ^8` for the plugin.
 
-See also [ARCHITECTURE.md](../../ARCHITECTURE.md) and [docs/platforms/mapping.md](../../docs/platforms/mapping.md).
+See also [ARCHITECTURE.md](../../ARCHITECTURE.md), [docs/api.md](../../docs/api.md), and
+[docs/platforms/mapping.md](../../docs/platforms/mapping.md).

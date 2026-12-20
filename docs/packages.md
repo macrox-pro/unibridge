@@ -21,7 +21,7 @@ Source lives in the [GitHub repository](https://github.com/macrox-pro/unibridge)
 ## Vite plugin
 
 A new app adds the plugin in `vite.config.ts`. Getting-started copy of this config:
-[Quick start](/#quick-start).
+[Quick start](./index.md#quick-start).
 
 `unibridge()` keeps every mini-app adapter. Pass `platforms` when the bundle should keep
 only some hosts.
@@ -85,10 +85,10 @@ const bridge = createBridge({ fallback: false })
 With React or Vue, pass the same object as the provider `options` prop
 (`options` in React, `:options` in Vue).
 
-Compile-time flags and the drop of unused adapter chunks: [How it works](/how-it-works#single-platform-builds).
+Compile-time flags and the drop of unused adapter chunks: [How it works](./how-it-works.md#single-platform-builds).
 
 ## Installable PWA
 
 For an installable PWA of the same app, add [`VitePWA`](https://vite-pwa-org.netlify.app/) in
 that Vite config (do not put it inside `@unibridge/*`). Recipe:
-[Host controls and fallbacks §9](/architecture/fallback-providers#9-standalone-pwa-with-vite-pwa).
+[Host controls and fallbacks §9](./architecture/fallback-providers.md#_9-standalone-pwa-with-vite-pwa).

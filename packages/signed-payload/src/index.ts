@@ -8,6 +8,11 @@ export interface SignedPayload {
 
 export type VerifyFailureReason = 'malformed' | 'bad_signature' | 'expired'
 
+/**
+ * `{ ok: true, fields }` carries only authenticated data. For `telegram-init-data` and
+ * `max-init-data` the signature covers every field, for `vk-launch-params` only the
+ * `vk_*` parameters — anything else in the query is not signed and stays out of `fields`.
+ */
 export type VerifyResult = { ok: true; fields: Record<string, string> } | { ok: false; reason: VerifyFailureReason }
 
 export interface VerifyOptions {
@@ -79,7 +84,15 @@ function verifyVkLaunchParams(raw: string, appSecret: string, options: VerifyOpt
     if (age !== true) return { ok: false, reason: age }
   }
 
-  return { ok: true, fields: parsed.fields }
+  // Only the vk_* parameters are covered by the signature; anything else in the query is
+  // attacker-controlled and must not surface as verified data.
+  const fields: Record<string, string> = {}
+  for (const key of vkKeys) {
+    const value = parsed.fields[key]
+    if (value !== undefined) fields[key] = value
+  }
+
+  return { ok: true, fields }
 }
 
 function parsePairs(raw: string, signatureKey: string): ParsedPairs {

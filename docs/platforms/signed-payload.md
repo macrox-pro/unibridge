@@ -28,6 +28,7 @@ if (!result.ok) {
 }
 
 // result.fields is the verified map of decoded strings (no JSON.parse).
+// For vk-launch-params it holds only the signed vk_* parameters.
 ```
 
 Recommended `maxAgeSeconds`: `86400` for Telegram, `3600` for MAX. For VK, check `vk_ts`
@@ -70,9 +71,14 @@ in this recipe.
 1. Reject a leading `?`. `raw` matches `readVkLaunch` (query without `?`).
 2. Parse as above. Keep only keys that start with `vk_`. `sign` is the signature, not a field.
 3. Sort those keys. Re-encode each value with `encodeURIComponent` (space `%20`, comma `%2C`).
+   This matches VK's official JavaScript sample; the docs prose states the same encoding.
 4. Join with `&`. Empty values stay empty (`vk_access_token_settings=`).
 5. HMAC-SHA256 with the protected app key, then base64url without padding.
-6. If `maxAgeSeconds` is on and `vk_ts` is present, check it. Missing `vk_ts` is not an error.
+6. If `maxAgeSeconds` is on and `vk_ts` is present, check it. Missing `vk_ts` is not an error,
+   but it also disables the age check: a captured launch could then be replayed without limit,
+   so prefer hosts that send `vk_ts` and keep `maxAgeSeconds` small.
+7. `fields` contains only the signed `vk_*` parameters. Anything else in the query is not
+   authenticated; parse it from `raw` yourself and treat it as untrusted.
 
 Public VK sample (printed in VK docs; not a secret of this repository): protected key
 `wvl68m4dR1UpLrVRli`, sign `htQFduJpLxz7ribXRZpDFUH-XEUhC9rBPTJkjUFEkRA`. Do not use the

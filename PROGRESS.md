@@ -2,6 +2,38 @@
 
 Important project milestones only. Newest first.
 
+## 2026-12-20: Audit hardening (tasks `r01`–`r08`)
+
+In progress; one task file per slice (task files stay out of git, see the owner rule of
+2026-12-20). Done: `r01` — local editor and agent state is ignored, scripts resolve the repo root
+portably and clean every workspace, publishing is idempotent (`scripts/publish-packages.mjs`),
+Pages builds run lint and unit tests first, GitHub Actions are pinned to commit SHAs and updated
+by Dependabot. Done: `r02` — `dispose()` aborts an in-flight connect (generation counter, late
+sessions are disposed), notifies subscribers with the idle snapshot, keeps subscriptions;
+a failed connect can be retried; `force` with an unregistered platform fails instead of silently
+connecting the browser; `setDriver` hides the outgoing driver; the dialog queue entry is built
+without a placeholder cast. Done: `r03` — `Environment.rawHash` snapshot (VK `startParam` reads
+it), the Telegram session releases its `themeChanged` listener on `dispose()`, a VK launch
+requires a non-empty `sign`, and the cached VK launch is rewritten only when it changes. Done:
+`r04` — `verifySignedPayload` returns only the signed `vk_*` parameters for `vk-launch-params`
+in `fields`; docs and package README state the semantics and the replay risk without `vk_ts`.
+Done: `r05` — one internal snapshot helper per React package, value-stable `useThemeColors`,
+`useMainButton`/`useSecondaryButton` no longer re-drive a native driver for an equal inline
+config (stable `onClick` wrapper), `<ControlSlot>` registers before paint, the provider disposes
+a bridge it created and throws `invalid_argument` on a changed `bridge` prop, tests use a real
+`renderToString` server snapshot. Done: `r06` — the same snapshot helper for Vue, provider
+disposes what it created, typed provider outlets (no `as never`), the plugin skips auto-connect
+during SSR, and parity tests (LIFO back button, safe-area publish, SSR plugin, provider dispose)
+now match React. The Vue FIFO dialog test also drains its queue now that provider unmount
+rejects pending dialogs. Done: `r07` — agent docs match the gate and packages, task files moved
+out of git per the owner rule, ADR 0008 (VK Bridge dependency, browser fallback exemption), the
+canonical `docs/api.md` with a coverage guard test, relative doc links, fixed `#_9-…` site
+anchors, mermaid rendering on the site, and mapping known-gaps refreshed with dates. Done: `r08` —
+pure state updaters and a `catch` around report collection in the playground, an accessible
+fallback dialog (dialog role, Escape, focus), dead code removed, capability marks typed, e2e now
+covers theme CSS variables, storage rows, the back-button fallback and the fallback dialog
+(17 e2e total). All eight audit-hardening tasks (`r01`–`r08`) are implemented and green.
+
 ## 2026-12-16: GitHub Pages docs + playground
 
 Done: VitePress docs and the playground are published on GitHub Pages at

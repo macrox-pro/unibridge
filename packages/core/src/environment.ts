@@ -12,12 +12,13 @@ function safeSession(win: Window | undefined): Storage | undefined {
 export function createEnvironment(win?: Window & typeof globalThis): Environment {
   const target = win ?? (typeof window === 'undefined' ? undefined : window)
   const rawSearch = target?.location?.search ?? ''
-  const rawHash = target?.location?.hash ?? ''
+  const rawHash = (target?.location?.hash ?? '').replace(/^#/, '')
   return {
     window: target,
     rawSearch,
     search: new URLSearchParams(rawSearch),
-    hash: new URLSearchParams(rawHash.replace(/^#/, '')),
+    rawHash,
+    hash: new URLSearchParams(rawHash),
     session: safeSession(target),
   }
 }

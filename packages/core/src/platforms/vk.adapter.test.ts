@@ -57,6 +57,15 @@ describe('VK and OK adapter', () => {
     expect(bridge.require('theme').colors()).toBeUndefined()
   })
 
+  it('startParam is read from the environment snapshot', async () => {
+    const env = fakeEnv({ search: query, hash: '#promo' })
+    const bridge = createBridge({ env })
+    const win = env.window as unknown as { location: { hash: string } }
+    win.location.hash = '#changed-after-create'
+    const launch = await bridge.connect()
+    expect(launch.startParam).toBe('promo')
+  })
+
   it('unsubscribes theme and safeArea listeners when disposed', async () => {
     const bridge = createBridge({ env: fakeEnv({ search: query }) })
     await bridge.connect()

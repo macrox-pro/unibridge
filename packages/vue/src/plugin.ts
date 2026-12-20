@@ -49,7 +49,8 @@ export function createUnibridge(pluginOptions: CreateUnibridgeOptions = {}): Plu
       app.provide(CONTROLS_KEY, controls)
       app.provide(SAFE_AREA_INSETS_KEY, pluginOptions.safeArea?.insets)
 
-      if (pluginOptions.autoConnect !== false) {
+      // Connecting touches the host SDK: never during SSR (no window, no adapter side effects).
+      if (typeof window !== 'undefined' && pluginOptions.autoConnect !== false) {
         bridge.connect().catch(() => {
           // Failure is exposed through useBridgeState().error.
         })

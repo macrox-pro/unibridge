@@ -239,6 +239,45 @@ describe('S09 OK host', () => {
   })
 })
 
+describe('S10 VK unsigned params', () => {
+  const secret = 'wvl68m4dR1UpLrVRli'
+
+  /** The official algorithm signs only the sorted `vk_*` parameters. */
+  function signVk(fields: Record<string, string>): string {
+    const check = Object.keys(fields)
+      .filter((key) => key.startsWith('vk_'))
+      .toSorted()
+      .map((key) => `${key}=${encodeURIComponent(fields[key] ?? '')}`)
+      .join('&')
+    return createHmac('sha256', secret)
+      .update(check)
+      .digest('base64')
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=+$/g, '')
+  }
+
+  it('fields keeps only vk_* parameters', () => {
+    const raw = `vk_app_id=1&vk_user_id=7&sign=${signVk({ vk_app_id: '1', vk_user_id: '7' })}`
+    expect(verifySignedPayload({ kind: 'vk-launch-params', raw }, secret, NO_AGE)).toEqual({
+      ok: true,
+      fields: { vk_app_id: '1', vk_user_id: '7' },
+    })
+  })
+
+  it('an appended unsigned parameter stays out of fields', () => {
+    const raw = `vk_app_id=1&vk_user_id=7&user_id=999&first_name=Injected&sign=${signVk({
+      vk_app_id: '1',
+      vk_user_id: '7',
+    })}`
+    const result = verifySignedPayload({ kind: 'vk-launch-params', raw }, secret, NO_AGE)
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(Object.keys(result.fields).toSorted()).toEqual(['vk_app_id', 'vk_user_id'])
+    }
+  })
+})
+
 /** Independent HMAC used only to freeze expected hashes in tests. */
 function initDataHash(botToken: string, fields: Record<string, string>): string {
   const check = Object.keys(fields)

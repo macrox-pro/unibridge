@@ -13,4 +13,9 @@ const result = verifySignedPayload({ kind: 'telegram-init-data', raw: initData }
 })
 ```
 
+On success, `result.fields` carries only **authenticated** data. `telegram-init-data` and
+`max-init-data` sign every field, so `fields` is the full decoded map. `vk-launch-params` signs
+only the `vk_*` parameters — any other query parameter is not covered by the signature and stays
+out of `fields`.
+
 Docs: [signed-payload.md](../../docs/platforms/signed-payload.md).

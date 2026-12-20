@@ -9,7 +9,6 @@ import {
   collectVerificationReport,
   formatCollectedAt,
   formatError,
-  reportFilename,
   runSafeProbes,
   summarizeChecks,
   type ReportSnapshot,
@@ -202,7 +201,6 @@ describe('buildVerificationReport', () => {
     for (const name of FEATURE_NAMES) {
       expect(report.capabilities[name]).toBeDefined()
     }
-    expect(reportFilename(report)).toBe('unibridge-report-telegram-2026-12-15T00-00-00.json')
   })
 
   it('scopes platform-option human checks to the connected host', () => {

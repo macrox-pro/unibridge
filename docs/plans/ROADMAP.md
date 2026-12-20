@@ -6,7 +6,7 @@ Ordered backlog. The human reorders; the planner turns the top item into a task 
 
 - Monorepo: Yarn 4 + node_modules, Vite 8, TypeScript 7, Vitest, oxlint, prettier.
 - Core: types, bridge, detection, adapters for Telegram, MAX, VK (OK is the same bridge), browser fallback.
-- Vite plugin and five playground build variants with bundle check.
+- Vite plugin and four bundle-checked playground variants (`all`, `telegram`, `vk`, `max`) with bundle check.
 - React: provider and hooks.
 
 ## Done (universal contract slice)
@@ -85,12 +85,28 @@ Ordered backlog. The human reorders; the planner turns the top item into a task 
 - Workflow `.github/workflows/pages.yml`. Human one-time: Settings → Pages → Source = GitHub Actions
   (see [docs/release.md](../release.md)).
 
+## Done (audit hardening, 2026-12-20)
+
+- Bridge lifecycle: `dispose()` aborts an in-flight connect, notifies subscribers, and late
+  sessions are disposed; `connect()` retries after a failure; `force` never falls back to browser.
+- Telegram releases `themeChanged` on dispose; VK launch requires a non-empty `sign` and reads
+  `startParam` from the environment snapshot.
+- `verifySignedPayload` returns only signed `vk_*` parameters for `vk-launch-params`.
+- React/Vue: providers dispose what they create, `ControlSlot` registers before paint, button
+  hooks no longer re-drive native drivers for equal configs; SSR tests via `renderToString`.
+- Tooling: idempotent publish script, SHA-pinned Actions + Dependabot, portable scripts,
+  `UNIBRIDGE_SITE_BASE`, Pages builds run lint and unit tests first.
+- Docs: ADR 0008 (runtime footprint), canonical [API reference](../../docs/api.md), agent-doc
+  gate lists include e2e.
+
 ## Next
 
 _(empty — pick from Later or a new slice)_
 
 ## Later
 
-- Human checklist in real clients (deferred). Playground console and `docs/platforms/manual-verification.md` are already on main.
+- Human checklist in real clients. The console and `docs/platforms/manual-verification.md` are
+  published; what remains manual is executing the checklist inside real Telegram, VK (OK), MAX
+  clients and recording Pass/Fail.
 - Payments: Telegram `openInvoice` vs VK pay/order boxes; no shared model yet ([CONCEPTION.md](../../CONCEPTION.md) non-goal until clear).
 - Examples per platform, size budget gate per variant.

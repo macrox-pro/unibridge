@@ -99,6 +99,106 @@ describe('React controls', () => {
     view.unmount()
   })
 
+  it('a later-mounted slot does not duplicate the provider fallback', async () => {
+    const bridge = browserBridge()
+    function MainFallback() {
+      return <button type="button" data-testid="late-provider-main" />
+    }
+    function Screen() {
+      useMainButton({ text: 'Late', onClick: () => {} })
+      return (
+        <ControlSlot
+          name="mainButton"
+          render={(state) => (
+            <button type="button" data-testid="late-slot-main">
+              {state.text}
+            </button>
+          )}
+        />
+      )
+    }
+    function App({ show }: { show: boolean }) {
+      return (
+        <UnibridgeProvider bridge={bridge} fallbacks={{ mainButton: MainFallback }}>
+          {show ? <Screen /> : null}
+        </UnibridgeProvider>
+      )
+    }
+    const view = render(<App show={false} />)
+    await waitFor(() => expect(bridge.getState().status).toBe('ready'))
+    act(() => view.rerender(<App show={true} />))
+    expect(view.queryByTestId('late-provider-main')).toBeNull()
+    expect(view.getByTestId('late-slot-main').textContent).toBe('Late')
+    view.unmount()
+  })
+
+  it('does not re-drive the native driver for an equal inline config', async () => {
+    const sync = vi.fn()
+    const hide = vi.fn()
+    let press: (() => void) | undefined
+    const demo = definePlatform({
+      id: 'demo',
+      detect: () => true,
+      load: async () => ({
+        id: 'demo',
+        connect: async () => ({
+          launch: { platform: 'demo', os: 'web' as const },
+          features: {},
+          drivers: {
+            mainButton: {
+              sync,
+              hide,
+              onClick(handler: () => void) {
+                press = handler
+                return () => {
+                  if (press === handler) press = undefined
+                }
+              },
+            },
+          },
+          native: {},
+        }),
+      }),
+    })
+    const bridge = createBridge({ platforms: [demo] })
+    const clicks = vi.fn()
+    function Screen({ label }: { label: string }) {
+      useMainButton({ text: label, onClick: clicks })
+      return null
+    }
+    const view = render(
+      <UnibridgeProvider bridge={bridge}>
+        <Screen label="Save" />
+      </UnibridgeProvider>,
+    )
+    await waitFor(() => expect(bridge.getState().status).toBe('ready'))
+    await waitFor(() => expect(sync).toHaveBeenCalled())
+    const syncsAfterMount = sync.mock.calls.length
+
+    // Same display fields, new inline object: the driver must not be re-driven.
+    view.rerender(
+      <UnibridgeProvider bridge={bridge}>
+        <Screen label="Save" />
+      </UnibridgeProvider>,
+    )
+    expect(sync.mock.calls.length).toBe(syncsAfterMount)
+
+    // A real display change drives the driver again.
+    view.rerender(
+      <UnibridgeProvider bridge={bridge}>
+        <Screen label="Send" />
+      </UnibridgeProvider>,
+    )
+    const last = sync.mock.calls.at(-1)?.[0]
+    expect(last?.text).toBe('Send')
+
+    // The stable wrapper dispatches the latest inline handler.
+    act(() => press?.())
+    expect(clicks).toHaveBeenCalledTimes(1)
+    view.unmount()
+    expect(hide).toHaveBeenCalled()
+  })
+
   it('ControlSlot returns null when inactive or not in fallback mode', async () => {
     const { bridge } = nativeBackBridge()
     function Screen() {
@@ -129,7 +229,7 @@ describe('React controls', () => {
       </UnibridgeProvider>,
     )
     await waitFor(() => expect(screen.getByTestId('mode').textContent).toBe('fallback'))
-    expect(snaps[0]?.startsWith('pending:') || snaps[0]?.startsWith('fallback:')).toBe(true)
+    expect(snaps[0]).toBe('pending:false:')
   })
 
   it('useMainButton and useSecondaryButton stack LIFO and keep a stable click handler', async () => {

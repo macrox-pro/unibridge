@@ -2,9 +2,10 @@
 // contain the code of its platforms and none of the code of the other platforms.
 // Run `yarn build:apps` first. Silent on success; prints every violation on failure.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-const root = new URL('..', import.meta.url).pathname
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const distRoot = join(root, 'apps/playground/dist')
 
 /** Strings that only exist in the code of one platform family. */

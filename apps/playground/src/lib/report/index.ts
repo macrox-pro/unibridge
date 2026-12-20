@@ -10,7 +10,7 @@ export {
   type ReportSummary,
   type VerificationReport,
 } from './types'
-export { formatCollectedAt, formatError, formatProbeLog, reportFilename, summarizeChecks } from './format'
+export { formatCollectedAt, formatError, formatProbeLog, summarizeChecks } from './format'
 export { PROBE_IDS, runSafeProbes } from './probes'
 export { buildHumanChecks } from './human-checks'
 export { buildVerificationReport, capabilityMarks, collectVerificationReport } from './build'

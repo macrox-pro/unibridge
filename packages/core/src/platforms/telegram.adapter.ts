@@ -355,7 +355,7 @@ function buildDrivers(webApp: TelegramWebApp): ControlDrivers | undefined {
   return drivers.mainButton || drivers.secondaryButton ? drivers : undefined
 }
 
-function buildFeatures(webApp: TelegramWebApp): Partial<FeatureMap> {
+function buildFeatures(webApp: TelegramWebApp): { features: Partial<FeatureMap>; dispose: () => void } {
   let colors: ThemeColors | undefined = mapTelegramThemeParams(webApp.themeParams)
   const themeHandlers = new Set<(scheme: 'light' | 'dark') => void>()
   const onThemeChanged = () => {
@@ -364,6 +364,12 @@ function buildFeatures(webApp: TelegramWebApp): Partial<FeatureMap> {
     for (const handler of themeHandlers) handler(scheme)
   }
   webApp.onEvent('themeChanged', onThemeChanged)
+  // `window.Telegram.WebApp` is a page-global singleton: release the listener so
+  // createBridge/dispose cycles do not accumulate handlers.
+  const dispose = () => {
+    webApp.offEvent('themeChanged', onThemeChanged)
+    themeHandlers.clear()
+  }
   const theme: ThemeFeature = {
     colorScheme: () => webApp.colorScheme,
     colors: () => colors,
@@ -443,7 +449,7 @@ function buildFeatures(webApp: TelegramWebApp): Partial<FeatureMap> {
     features.secureStorage = createStorage({ maxKeys: 10 }, wrapCallbackStorage(webApp.SecureStorage))
   }
 
-  return features
+  return { features, dispose }
 }
 
 function readStartParam(webApp: TelegramWebApp, env: Environment): string | undefined {
@@ -455,6 +461,7 @@ export const telegramAdapter: PlatformAdapter<TelegramWebApp> = {
   async connect({ env, sdkUrls }): Promise<AdapterSession<TelegramWebApp>> {
     const webApp = await ensureSdk(env, sdkUrls.telegram ?? TELEGRAM_SDK_URL, getWebApp, 'window.Telegram.WebApp')
     const chat = readChatExtras(webApp.initDataUnsafe)
+    const { features, dispose } = buildFeatures(webApp)
     const launch: LaunchInfo = {
       platform: 'telegram',
       os: mapOs(webApp.platform),
@@ -467,9 +474,10 @@ export const telegramAdapter: PlatformAdapter<TelegramWebApp> = {
     }
     return {
       launch,
-      features: buildFeatures(webApp),
+      features,
       drivers: buildDrivers(webApp),
       native: webApp,
+      dispose,
     }
   },
 }

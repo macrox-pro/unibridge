@@ -9,6 +9,8 @@ Public packages: [`@unibridge/core`](https://www.npmjs.com/package/@unibridge/co
 Publishing is **tag-driven**: push a semver git tag `vX.Y.Z`. GitHub Actions runs
 `.github/workflows/release.yml`, verifies the repo, and publishes every public package with npm
 provenance via [Trusted Publishing (OIDC)](https://docs.npmjs.com/trusted-publishers/).
+`scripts/publish-packages.mjs` publishes only the packages missing from npm, so a run that failed
+halfway can simply be re-run.
 
 GitHub repo (`macrox-pro/unibridge`) and npm org (`unibridge`) are independent.
 
@@ -73,6 +75,12 @@ Repo → **Settings** → **Actions** → **General**:
 - Workflow permissions: **Read and write** is enough for CI; the release job only needs
   `contents: read` + `id-token: write` (set in the workflow).
 
+### 4. Action pins
+
+Every workflow pins its actions to a commit SHA and names the tag in a trailing comment
+(`uses: actions/checkout@<sha> # v7`). [Dependabot](../.github/dependabot.yml) opens a pull request
+when a tag advances; review it and merge to move the pin.
+
 ## How to cut a release
 
 1. Bump **all** public packages to the same version (keep them locked together):
@@ -90,7 +98,8 @@ git push origin vX.Y.Z
 
 4. Watch the **Release** workflow. On success, packages appear on npm as
    `@unibridge/core@X.Y.Z`, `@unibridge/react@X.Y.Z`, `@unibridge/vue@X.Y.Z`, and
-   `@unibridge/signed-payload@X.Y.Z`.
+   `@unibridge/signed-payload@X.Y.Z`. If the run fails after some packages were published, re-run
+   the job: packages already on npm are skipped.
 
 The workflow fails if the tag is not `vX.Y.Z` or if any public package version differs from the tag
 (`scripts/check-release-tag.mjs`).
@@ -115,6 +124,8 @@ yarn workspace @unibridge/react npm publish --dry-run
 yarn workspace @unibridge/vue npm publish --dry-run
 yarn workspace @unibridge/signed-payload npm publish --dry-run
 node scripts/check-release-tag.mjs v0.3.0
+# What the Release workflow would publish (`skip` for versions already on npm):
+node scripts/publish-packages.mjs --dry-run
 ```
 
 ## GitHub Pages (docs + playground)
@@ -122,10 +133,11 @@ node scripts/check-release-tag.mjs v0.3.0
 Project site URL: [https://macrox-pro.github.io/unibridge/](https://macrox-pro.github.io/unibridge/).
 Playground: [https://macrox-pro.github.io/unibridge/playground/](https://macrox-pro.github.io/unibridge/playground/).
 
-Workflow: [`.github/workflows/pages.yml`](../.github/workflows/pages.yml) builds with
-`yarn build:packages` + `yarn pages:build` (VitePress → `site/`, playground `all` variant →
-`site/playground/` with Vite `base` `/unibridge/playground/`), uploads the artifact, and
-deploys with `actions/deploy-pages`.
+Workflow: [`.github/workflows/pages.yml`](../.github/workflows/pages.yml) runs lint and unit
+tests, then builds with `yarn build:packages` + `yarn pages:build` (VitePress → `site/`, playground
+`all` variant → `site/playground/`), uploads the artifact, and deploys with `actions/deploy-pages`.
+The path prefix comes from `UNIBRIDGE_SITE_BASE`; the workflow sets it to `/<repository>/`, so the
+playground base is `/unibridge/playground/` for this repository.
 
 ### One-time human step (required)
 

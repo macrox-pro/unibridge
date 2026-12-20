@@ -46,7 +46,7 @@ Decision:
     registry or layout `<ControlSlot>` / render-prop, and headless hooks. `<ControlSlot>` renders
     `null` when `mode !== 'fallback'` or the control is inactive.
   - `@unibridge/vue`: `shallowRef` + `onScopeDispose`, `provide`/`inject` plugin or provider with
-    idiomatic named scoped slots (`#main-button="state"`), component registry, and composables
+    idiomatic named scoped slots (`#mainButton="state"`), component registry, and composables
     (next roadmap slice).
 - **Resolve `safeArea` in layers.** Precedence: developer override → live host insets (Telegram,
   VK) → CSS `env(safe-area-inset-*)` (MAX, browser/PWA). Expose both a reactive snapshot API and

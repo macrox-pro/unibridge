@@ -4,7 +4,7 @@ How to handle UI-adjacent capabilities (`safeArea`, `backButton`, `mainButton`,
 `secondaryButton`, `dialog`) when an application runs across Telegram, VK/OK, MAX, and standalone
 browsers / PWAs — without shipping an opinionated UI kit and without coupling logic to React.
 
-See also: [Why unibridge](/conception), [How it works](/how-it-works), [Packages](/packages).
+See also: [Why unibridge](../conception.md), [How it works](../how-it-works.md), [Packages](../packages.md).
 
 ## 1. Problem
 
@@ -117,8 +117,8 @@ flowchart TB
 
 ### Single-Platform Bundle Isolation Guarantee
 
-Single-platform builds (see [How it works](/how-it-works#single-platform-builds) and
-[Packages](/packages#single-platform-builds)):
+Single-platform builds (see [How it works](../how-it-works.md#single-platform-builds) and
+[Packages](../packages.md#single-platform-builds)):
 
 - Adapters are loaded only via dynamic `import()` inside `platforms/<id>.ts`.
 - Native control drivers (for example Telegram `MainButton` / `SecondaryButton`) MUST be created

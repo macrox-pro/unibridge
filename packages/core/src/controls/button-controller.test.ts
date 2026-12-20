@@ -102,6 +102,32 @@ describe('ButtonController', () => {
     expect(driver.hidden).toBeGreaterThan(before)
   })
 
+  it('hides the previous driver when swapping in native mode', () => {
+    const first = fakeDriver()
+    const second = fakeDriver()
+    const controller = new ButtonController()
+    controller.setDriver(first)
+    controller.setMode('native')
+    controller.acquire({ text: 'Save', onClick: () => {} })
+    expect(first.states.at(-1)?.visible).toBe(true)
+    controller.setDriver(second)
+    expect(first.hidden).toBeGreaterThan(0)
+    expect(second.states.at(-1)?.visible).toBe(true)
+  })
+
+  it('the same driver is a no-op', () => {
+    const driver = fakeDriver()
+    const controller = new ButtonController()
+    controller.setDriver(driver)
+    controller.setMode('native')
+    controller.acquire({ text: 'Save', onClick: () => {} })
+    const syncsBefore = driver.states.length
+    const hiddenBefore = driver.hidden
+    controller.setDriver(driver)
+    expect(driver.states.length).toBe(syncsBefore)
+    expect(driver.hidden).toBe(hiddenBefore)
+  })
+
   it('tracks active slots', () => {
     const controller = new ButtonController()
     expect(controller.hasActiveSlot()).toBe(false)

@@ -46,5 +46,5 @@ export function usePlaygroundLog() {
     [appendLog],
   )
 
-  return { log, setLog, appendLog, clearLog, replaceLog, runAction, copyText }
+  return { log, appendLog, clearLog, replaceLog, runAction, copyText }
 }

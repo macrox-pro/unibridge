@@ -14,8 +14,9 @@ supported mini-app platforms and lets the build include only the platforms it ne
 
 - `@unibridge/core`: framework-free core. Universal types, platform detection, adapters,
   a state store, and a Vite plugin for single-platform builds.
-- `@unibridge/react`: provider and hooks over the core state. A Vue package follows later
-  on the same core contract.
+- `@unibridge/react`: provider and hooks over the core state.
+- `@unibridge/vue`: plugin, provider, and composables on the same core contract.
+- `@unibridge/signed-payload`: Node-only verification of `launch.signedPayload` for backends.
 
 Scope is the bridge (launch data, lifecycle, haptics, back button, theme, storage, phone,
 links) and framework integration. UI components are out of scope.
@@ -33,7 +34,7 @@ links) and framework integration. UI components are out of scope.
    Applications can add platforms and extend `FeatureMap` through module augmentation.
 5. **Trust boundary is explicit.** Client-side user data is never trusted. The raw signed
    payload is exposed (`launch.signedPayload`) so a backend can verify it.
-6. **Modern toolchain only.** Vite, TypeScript, React at current stable versions; ESM only.
+6. **Modern toolchain only.** Vite, TypeScript, React / Vue at current stable versions; ESM only.
 
 ## Non-goals
 
@@ -58,6 +59,6 @@ coding model implements. Roles and model tiers are defined in `docs/agents/workf
 ## Success criteria for v0
 
 - Telegram, VK (including an OK host) and MAX launch data and the universal features work through one API.
-- A playground app builds in five variants; single-platform bundles contain no code of other platforms (checked by `yarn check:bundles`).
+- A playground app builds in four bundle-checked variants (`all`, `telegram`, `vk`, `max`) plus the Pages build; single-platform bundles contain no code of other platforms (checked by `yarn check:bundles`).
 - A custom platform can be added without changing the library.
 - The React package exposes state through `useSyncExternalStore` with no tearing.

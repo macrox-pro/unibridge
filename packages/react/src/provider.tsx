@@ -1,4 +1,4 @@
-import { createBridge, createControls, syncSafeAreaCss, syncThemeCss } from '@unibridge/core'
+import { createBridge, createControls, syncSafeAreaCss, syncThemeCss, UnibridgeError } from '@unibridge/core'
 import type {
   BackState,
   Bridge,
@@ -131,12 +131,20 @@ export function UnibridgeProvider({
   fallbacks,
   children,
 }: UnibridgeProviderProps) {
-  // `options` is read once on mount; pass a ready-made `bridge` to change it later.
+  // `options` and the bridge the provider owns are read once on mount. The `bridge` prop
+  // cannot change identity afterwards: controls stay bound to the first bridge.
   const [created] = useState(() => (bridge ? undefined : createBridge(options)))
   const instance = bridge ?? created
   if (!instance) throw new Error('UnibridgeProvider needs a `bridge` prop from the first render onward')
-
   const [controls] = useState(() => createControls(instance, controlsOptions))
+  // The first bridge is the only one controls and the context ever see.
+  const [firstInstance] = useState(instance)
+  if (bridge !== undefined && bridge !== firstInstance) {
+    throw new UnibridgeError(
+      'invalid_argument',
+      'The `bridge` prop changed identity after mount; controls and context stay bound to the first bridge',
+    )
+  }
 
   useEffect(() => {
     if (autoConnect)
@@ -144,6 +152,9 @@ export function UnibridgeProvider({
         // The failure is exposed through `useBridgeState().error`.
       })
   }, [instance, autoConnect])
+
+  // The provider disposes only the bridge it created; an app-owned bridge is never released.
+  useEffect(() => () => created?.dispose(), [created])
 
   useEffect(() => {
     if (!safeArea?.cssVars) return undefined

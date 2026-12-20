@@ -24,13 +24,17 @@ createRoot(document.getElementById('root')!).render(
 
 | Prop          | Purpose                                                                                                            |
 | ------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `bridge`      | Ready-made bridge; takes precedence over `options`                                                                 |
+| `bridge`      | Ready-made bridge; takes precedence over `options`. Read once: changing the identity throws `invalid_argument`     |
 | `options`     | `createBridge` options, read once on mount                                                                         |
 | `autoConnect` | Start connecting on mount (default `true`)                                                                         |
 | `safeArea`    | `{ insets?, cssVars? }`: overrides and optional `--ub-safe-*` CSS variables                                        |
 | `theme`       | `{ cssVars? }`: optional host colors as CSS vars (`true` → `--ub-theme-*`, or `{ prefix, vars, platforms }`)       |
 | `controls`    | `createControls` options (`eagerFallback`, `fallbackOnError`)                                                      |
 | `fallbacks`   | Components rendered when a control is in `fallback` mode (`backButton`, `mainButton`, `secondaryButton`, `dialog`) |
+
+**Ownership.** When the provider creates the bridge itself (no `bridge` prop), it disposes that
+bridge on unmount. A bridge passed as a prop is app-owned: unmounting the provider leaves it
+connected.
 
 ## Hooks
 
@@ -80,7 +84,8 @@ Choose where to render fallbacks:
 <UnibridgeProvider fallbacks={{ dialog: MyDialog }}>
 ```
 
-A mounted `<ControlSlot>` suppresses the provider's duplicate for the same control. For exit
+A mounted `<ControlSlot>` suppresses the provider's duplicate for the same control; it registers
+during the commit phase, so a later-mounted slot never paints the duplicate frame. For exit
 animations or custom visibility, read `useControl(name)` and render yourself. unibridge ships no
 visual components.
 

@@ -1,12 +1,11 @@
 import { createBridge, createControls, syncSafeAreaCss, syncThemeCss } from '@unibridge/core'
 import type {
-  BackState,
   Bridge,
-  ButtonState,
+  ControlName,
   Controls,
+  ControlStateMap,
   ControlsOptions,
   CreateBridgeOptions,
-  DialogState,
 } from '@unibridge/core'
 import {
   defineComponent,
@@ -18,10 +17,12 @@ import {
   shallowRef,
   type Component,
   type PropType,
+  type ShallowRef,
   type VNodeChild,
 } from 'vue'
 
 import { shouldRenderFallback } from './control-slot'
+import { sameControlState } from './control-snapshot'
 import { BRIDGE_KEY, CONTROLS_KEY, SAFE_AREA_INSETS_KEY } from './keys'
 import type { UnibridgeSafeAreaOptions, UnibridgeThemeOptions } from './plugin'
 
@@ -44,23 +45,30 @@ export interface UnibridgeProviderProps {
   fallbacks?: ControlFallbacks
 }
 
-function useOutletState(controls: Controls, name: 'backButton' | 'mainButton' | 'secondaryButton' | 'dialog') {
+interface ControlOutlet<K extends ControlName> {
+  snap: ShallowRef<{ state: ControlStateMap[K]; hasSlot: boolean }>
+  off: () => void
+}
+
+function useOutletState<K extends ControlName>(controls: Controls, name: K): ControlOutlet<K> {
   const snap = shallowRef({
-    state: controls[name].getSnapshot(),
+    state: controls[name].getSnapshot() as ControlStateMap[K],
     hasSlot: controls[name].hasActiveSlot(),
   })
   function pull(): void {
-    snap.value = {
-      state: controls[name].getSnapshot(),
-      hasSlot: controls[name].hasActiveSlot(),
-    }
+    const next = controls[name].getSnapshot() as ControlStateMap[K]
+    const hasSlot = controls[name].hasActiveSlot()
+    const current = snap.value
+    if (current.hasSlot === hasSlot && sameControlState(name, current.state, next)) return
+    snap.value = { state: next, hasSlot }
   }
   const off = controls[name].subscribe(pull)
   return { snap, off }
 }
 
 /**
- * Nested / test-friendly provider. Props match `@unibridge/react` UnibridgeProvider.
+ * Nested / test-friendly provider. Props match `@unibridge/react` UnibridgeProvider and are
+ * read once in `setup`; the `bridge` prop is expected to stay the same instance.
  * Named scoped slots: `#backButton`, `#mainButton`, `#secondaryButton`, `#dialog`.
  */
 export const UnibridgeProvider = defineComponent({
@@ -121,21 +129,21 @@ export const UnibridgeProvider = defineComponent({
       secondary.off()
       dialog.off()
       controlsStore.detach()
+      // The provider owns what it created: release the stores, then the bridge.
+      controlsStore.dispose()
+      if (created) bridge.dispose()
     })
 
-    function renderOutlet(
-      name: 'backButton' | 'mainButton' | 'secondaryButton' | 'dialog',
-      outlet: { snap: { value: { state: BackState | ButtonState | DialogState; hasSlot: boolean } } },
-    ): VNodeChild {
+    function renderOutlet<K extends ControlName>(name: K, outlet: ControlOutlet<K>): VNodeChild {
       const { state, hasSlot } = outlet.snap.value
-      if (!shouldRenderFallback(name, state as never, hasSlot)) return null
+      if (!shouldRenderFallback(name, state, hasSlot)) return null
 
       const slot = slots[name]
       if (slot) return slot(state) ?? null
 
       const Fallback = props.fallbacks?.[name]
       if (!Fallback) return null
-      return h(Fallback, state as never)
+      return h(Fallback, state)
     }
 
     return (): VNodeChild =>

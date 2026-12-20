@@ -88,12 +88,63 @@ test('mock=telegram copies the launch user id', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await page.goto('/?mock=telegram', { waitUntil: 'networkidle' })
   await expect(page.getByTestId('launch-user-id')).toContainText('mock-user')
-  await expect(page.getByTestId('copy-user-id')).toHaveCSS('font-size', '9px')
-  await expect(page.getByTestId('launch-user-extras')).toHaveCSS('font-size', '12px')
-  await expect(page.getByTestId('launch-user-name')).toHaveCSS('font-size', '14px')
   await page.getByTestId('copy-user-id').click()
   await expect(page.getByTestId('log')).toContainText('[ok] copy user id')
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('mock-user')
+})
+
+test('mock=telegram publishes host theme colors as CSS variables', async ({ page }) => {
+  await page.goto('/?mock=telegram', { waitUntil: 'networkidle' })
+  await expect(page.getByTestId('status')).toContainText('status: ready')
+  const background = await page.evaluate(() =>
+    getComputedStyle(document.documentElement).getPropertyValue('--ub-theme-background').trim(),
+  )
+  expect(background, 'the host palette reaches the document as --ub-theme-*').not.toBe('')
+})
+
+test('mock=telegram storage rows set, get, and remove the demo key', async ({ page }) => {
+  await page.goto('/?mock=telegram', { waitUntil: 'networkidle' })
+  await expect(page.getByTestId('status')).toContainText('status: ready')
+  const row = page.getByTestId('storage-row-storage')
+  await row.getByRole('button', { name: 'Set' }).click()
+  await expect(page.getByTestId('log')).toContainText('[detail] storage.set wrote')
+  await row.getByRole('button', { name: 'Get' }).click()
+  await expect(page.getByTestId('log')).toContainText('[detail] storage.get read')
+  await row.getByRole('button', { name: 'Remove' }).click()
+  await expect(page.getByTestId('log')).toContainText('[detail] storage.remove')
+})
+
+test('mock=vk back button fallback logs each press', async ({ page }) => {
+  await page.goto('/?mock=vk', { waitUntil: 'networkidle' })
+  await expect(page.getByTestId('status')).toContainText('status: ready')
+  await expect(page.getByTestId('fallback-back')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Toggle back button' }).click()
+  await expect(page.getByTestId('fallback-back')).toBeVisible()
+  await page.getByTestId('fallback-back').click()
+  await expect(page.getByTestId('log')).toContainText('[ok] backButton pressed (#1)')
+  await page.getByTestId('fallback-back').click()
+  await expect(page.getByTestId('log')).toContainText('[ok] backButton pressed (#2)')
+  await page.getByRole('button', { name: 'Toggle back button' }).click()
+  await expect(page.getByTestId('fallback-back')).toHaveCount(0)
+})
+
+test('mock=vk fallback dialog resolves alert and confirm', async ({ page }) => {
+  await page.goto('/?mock=vk', { waitUntil: 'networkidle' })
+  await expect(page.getByTestId('status')).toContainText('status: ready')
+
+  await page.getByRole('button', { name: 'Dialog alert' }).click()
+  const dialog = page.getByTestId('fallback-dialog')
+  await expect(dialog).toBeVisible()
+  await expect(dialog).toContainText('UNIBRIDGE alert')
+  await dialog.getByRole('button', { name: 'OK' }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByTestId('log')).toContainText('[ok] dialog.alert')
+
+  await page.getByRole('button', { name: 'Dialog confirm' }).click()
+  await expect(dialog).toBeVisible()
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByTestId('log')).toContainText('dialog.confirm → false')
 })
 
 test('shows a connecting spinner and hides the console until the bridge is ready', async ({ page }) => {

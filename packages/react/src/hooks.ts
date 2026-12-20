@@ -1,4 +1,4 @@
-import { readCssSafeArea, resolveSafeArea } from '@unibridge/core'
+import { readCssSafeArea, resolveSafeArea, THEME_COLOR_SLOTS } from '@unibridge/core'
 import type {
   Bridge,
   BridgeState,
@@ -15,6 +15,7 @@ import type {
 import { useCallback, useContext, useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 
 import { BridgeContext, ControlsContext, SafeAreaInsetsContext } from './context'
+import { pendingControlState, sameButtonConfig, sameControlState } from './control-snapshot'
 
 const subscribeClient = () => () => {}
 const clientTrue = () => true
@@ -55,11 +56,22 @@ export function useColorScheme(): ColorScheme | undefined {
 /**
  * Host theme colors when the platform publishes a palette.
  * `undefined` until ready, or when the host only reports light/dark.
+ * The snapshot is value-stable: a host that rebuilds an equal palette object does not
+ * re-render subscribers.
  */
 export function useThemeColors(): ThemeColors | undefined {
   const theme = useFeature('theme')
+  const cacheRef = useRef<{ value: ThemeColors | undefined } | undefined>(undefined)
   const subscribe = useCallback((onChange: () => void) => theme?.subscribe(onChange) ?? (() => {}), [theme])
-  const getSnapshot = useCallback(() => theme?.colors(), [theme])
+  const getSnapshot = useCallback((): ThemeColors | undefined => {
+    const next = theme?.colors()
+    const cached = cacheRef.current?.value
+    if (cached !== undefined && next !== undefined && THEME_COLOR_SLOTS.every((slot) => cached[slot] === next[slot])) {
+      return cached
+    }
+    cacheRef.current = { value: next }
+    return next
+  }, [theme])
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
 }
 
@@ -135,23 +147,6 @@ function useControls() {
   return controls
 }
 
-const PENDING_BACK = Object.freeze({ mode: 'pending' as const, visible: false, press: () => {} })
-const PENDING_BUTTON = Object.freeze({
-  mode: 'pending' as const,
-  visible: false,
-  text: '',
-  disabled: false,
-  loading: false,
-  press: () => {},
-})
-const PENDING_DIALOG = Object.freeze({ mode: 'pending' as const, current: null })
-
-function pendingSnapshot<K extends ControlName>(name: K): ControlStateMap[K] {
-  if (name === 'dialog') return PENDING_DIALOG as ControlStateMap[K]
-  if (name === 'backButton') return PENDING_BACK as ControlStateMap[K]
-  return PENDING_BUTTON as ControlStateMap[K]
-}
-
 /** Live snapshot of a host control store (`backButton`, `mainButton`, `secondaryButton`, `dialog`). */
 export function useControl<K extends ControlName>(name: K): ControlStateMap[K] {
   const controls = useControls()
@@ -162,35 +157,14 @@ export function useControl<K extends ControlName>(name: K): ControlStateMap[K] {
     const next = control.getSnapshot() as ControlStateMap[K]
     const cached = cacheRef.current
     if (cached && cached === next) return cached
-    if (cached && snapshotsEqual(name, cached, next)) return cached
+    if (cached && sameControlState(name, cached, next)) return cached
     cacheRef.current = next
     return next
   }, [control, name])
 
-  const getServerSnapshot = useCallback(() => pendingSnapshot(name), [name])
+  const getServerSnapshot = useCallback(() => pendingControlState(name), [name])
 
   return useSyncExternalStore(control.subscribe, getSnapshot, getServerSnapshot)
-}
-
-function snapshotsEqual<K extends ControlName>(name: K, a: ControlStateMap[K], b: ControlStateMap[K]): boolean {
-  if (a.mode !== b.mode) return false
-  if (name === 'dialog') {
-    return (a as ControlStateMap['dialog']).current === (b as ControlStateMap['dialog']).current
-  }
-  if (name === 'backButton') {
-    return (a as ControlStateMap['backButton']).visible === (b as ControlStateMap['backButton']).visible
-  }
-  const left = a as ControlStateMap['mainButton']
-  const right = b as ControlStateMap['mainButton']
-  return (
-    left.visible === right.visible &&
-    left.text === right.text &&
-    left.disabled === right.disabled &&
-    left.loading === right.loading &&
-    left.color === right.color &&
-    left.textColor === right.textColor &&
-    left.position === right.position
-  )
 }
 
 /** Acquires the LIFO `mainButton` while `config` is non-null; updates in place without flicker. */
@@ -206,6 +180,16 @@ export function useSecondaryButton(config: ButtonConfig | null | undefined): voi
 function useButtonControl(name: 'mainButton' | 'secondaryButton', config: ButtonConfig | null | undefined): void {
   const controls = useControls()
   const handleRef = useRef<ReturnType<typeof controls.mainButton.acquire> | null>(null)
+  // Display fields of the config the handle currently holds (onClick excluded).
+  const pushedRef = useRef<ButtonConfig | null>(null)
+  // Latest config; the stable wrapper always dispatches to it. Written in an effect so
+  // the very first click after a re-render still sees the freshest handler.
+  const latestRef = useRef<ButtonConfig | null>(null)
+  const stableOnClick = useRef<() => void>(() => {})
+  useEffect(() => {
+    latestRef.current = config ?? null
+    stableOnClick.current = () => latestRef.current?.onClick()
+  })
   const active = config != null
 
   // Release on unmount or when config becomes nullish (presence only — not identity).
@@ -213,18 +197,25 @@ function useButtonControl(name: 'mainButton' | 'secondaryButton', config: Button
     if (!active) {
       handleRef.current?.release()
       handleRef.current = null
+      pushedRef.current = null
     }
     return () => {
       handleRef.current?.release()
       handleRef.current = null
+      pushedRef.current = null
     }
   }, [active])
 
-  // Acquire once, then update in place so inline config objects do not flicker.
+  // Acquire once, then update only when a display field changed; inline objects that differ
+  // only in onClick identity do not re-drive the native button.
   useEffect(() => {
     if (!config) return
-    if (!handleRef.current) handleRef.current = controls[name].acquire(config)
-    else handleRef.current.update(config)
+    const pushed = pushedRef.current
+    if (pushed && sameButtonConfig(pushed, config)) return
+    const wrapped: ButtonConfig = { ...config, onClick: () => stableOnClick.current() }
+    if (!handleRef.current) handleRef.current = controls[name].acquire(wrapped)
+    else handleRef.current.update(wrapped)
+    pushedRef.current = config
   })
 }
 

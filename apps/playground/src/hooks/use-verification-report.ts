@@ -88,10 +88,13 @@ export function useVerificationReport(options: UseVerificationReportOptions) {
       setReportText(text)
       replaceLog(next.log)
       await copyReportText(text)
+    } catch (error) {
+      appendLog(`[err] collect report: ${error instanceof Error ? error.message : String(error)}`)
     } finally {
       setCollecting(false)
     }
   }, [
+    appendLog,
     backPresses,
     bridge,
     controls,

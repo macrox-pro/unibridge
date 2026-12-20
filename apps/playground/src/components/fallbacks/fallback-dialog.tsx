@@ -1,19 +1,51 @@
-import type { DialogState } from '@unibridge/core'
+import { useEffect, useRef } from 'react'
+import type { DialogState, PendingDialog } from '@unibridge/core'
 
 import { cn } from 'cn'
 import { ActionButton } from '../ui/action-button'
 import { controlGap, panelGap, panelPad } from '../ui/panel'
 
+function dialogLabel(current: PendingDialog): string {
+  if (current.kind === 'show') return current.request.title ?? current.request.message
+  return current.message
+}
+
+/** Escape dismisses: alerts close, confirms resolve `false`, shows pick the cancel button. */
+function cancelDialog(current: PendingDialog): void {
+  if (current.kind === 'alert') current.resolve()
+  else if (current.kind === 'confirm') current.resolve(false)
+  else {
+    const cancel = current.request.buttons?.find((button) => button.style === 'cancel')
+    current.resolve(cancel?.id ?? null)
+  }
+}
+
 export function FallbackDialog(props: DialogState) {
   const current = props.current
+  const panelRef = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    if (!current) return
+    // Move focus into the dialog; the first action button is the natural entry point.
+    const firstButton = panelRef.current?.querySelector('button')
+    if (firstButton instanceof HTMLElement) firstButton.focus()
+  }, [current])
+
   if (!current) return null
 
   return (
     <div
       data-testid="fallback-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-label={dialogLabel(current)}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') cancelDialog(current)
+      }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 text-mist-900"
     >
       <div
+        ref={panelRef}
         className={cn(
           'flex w-full max-w-sm flex-col rounded-xl border border-mist-200 bg-white shadow-xl dark:border-mist-700 dark:bg-mist-900 dark:text-mist-100',
           panelPad,

@@ -123,7 +123,6 @@ function baseLinks(): FeatureMap['links'] {
 
 function buildSession(options: MockBridgeOptions): AdapterSession {
   const platform = options.platform
-  const vkClient = platform === 'vk' ? (options.host ?? 'vk') : undefined
   const launch: LaunchInfo = {
     platform: platform === 'browser' ? 'browser' : platform,
     os: 'web',
@@ -140,7 +139,7 @@ function buildSession(options: MockBridgeOptions): AdapterSession {
             : undefined,
     extras:
       platform === 'vk'
-        ? { vk: { client: vkClient!, appId: '1', platform: 'web' } }
+        ? { vk: { client: options.host ?? 'vk', appId: '1', platform: 'web' } }
         : platform === 'telegram'
           ? { telegram: {} }
           : platform === 'max'
@@ -190,7 +189,7 @@ function buildSession(options: MockBridgeOptions): AdapterSession {
     features.share = { share: async () => {} }
     features.haptics = { impact: () => {}, notification: () => {}, selection: () => {} }
     features.qr = { scan: async () => 'mock-qr' }
-    if (vkClient !== 'ok') {
+    if ((options.host ?? 'vk') !== 'ok') {
       features.location = { get: async () => ({ lat: 55.75, lng: 37.62 }) }
       features.cloudStorage = memoryStorage()
       features.phone = { request: async () => ({ phone: '+10000000000' }) }

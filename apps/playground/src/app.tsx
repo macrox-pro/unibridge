@@ -10,7 +10,7 @@ import {
   useSafeArea,
   useSecondaryButton,
 } from '@unibridge/react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { ActionsPanel } from './components/actions-panel'
 import { BridgeError } from './components/bridge-error'
@@ -53,12 +53,16 @@ export function App() {
   const [mainLabel, setMainLabel] = useState('Main action')
 
   useBackButton(() => {
-    setBackPresses((count) => {
-      const next = count + 1
-      appendLog(`[ok] backButton pressed (#${next})`)
-      return next
-    })
+    setBackPresses((count) => count + 1)
   }, backEnabled)
+
+  // The updater above stays pure; logging happens once per counter change in an effect.
+  const loggedPress = useRef(0)
+  useEffect(() => {
+    if (backPresses === 0 || loggedPress.current === backPresses) return
+    loggedPress.current = backPresses
+    appendLog(`[ok] backButton pressed (#${backPresses})`)
+  }, [backPresses, appendLog])
 
   useMainButton(
     mainEnabled

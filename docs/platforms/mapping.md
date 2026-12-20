@@ -33,7 +33,7 @@ includes the script).
 | secondaryButton (controls)   | `SecondaryButton` via `createControls` when Bot API >= 7.10   | - (fallback)                                       | - (fallback)                                                                        | - (fallback)                         |
 | closingConfirmation          | version >= 6.2                                                | yes                                                | -                                                                                   | -                                    |
 | theme                        | `colorScheme` + `themeChanged`; `colors()` from `themeParams` | system `prefers-color-scheme`; `colors()` absent   | `VKWebAppUpdateConfig.appearance`; `colors()` absent. OK uses system scheme         | system scheme; `colors()` absent     |
-| storage                      | `DeviceStorage`, version >= 9.0, limit 5 MiB                  | `DeviceStorage`, mobile only                       | -                                                                                   | `localStorage`                       |
+| storage                      | `DeviceStorage`, version >= 9.0, limit 5 MB                   | `DeviceStorage`, mobile only                       | -                                                                                   | `localStorage`                       |
 | cloudStorage                 | `CloudStorage`, version >= 6.9; empty value = absent          | -                                                  | `VKWebAppStorageGet/Set`, empty value = absent. Absent on an OK host                | -                                    |
 | secureStorage                | `SecureStorage`, version >= 9.0, max 10 keys                  | `SecureStorage`, mobile only, max 10 keys          | -                                                                                   | -                                    |
 | phone                        | `requestContact`, version >= 6.9; number goes to the bot      | `requestContact`; `phone` plus proof fields        | `VKWebAppGetPhoneNumber`; `phone` plus `sign`. Absent on an OK host                 | -                                    |
@@ -72,5 +72,8 @@ Human checklist and how to record Pass/Fail:
 - Live `share` behavior is untested on real MAX/VK/OK clients.
 - Live `location` behavior is untested on real Telegram/VK/browser clients.
 - Live `safeArea` behavior is untested on real Telegram 8+ and VK iOS clients.
+- The Telegram `themeChanged` release on `dispose()` (added 2026-12-20) is untested in a real client.
 - MAX `DeviceStorage.getItem` and `requestContact` response shapes are inferred from the SDK source.
+- VK cloud-storage key/value limits are not declared in `limits` (2026-12-20: dev.vk.com storage
+  docs were unreachable). Add `maxKeyLength` / `maxValueSize` with a dated source.
 - An OK host is `platform === 'vk'` with `launch.extras.vk.client === 'ok'`. It has no cloud storage or phone, uses the system color scheme, and exposes haptics on iOS only.

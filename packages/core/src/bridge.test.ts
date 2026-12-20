@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { createBridge, definePlatform } from './bridge'
-import { UnibridgeError } from './errors'
+import { isUnibridgeError, UnibridgeError } from './errors'
 import { getBuiltinPlatforms } from './platforms/index'
 import { fakeEnv } from './test-utils'
 import type { PlatformAdapter } from './types'
@@ -173,3 +173,142 @@ describe('bridge lifecycle', () => {
     expect(bridge.getState().error?.code).toBe('platform_unavailable')
   })
 })
+
+describe('dispose and reconnect', () => {
+  function deferred<T>(): {
+    promise: Promise<T>
+    resolve: (value: T) => void
+    reject: (cause: unknown) => void
+  } {
+    let resolve!: (value: T) => void
+    let reject!: (cause: unknown) => void
+    const promise = new Promise<T>((res, rej) => {
+      resolve = res
+      reject = rej
+    })
+    return { promise, resolve, reject }
+  }
+
+  /** Platform whose `connect` resolves through a controllable gate. */
+  function gatedPlatform() {
+    const gate = deferred<void>()
+    const disposeSpy = vi.fn()
+    let connections = 0
+    const slow = definePlatform({
+      id: 'slow',
+      detect: () => true,
+      load: async () => ({
+        id: 'slow',
+        connect: async () => {
+          const tag = connections + 1
+          connections = tag
+          await gate.promise
+          return { launch: { platform: 'slow', os: 'web' }, features: {}, native: { tag }, dispose: disposeSpy }
+        },
+      }),
+    })
+    const create = () => createBridge({ env: fakeEnv({ search: '?slow=1' }), platforms: [slow], fallback: false })
+    return { gate, disposeSpy, create }
+  }
+
+  it('dispose during connect rejects not_connected and disposes the late session', async () => {
+    const { gate, disposeSpy, create } = gatedPlatform()
+    const bridge = create()
+    const pending = bridge.connect()
+    bridge.dispose()
+    await expect(pending).rejects.toSatisfy((error) => isUnibridgeError(error) && error.code === 'not_connected')
+    expect(bridge.getState().status).toBe('idle')
+    gate.resolve()
+    await flushMicrotasks()
+    expect(disposeSpy).toHaveBeenCalledTimes(1)
+    expect(bridge.getState().status).toBe('idle')
+  })
+
+  it('dispose notifies subscribers with the idle snapshot', async () => {
+    const { gate, create } = gatedPlatform()
+    const bridge = create()
+    gate.resolve()
+    await bridge.connect()
+    const listener = vi.fn()
+    const off = bridge.subscribe(listener)
+    listener.mockClear()
+    bridge.dispose()
+    expect(listener).toHaveBeenCalledTimes(1)
+    const snapshot = bridge.getState()
+    expect(snapshot.status).toBe('idle')
+    expect(snapshot.launch).toBeUndefined()
+    expect(snapshot.error).toBeUndefined()
+    off()
+  })
+
+  it('a disposed bridge reconnects and subscribers keep receiving updates', async () => {
+    const { gate, create } = gatedPlatform()
+    const bridge = create()
+    gate.resolve()
+    await bridge.connect()
+    const listener = vi.fn()
+    bridge.subscribe(listener)
+    bridge.dispose()
+    await bridge.connect()
+    expect(bridge.getState().status).toBe('ready')
+    expect(listener.mock.calls.length).toBeGreaterThanOrEqual(3)
+  })
+
+  it('a stale connect cannot overwrite a newer session', async () => {
+    const { gate, disposeSpy, create } = gatedPlatform()
+    const bridge = create()
+    const stale = bridge.connect()
+    bridge.dispose()
+    stale.catch(() => {})
+    const fresh = bridge.connect()
+    gate.resolve()
+    await expect(fresh).resolves.toMatchObject({ platform: 'slow' })
+    expect(bridge.getState().status).toBe('ready')
+    expect(bridge.native<{ tag: number }>().tag).toBe(2)
+    expect(disposeSpy).toHaveBeenCalledTimes(1)
+    await flushMicrotasks()
+  })
+
+  it('connect retries after a failed attempt', async () => {
+    let attempts = 0
+    const flaky = definePlatform({
+      id: 'flaky',
+      detect: () => true,
+      load: async () => ({
+        id: 'flaky',
+        connect: async () => {
+          attempts += 1
+          if (attempts === 1) throw new Error('first attempt fails')
+          return { launch: { platform: 'flaky', os: 'web' }, features: {}, native: {} }
+        },
+      }),
+    })
+    const bridge = createBridge({ env: fakeEnv({ search: '?flaky=1' }), platforms: [flaky], fallback: false })
+    await expect(bridge.connect()).rejects.toMatchObject({ code: 'platform_unavailable' })
+    expect(bridge.getState().status).toBe('error')
+    await expect(bridge.connect()).resolves.toMatchObject({ platform: 'flaky' })
+    expect(bridge.getState().status).toBe('ready')
+    expect(attempts).toBe(2)
+  })
+
+  it('force with an unregistered platform fails with platform_not_detected', async () => {
+    const acme = definePlatform({
+      id: 'acme',
+      detect: () => true,
+      load: async () => ({
+        id: 'acme',
+        connect: async () => ({ launch: { platform: 'acme', os: 'web' }, features: {}, native: {} }),
+      }),
+    })
+    const bridge = createBridge({ env: fakeEnv(), force: 'vk', platforms: [acme] })
+    expect(bridge.platform).toBeUndefined()
+    await expect(bridge.connect()).rejects.toMatchObject({ code: 'platform_not_detected' })
+    expect(bridge.getState().status).toBe('error')
+  })
+})
+
+/** Lets the stale-session cleanup (two `await` hops) settle before asserting. */
+async function flushMicrotasks(): Promise<void> {
+  await Promise.resolve()
+  await Promise.resolve()
+}

@@ -157,4 +157,65 @@ describe('Vue state composables', () => {
     wrapper.unmount()
     expect(document.documentElement.style.getPropertyValue('--x-background')).toBe('')
   })
+
+  it('provider disposes a bridge it created on unmount', async () => {
+    const sessionDispose = vi.fn()
+    const demo = definePlatform({
+      id: 'demo',
+      detect: () => true,
+      load: async () => ({
+        id: 'demo',
+        connect: async () => ({
+          launch: { platform: 'demo', os: 'web' as const },
+          features: {},
+          native: {},
+          dispose: sessionDispose,
+        }),
+      }),
+    })
+    const Screen = defineComponent({
+      setup() {
+        const state = useBridgeState()
+        return () => h('p', state.value.status)
+      },
+    })
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          return () => h(UnibridgeProvider, { options: { platforms: [demo] } }, () => h(Screen))
+        },
+      }),
+    )
+    await flushPromises()
+    await vi.waitFor(() => expect(wrapper.text()).toBe('ready'))
+    wrapper.unmount()
+    expect(sessionDispose).toHaveBeenCalledTimes(1)
+  })
+
+  it('useSafeArea updates when the host publishes new layers', async () => {
+    const { bridge, safeArea } = makeBridge({ withSafeArea: true })
+    const Screen = defineComponent({
+      setup() {
+        const area = useSafeArea()
+        return () => h('p', `host:${area.value.total.top}`)
+      },
+    })
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          return () => h(UnibridgeProvider, { bridge }, () => h(Screen))
+        },
+      }),
+    )
+    await flushPromises()
+    // total.top = device.top + content.top = 44 + 48.
+    await vi.waitFor(() => expect(wrapper.text()).toBe('host:92'))
+    safeArea.publish({
+      device: { top: 50, right: 0, bottom: 34, left: 0 },
+      content: { top: 10, right: 0, bottom: 0, left: 0 },
+    })
+    await flushPromises()
+    expect(wrapper.text()).toBe('host:60')
+    wrapper.unmount()
+  })
 })

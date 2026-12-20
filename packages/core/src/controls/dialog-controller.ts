@@ -3,7 +3,7 @@ import { UnibridgeError } from '../errors'
 import type { ControlMode, DialogFeature, DialogRequest, DialogState, PendingDialog, Unsubscribe } from '../types'
 
 interface QueueEntry {
-  dialog: PendingDialog
+  dialog?: PendingDialog
   reject: (error: UnibridgeError) => void
   settled: boolean
 }
@@ -60,6 +60,10 @@ export class DialogController {
     return () => this.listeners.delete(listener)
   }
 
+  /**
+   * Mounts the dialog surface. A slot renders queued dialogs, so it also counts toward
+   * `rendererCount`; call `registerRenderer()` only for renderers mounted without a slot.
+   */
   registerSlot(): Unsubscribe {
     this.slotCount += 1
     this.rendererCount += 1
@@ -122,11 +126,7 @@ export class DialogController {
     }
 
     return new Promise<unknown>((resolve, reject) => {
-      const entry: QueueEntry = {
-        settled: false,
-        reject: (error) => reject(error),
-        dialog: null as unknown as PendingDialog,
-      }
+      const entry: QueueEntry = { settled: false, reject }
 
       const finish = (value: unknown): void => {
         if (entry.settled || this.disposed) return

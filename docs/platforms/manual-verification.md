@@ -98,7 +98,7 @@ packages; the **playground** production builds already wire
 [`vite-plugin-pwa`](https://vite-pwa-org.netlify.app/) next to `unibridge()` (`registerType:
 'autoUpdate'`, SW disabled in `vite dev`). Consumer apps that need an installable PWA should add
 the same plugin in their own Vite config. Architecture notes:
-[fallback-providers.md §9](../architecture/fallback-providers.md#9-standalone-pwa-with-vite-pwa).
+[fallback-providers.md §9](../architecture/fallback-providers.md#_9-standalone-pwa-with-vite-pwa).
 
 Quick check (no platform cabinets):
 

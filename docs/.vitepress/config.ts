@@ -1,7 +1,9 @@
 import type { Plugin } from 'vite'
 import { defineConfig } from 'vitepress'
+import { withMermaid } from 'vitepress-plugin-mermaid'
 
-const siteBase = '/unibridge/'
+/** Path prefix of the published site; `scripts/build-pages.mjs` passes the same value. */
+const siteBase = process.env.UNIBRIDGE_SITE_BASE ?? '/unibridge/'
 /** Absolute Pages origin+path; crawlers require absolute `og:image` / `twitter:image`. */
 const siteOrigin = 'https://macrox-pro.github.io'
 const siteUrl = `${siteOrigin}${siteBase}`
@@ -27,7 +29,7 @@ function escapeMarkdownMustache(): Plugin {
   }
 }
 
-export default defineConfig({
+const config = defineConfig({
   title: 'UNIBRIDGE',
   description: siteDescription,
   base: siteBase,
@@ -95,7 +97,10 @@ export default defineConfig({
       },
       {
         text: 'Packages',
-        items: [{ text: 'Overview', link: '/packages' }],
+        items: [
+          { text: 'Overview', link: '/packages' },
+          { text: 'API reference', link: '/api' },
+        ],
       },
       {
         text: 'Platforms',
@@ -128,3 +133,6 @@ export default defineConfig({
     },
   },
 })
+
+// Renders the ```mermaid fence in fallback-providers.md as a diagram (loaded lazily on demand).
+export default withMermaid(config)

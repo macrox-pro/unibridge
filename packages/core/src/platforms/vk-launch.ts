@@ -10,7 +10,8 @@ export interface VkLaunch {
 }
 
 function isLaunch(params: URLSearchParams): boolean {
-  return params.has('vk_app_id') && params.has('sign')
+  const sign = params.get('sign')
+  return params.has('vk_app_id') && sign !== null && sign.length > 0
 }
 
 /**
@@ -20,7 +21,9 @@ function isLaunch(params: URLSearchParams): boolean {
 export function readVkLaunch(env: Environment): VkLaunch | undefined {
   const fromUrl = env.rawSearch.replace(/^\?/, '')
   if (isLaunch(env.search)) {
-    writeSession(env, STORAGE_KEY, fromUrl)
+    // Rewrite the cache only when the launch actually changed; every detect() call lands here.
+    const stored = readSession(env, STORAGE_KEY)
+    if (stored !== fromUrl) writeSession(env, STORAGE_KEY, fromUrl)
     return { raw: fromUrl, params: env.search }
   }
   const stored = readSession(env, STORAGE_KEY)

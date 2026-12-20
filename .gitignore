@@ -23,6 +23,10 @@ coverage/
 # Agent runtime state that must not be committed.
 AGENT_STOP
 .agent-runs/
+.zcode/
+
+# Local editor state.
+.cursor/
 
 # Playwright
 playwright-report/

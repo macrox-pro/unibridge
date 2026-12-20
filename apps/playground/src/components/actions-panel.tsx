@@ -205,6 +205,7 @@ function StorageRow(props: {
 
   return (
     <div
+      data-testid={`storage-row-${name}`}
       className={cn(
         'flex w-full flex-col rounded-lg border border-mist-200/80 bg-mist-50/50 px-3 py-2 dark:border-mist-800/80 dark:bg-mist-950/40',
         controlGap,

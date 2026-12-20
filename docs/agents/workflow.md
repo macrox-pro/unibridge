@@ -1,7 +1,8 @@
 # Agent workflow (graph)
 
-The human owner sets a task. Agents plan, build and evaluate it. Each task is a file in
-`docs/plans/tasks/<id>-<slug>.md` created from `docs/plans/task-template.md`.
+The human owner sets a task. Agents plan, build and evaluate it. Each task is a file created from
+`docs/plans/task-template.md` and kept in `.agent-runs/plans/` (gitignored). Task files never
+enter git or a merge request — owner rule.
 
 ## Task state graph
 
@@ -30,10 +31,9 @@ The default evaluator verdict is FAIL. It passes only with evidence per criterio
 ## Task file cleanup
 
 After a plan (or a single task) is implemented, `yarn verify` is green, and the change is
-merged (or the human accepts it), **delete** the corresponding `docs/plans/tasks/<id>-*.md`
-files in the same follow-up commit. Durable history lives in git, `PROGRESS.md`, ROADMAP
-Done sections, and ADRs — not in finished task files. Do not leave `State: done` stubs in
-the tree.
+merged (or the human accepts it), **delete** the corresponding task file from
+`.agent-runs/plans/`. Task files are working state, not repository content: they must never be
+committed. Durable history lives in git, `PROGRESS.md`, ROADMAP Done sections, and ADRs.
 
 ## Roles and model tiers
 

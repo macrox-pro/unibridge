@@ -99,7 +99,7 @@ Requires Node `>=22.12` and Yarn 4 through Corepack (`nodeLinker: node-modules`)
 ```sh
 yarn install
 yarn test                                   # Vitest against sources
-yarn format && yarn verify                  # the done-gate: lint, format, build, typecheck, test, bundles
+yarn format && yarn verify                  # the done-gate: lint, format, build, typecheck, test, bundles, e2e
 yarn workspace @unibridge/playground dev    # local http://localhost:5173
 yarn docs:dev                               # VitePress docs locally
 yarn pages:build                            # docs + playground → site/ (GitHub Pages artifact)
@@ -120,6 +120,7 @@ Published site: [https://macrox-pro.github.io/unibridge/](https://macrox-pro.git
 
 - [CONCEPTION.md](CONCEPTION.md): what the product is and why.
 - [ARCHITECTURE.md](ARCHITECTURE.md): module map, runtime flow, build variants.
+- [docs/api.md](docs/api.md): canonical API reference (bridge, features, controls, helpers, error codes).
 - [docs/platforms/mapping.md](docs/platforms/mapping.md): per-platform capability matrix and API mapping.
 - [docs/architecture/fallback-providers.md](docs/architecture/fallback-providers.md): host controls, fallbacks, and [Vite PWA](docs/architecture/fallback-providers.md#9-standalone-pwa-with-vite-pwa).
 - [docs/platforms/signed-payload.md](docs/platforms/signed-payload.md): backend verification recipes.

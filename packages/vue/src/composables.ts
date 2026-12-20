@@ -30,6 +30,7 @@ import {
 } from 'vue'
 
 import { BRIDGE_KEY, CONTROLS_KEY, SAFE_AREA_INSETS_KEY } from './keys'
+import { pendingControlState, sameButtonConfig, sameControlState } from './control-snapshot'
 
 export function useBridge(): Bridge {
   const bridge = inject(BRIDGE_KEY, null)
@@ -169,53 +170,15 @@ export function useSafeArea(): Readonly<ShallowRef<SafeArea>> {
   return area
 }
 
-const PENDING_BACK = Object.freeze({ mode: 'pending' as const, visible: false, press: () => {} })
-const PENDING_BUTTON = Object.freeze({
-  mode: 'pending' as const,
-  visible: false,
-  text: '',
-  disabled: false,
-  loading: false,
-  press: () => {},
-})
-const PENDING_DIALOG = Object.freeze({ mode: 'pending' as const, current: null })
-
-function pendingSnapshot<K extends ControlName>(name: K): ControlStateMap[K] {
-  if (name === 'dialog') return PENDING_DIALOG as ControlStateMap[K]
-  if (name === 'backButton') return PENDING_BACK as ControlStateMap[K]
-  return PENDING_BUTTON as ControlStateMap[K]
-}
-
-function snapshotsEqual<K extends ControlName>(name: K, a: ControlStateMap[K], b: ControlStateMap[K]): boolean {
-  if (a.mode !== b.mode) return false
-  if (name === 'dialog') {
-    return (a as ControlStateMap['dialog']).current === (b as ControlStateMap['dialog']).current
-  }
-  if (name === 'backButton') {
-    return (a as ControlStateMap['backButton']).visible === (b as ControlStateMap['backButton']).visible
-  }
-  const left = a as ControlStateMap['mainButton']
-  const right = b as ControlStateMap['mainButton']
-  return (
-    left.visible === right.visible &&
-    left.text === right.text &&
-    left.disabled === right.disabled &&
-    left.loading === right.loading &&
-    left.color === right.color &&
-    left.textColor === right.textColor &&
-    left.position === right.position
-  )
-}
-
 /** Live snapshot of a host control store (`backButton`, `mainButton`, `secondaryButton`, `dialog`). */
 export function useControl<K extends ControlName>(name: K): Readonly<ShallowRef<ControlStateMap[K]>> {
   const controls = useControls()
   const control = controls[name]
-  const state = shallowRef(pendingSnapshot(name)) as Ref<ControlStateMap[K]>
+  const state = shallowRef(pendingControlState(name)) as Ref<ControlStateMap[K]>
 
   function pull(): void {
     const next = control.getSnapshot() as ControlStateMap[K]
-    if (!snapshotsEqual(name, state.value, next)) state.value = next
+    if (!sameControlState(name, state.value, next)) state.value = next
   }
 
   pull()
@@ -240,21 +203,28 @@ function useButtonControl(
 ): void {
   const controls = useControls()
   let handle: ReturnType<(typeof controls)['mainButton']['acquire']> | null = null
+  // Display fields of the config the handle currently holds (onClick excluded).
+  let pushed: ButtonConfig | null = null
 
   watchEffect(() => {
     const value = toValue(config)
     if (value == null) {
       handle?.release()
       handle = null
+      pushed = null
       return
     }
+    // Inline objects that differ only in onClick identity do not re-drive the native button.
+    if (handle && pushed && sameButtonConfig(pushed, value)) return
     if (!handle) handle = controls[name].acquire(value)
     else handle.update(value)
+    pushed = value
   })
 
   onScopeDispose(() => {
     handle?.release()
     handle = null
+    pushed = null
   })
 }
 

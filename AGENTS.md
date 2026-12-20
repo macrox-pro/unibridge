@@ -1,7 +1,8 @@
 # AGENTS.md
 
 unibridge: one bridge API for mini-apps on Telegram, VK (including OK) and MAX, extensible to more
-platforms. Packages: `@unibridge/core`, `@unibridge/react`. Vite only.
+platforms. Packages: `@unibridge/core`, `@unibridge/react`, `@unibridge/vue`,
+`@unibridge/signed-payload`. Vite only.
 
 Keep this file short. Add a rule only after an agent failed without it; delete rules that
 no longer prevent a failure. Details live in the documents listed under "Read next".
@@ -15,14 +16,14 @@ no longer prevent a failure. Details live in the documents listed under "Read ne
 
 Use Yarn 4 through Corepack. Dependencies live in `node_modules/` (`nodeLinker: node-modules`).
 
-| Command                                    | Purpose                                                                                                             |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| `yarn install`                             | Install (no PnP)                                                                                                    |
-| `yarn verify`                              | The single done-gate: lint, format check, build packages, typecheck, test, build playground variants, check bundles |
-| `yarn format`                              | Prettier write; run it before `yarn verify` (the gate only checks)                                                  |
-| `yarn test`                                | Vitest against sources (no build needed)                                                                            |
-| `yarn build:packages`                      | Build core, react, vue, signed-payload                                                                              |
-| `yarn workspace @unibridge/playground dev` | Manual check in a browser                                                                                           |
+| Command                                    | Purpose                                                                                                                             |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `yarn install`                             | Install (no PnP)                                                                                                                    |
+| `yarn verify`                              | The single done-gate: lint, format check, build packages, typecheck, test, build playground variants, check bundles, Playwright e2e |
+| `yarn format`                              | Prettier write; run it before `yarn verify` (the gate only checks)                                                                  |
+| `yarn test`                                | Vitest against sources (no build needed)                                                                                            |
+| `yarn build:packages`                      | Build core, react, vue, signed-payload                                                                                              |
+| `yarn workspace @unibridge/playground dev` | Manual check in a browser                                                                                                           |
 
 If Corepack fails with a permission error, run it with `COREPACK_HOME=/tmp/corepack COREPACK_ENABLE_DOWNLOAD_PROMPT=0`.
 
@@ -37,7 +38,7 @@ Passing output is silent; read failures completely before changing code.
 - `@unibridge/core` has no React and no DOM-framework code. `@unibridge/react` depends only on the public API of core.
 - Universal types (`packages/core/src/types.ts`) describe concepts that exist on at least two platforms. Platform-only things go through `bridge.native()`.
 - A missing feature is `undefined` (`bridge.feature(name)`), never a silent no-op and never a thrown error. `bridge.require(name)` is the throwing variant.
-- Every platform adapter lives in `platforms/<id>.adapter.ts` and is loaded only through a dynamic `import()` in `platforms/<id>.ts`. Never import an adapter statically. This keeps single-platform builds small.
+- Every platform adapter lives in `platforms/<id>.adapter.ts` and is loaded only through a dynamic `import()` in `platforms/<id>.ts`. Never import an adapter statically. (Exempted default: the browser fallback adapter in `platforms/browser.ts` is statically imported — see ADR 0008.) This keeps single-platform builds small.
 - Compile-time flags `__UNIBRIDGE_<ID>__` are read only in `platforms/index.ts`.
 - Do not add runtime dependencies without an ADR in `docs/decisions/`.
 - Do not use `any`. Do not use `console` in library code.
@@ -51,14 +52,15 @@ Passing output is silent; read failures completely before changing code.
 
 ## Working loop (summary)
 
-1. Read the task file in `docs/plans/` and `PROGRESS.md`.
+1. Read the task file and `PROGRESS.md`. Task files are created from `docs/plans/task-template.md`
+   and live in `.agent-runs/plans/` (gitignored). They never enter git or a merge request — owner rule.
 2. Work on exactly one task. Write or update tests first for behavior changes.
 3. Run `yarn verify`. Fix and re-run, at most twice per failure cause.
 4. If still failing after two attempts, stop, record the blocker in `PROGRESS.md`, and escalate to the human.
 5. If a file named `AGENT_STOP` exists at the repo root, stop immediately.
 6. Update `PROGRESS.md` before ending the session.
-7. After the plan/task is validated and merged (or accepted), delete its
-   `docs/plans/tasks/<id>-*.md` file(s). Do not keep finished task stubs.
+7. After the plan/task is validated and merged (or accepted), delete its task file from
+   `.agent-runs/plans/`. Do not keep finished task stubs.
 
 Never commit or push unless the human asked. Never skip hooks or verification.
 

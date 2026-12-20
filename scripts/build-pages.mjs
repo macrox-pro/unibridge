@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 /**
  * Build the GitHub Pages artifact:
- *   site/                 ← VitePress docs (base /unibridge/)
- *   site/playground/      ← playground `all` variant (base /unibridge/playground/)
+ *   site/                 ← VitePress docs (base `${siteBase}`)
+ *   site/playground/      ← playground `all` variant (base `${siteBase}playground/`)
  *
+ * `UNIBRIDGE_SITE_BASE` overrides the path prefix (default: the repository name). The Pages
+ * workflow derives it from the repository, so forks publish under their own name.
  * Playground has no client-side router; SPA 404.html fallback is N/A (see docs/release.md).
  */
 import { spawnSync } from 'node:child_process'
@@ -14,6 +16,8 @@ import { fileURLToPath } from 'node:url'
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const siteDir = resolve(root, 'site')
 const playgroundIndex = resolve(siteDir, 'playground', 'index.html')
+/** Path prefix of the published site; VitePress and the playground build must agree on it. */
+const siteBase = process.env.UNIBRIDGE_SITE_BASE ?? '/unibridge/'
 
 function run(command, args, env = {}) {
   const result = spawnSync(command, args, {
@@ -28,9 +32,9 @@ function run(command, args, env = {}) {
 
 rmSync(siteDir, { recursive: true, force: true })
 
-run('yarn', ['docs:build'])
+run('yarn', ['docs:build'], { UNIBRIDGE_SITE_BASE: siteBase })
 run('yarn', ['workspace', '@unibridge/playground', 'run', 'build:pages'], {
-  UNIBRIDGE_PLAYGROUND_BASE: '/unibridge/playground/',
+  UNIBRIDGE_PLAYGROUND_BASE: `${siteBase}playground/`,
 })
 
 if (!existsSync(resolve(siteDir, 'index.html'))) {

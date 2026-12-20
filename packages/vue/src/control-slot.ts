@@ -1,45 +1,8 @@
-import type { ControlName, ControlStateMap, Controls } from '@unibridge/core'
+import type { ControlName, ControlStateMap } from '@unibridge/core'
 import { defineComponent, inject, onScopeDispose, shallowRef, type PropType, type VNodeChild } from 'vue'
 
+import { pendingControlState, sameControlState } from './control-snapshot'
 import { CONTROLS_KEY } from './keys'
-
-function sameControlSnapshot<K extends ControlName>(name: K, a: ControlStateMap[K], b: ControlStateMap[K]): boolean {
-  if (a.mode !== b.mode) return false
-  if (name === 'dialog') {
-    return (a as ControlStateMap['dialog']).current === (b as ControlStateMap['dialog']).current
-  }
-  if (name === 'backButton') {
-    return (a as ControlStateMap['backButton']).visible === (b as ControlStateMap['backButton']).visible
-  }
-  const left = a as ControlStateMap['mainButton']
-  const right = b as ControlStateMap['mainButton']
-  return (
-    left.visible === right.visible &&
-    left.text === right.text &&
-    left.disabled === right.disabled &&
-    left.loading === right.loading &&
-    left.color === right.color &&
-    left.textColor === right.textColor &&
-    left.position === right.position
-  )
-}
-
-const PENDING_BACK = Object.freeze({ mode: 'pending' as const, visible: false, press: () => {} })
-const PENDING_BUTTON = Object.freeze({
-  mode: 'pending' as const,
-  visible: false,
-  text: '',
-  disabled: false,
-  loading: false,
-  press: () => {},
-})
-const PENDING_DIALOG = Object.freeze({ mode: 'pending' as const, current: null })
-
-function pendingSnapshot<K extends ControlName>(name: K): ControlStateMap[K] {
-  if (name === 'dialog') return PENDING_DIALOG as ControlStateMap[K]
-  if (name === 'backButton') return PENDING_BACK as ControlStateMap[K]
-  return PENDING_BUTTON as ControlStateMap[K]
-}
 
 /**
  * Layout-owned fallback outlet. Renders nothing when `mode !== 'fallback'`
@@ -59,18 +22,17 @@ export const ControlSlot = defineComponent({
 
     const name = props.name
     const control = controls[name]
-    const state = shallowRef(pendingSnapshot(name))
+    const state = shallowRef(pendingControlState(name))
 
+    // A slot renders the dialog surface, so it counts toward `rendererCount` in core.
     const offSlot = control.registerSlot()
-    const offRenderer = name === 'dialog' ? controls.dialog.registerRenderer() : undefined
     onScopeDispose(() => {
       offSlot()
-      offRenderer?.()
     })
 
     function pull(): void {
       const next = control.getSnapshot()
-      if (!sameControlSnapshot(name, state.value, next)) state.value = next
+      if (!sameControlState(name, state.value, next)) state.value = next
     }
     pull()
     const off = control.subscribe(pull)
@@ -100,8 +62,4 @@ export function shouldRenderFallback<K extends ControlName>(
   if (state.mode !== 'fallback') return false
   if (name === 'dialog') return (state as ControlStateMap['dialog']).current !== null
   return (state as ControlStateMap['backButton'] | ControlStateMap['mainButton']).visible
-}
-
-export function subscribeControlOutlet(controls: Controls, name: ControlName, onChange: () => void): () => void {
-  return controls[name].subscribe(onChange)
 }

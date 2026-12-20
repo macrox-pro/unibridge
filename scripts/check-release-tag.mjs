@@ -2,7 +2,8 @@
 // Ensures every public package version matches the git tag (vX.Y.Z).
 // Usage: node scripts/check-release-tag.mjs v0.1.0
 import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 const tag = process.argv[2] ?? process.env.GITHUB_REF_NAME
 if (!tag || !/^v\d+\.\d+\.\d+$/.test(tag)) {
@@ -11,7 +12,7 @@ if (!tag || !/^v\d+\.\d+\.\d+$/.test(tag)) {
 }
 
 const version = tag.slice(1)
-const root = new URL('..', import.meta.url).pathname
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const packages = [
   'packages/core/package.json',
   'packages/react/package.json',

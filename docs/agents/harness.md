@@ -3,16 +3,17 @@
 ## Gates
 
 `yarn verify` is the only done-gate. In order: lint, format check, build packages, typecheck, unit tests,
-build playground variants, bundle content check. Output is silent when green and verbose
+build playground variants, bundle content check, Playwright e2e. Output is silent when green and verbose
 when red; never grep failures away.
 
 | Gate                     | Catches                                                                      |
 | ------------------------ | ---------------------------------------------------------------------------- |
 | `prettier --check`       | Style drift; fix with `yarn format`, never by hand                           |
-| `oxlint --deny-warnings` | Correctness bugs, type-import hygiene                                        |
+| `oxlint --deny-warnings` | Correctness bugs, type-import hygiene, hook dependency rules                 |
 | build + `tsc --noEmit`   | Type errors, broken exports and declarations                                 |
 | `vitest`                 | Detection, adapter mapping, bridge lifecycle, React hooks, plugin resolution |
 | `check:bundles`          | Platform code leaking into single-platform builds                            |
+| `playwright` (e2e)       | Built-variant boot and mock-host flows in a real browser                     |
 
 Add a gate only when a real failure slipped through. Add the matching rule to `AGENTS.md`.
 

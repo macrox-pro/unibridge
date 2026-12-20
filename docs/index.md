@@ -15,14 +15,14 @@ extensible to more platforms.
 | [Quick start](#quick-start) below                                | Install, Vite plugin, and app snippets  |
 | [Playground](https://macrox-pro.github.io/unibridge/playground/) | Live verification console on Pages      |
 | [Telegram check bot](https://t.me/unibridge_playground_bot)      | Opens the playground in Telegram        |
-| [Why unibridge](/conception)                                     | Product intent and non-goals            |
-| [How it works](/how-it-works)                                    | Runtime flow, detection, contracts      |
-| [Platforms → Capability matrix](/platforms/mapping)              | What each host provides                 |
-| [Packages](/packages)                                            | npm packages and single-platform builds |
+| [Why unibridge](./conception.md)                                 | Product intent and non-goals            |
+| [How it works](./how-it-works.md)                                | Runtime flow, detection, contracts      |
+| [Platforms → Capability matrix](./platforms/mapping.md)          | What each host provides                 |
+| [Packages](./packages.md)                                        | npm packages and single-platform builds |
 
 For **local** mini-app hosts against a Vite server, use an HTTPS tunnel
 ([Tuna](https://tuna.am)) — see
-[Manual verification](/platforms/manual-verification#https-tunnel-with-tuna). GitHub Pages is the
+[Manual verification](./platforms/manual-verification.md#https-tunnel-with-tuna). GitHub Pages is the
 published docs + playground surface, not a replacement for tunnels.
 
 ## Quick start
@@ -70,7 +70,7 @@ vite build --mode telegram
 ```
 
 `unibridge()` and `unibridge({ platforms: 'all' })` both keep every adapter. The three
-selection methods, in order: [Packages](/packages#single-platform-builds).
+selection methods, in order: [Packages](./packages.md#single-platform-builds).
 
 ```tsx
 import { UnibridgeProvider, useBridgeState, useFeature } from '@unibridge/react'

@@ -31,11 +31,12 @@ export class ButtonController {
   }
 
   setDriver(driver: ButtonDriver | undefined): void {
-    if (this.disposed) return
+    if (this.disposed || this.driver === driver) return
     if (this.clickOff) {
       this.clickOff()
       this.clickOff = undefined
     }
+    if (this.driver && this.mode === 'native') this.driver.hide()
     this.driver = driver
     if (driver && this.mode === 'native') {
       this.bindClick(driver)

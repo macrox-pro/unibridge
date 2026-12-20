@@ -159,6 +159,8 @@ export interface ThemeFeature {
   /**
    * Host palette when the platform publishes colors (Telegram `themeParams`).
    * `undefined` when the host only reports light/dark (VK, MAX, browser).
+   * The returned object keeps its identity until the palette changes, so snapshot
+   * consumers may cache by reference.
    */
   colors(): ThemeColors | undefined
   subscribe(handler: (scheme: ColorScheme) => void): Unsubscribe
@@ -372,6 +374,8 @@ export interface Environment {
   readonly window: (Window & typeof globalThis) | undefined
   readonly rawSearch: string
   readonly search: URLSearchParams
+  /** The raw `location.hash` without the leading `#` (a snapshot, like `search`). */
+  readonly rawHash: string
   readonly hash: URLSearchParams
   readonly session: Storage | undefined
 }
