@@ -10,19 +10,20 @@ extensible to more platforms.
 
 ## Start here
 
-| Go to                                                                                          | What you get                            |
-| ---------------------------------------------------------------------------------------------- | --------------------------------------- |
-| [Quick start](#quick-start) below                                                              | Install, Vite plugin, and app snippets  |
-| [API reference](./api.md)                                                                      | Bridge, features, controls, helpers     |
-| [Playground](https://macrox-pro.github.io/unibridge/playground/)                               | Live verification console on Pages      |
-| [Telegram check bot](https://t.me/unibridge_playground_bot)                                    | Opens the playground in Telegram        |
-| [Why unibridge](./conception.md)                                                               | Product intent and non-goals            |
-| [How it works](./how-it-works.md)                                                              | Runtime flow, detection, contracts      |
-| [Host controls and fallbacks](./architecture/fallback-providers.md)                            | Native chrome, fallbacks, safe area     |
-| [Platforms → Capability matrix](./platforms/mapping.md)                                        | What each host provides                 |
-| [Signed payload](./platforms/signed-payload.md)                                                | Backend verification recipes            |
-| [Packages](./packages.md)                                                                      | npm packages and single-platform builds |
-| [Vue package README](https://github.com/macrox-pro/unibridge/blob/main/packages/vue/README.md) | Plugin, provider, composables           |
+| Go to                                                               | What you get                            |
+| ------------------------------------------------------------------- | --------------------------------------- |
+| [Quick start](#quick-start) below                                   | Install, Vite plugin, and app snippets  |
+| [API reference](./api.md)                                           | Bridge, features, controls, helpers     |
+| [Playground](https://macrox-pro.github.io/unibridge/playground/)    | Live console; browser host switcher     |
+| [Telegram check bot](https://t.me/unibridge_playground_bot)         | Opens the playground in Telegram        |
+| [Why unibridge](./conception.md)                                    | Product intent and non-goals            |
+| [How it works](./how-it-works.md)                                   | Runtime flow, detection, contracts      |
+| [Host controls and fallbacks](./architecture/fallback-providers.md) | Native chrome, fallbacks, safe area     |
+| [Platforms → Capability matrix](./platforms/mapping.md)             | What each host provides                 |
+| [Signed payload](./platforms/signed-payload.md)                     | Backend verification recipes            |
+| [Packages](./packages.md)                                           | npm packages and single-platform builds |
+| [React API](./api/react.md)                                         | Provider, hooks, and `<ControlSlot>`    |
+| [Vue API](./api/vue.md)                                             | Plugin, provider, composables           |
 
 For **local** mini-app hosts against a Vite server, use an HTTPS tunnel
 ([Tuna](https://tuna.am)) — see
@@ -30,6 +31,11 @@ For **local** mini-app hosts against a Vite server, use an HTTPS tunnel
 published docs + playground surface, not a replacement for tunnels.
 
 ## Quick start
+
+Open the [playground](https://macrox-pro.github.io/unibridge/playground/) in a browser to try
+hosts without a cabinet: the host switcher (or `?mock=telegram|vk|ok|max|browser`) simulates
+Telegram, VK, OK, MAX, and a mock browser. It never activates inside a real Telegram, VK, OK,
+or MAX WebView. Details: [Manual verification](./platforms/manual-verification.md#browser-host-preview).
 
 Install core and the React or Vue bindings:
 
@@ -98,7 +104,14 @@ createRoot(document.getElementById('root')!).render(
 )
 ```
 
-With Vue, install the plugin and use the same feature names:
+## React
+
+`UnibridgeProvider`, hooks, and `<ControlSlot>` wrap the core stores. Full list:
+[React API](./api/react.md).
+
+## Vue
+
+With Vue, install the plugin and use the same feature names. Full list: [Vue API](./api/vue.md).
 
 ```ts
 import { createApp } from 'vue'
@@ -127,4 +140,5 @@ bridge.feature('haptics')?.impact('light')
 - **Guide** — why the library exists, how the bridge works, host controls and fallbacks.
 - **Platforms** — capability matrix, method inventory, per-host notes, signed payload, manual checks.
 - **Packages** — what to install from npm and how to keep one platform or all of them.
-- **Playground** — live console on Pages (separate app under `/playground/`). Open it in Telegram with the [check bot](https://t.me/unibridge_playground_bot).
+- **API** — core, features, React, Vue, and signed-payload pages.
+- **Playground** — live console on Pages (separate app under `/playground/`). In a browser, switch hosts with the preview control. Open it in Telegram with the [check bot](https://t.me/unibridge_playground_bot).

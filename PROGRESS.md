@@ -2,6 +2,17 @@
 
 Important project milestones only. Newest first.
 
+## 2026-12-22: Playground host preview and docs site gaps
+
+Done: the published playground ships a browser host switcher and `?mock=` preview that never
+activate inside a real Telegram, VK, OK, or MAX WebView. Telegram mock now includes `phone`
+and `qr`; mock `browser` has no mini-app user; unknown `?mock=` values warn. The playground
+links to Docs, the capability matrix, Manual verification, and GitHub. The API reference is
+split into core, features, React, Vue, and signed-payload pages. Canonical URLs, last-updated
+zone labels, top-nav API, on-site React/Vue sections, and local docs → local playground links
+are in place. `yarn verify` builds the docs and runs `check:site`; Pages runs typecheck before
+publish. `yarn verify` exited 0.
+
 ## 2026-12-22: Documentation audit fixes
 
 Done: aligned docs with the implemented API (`resolveThemeCssNames(platform)`,

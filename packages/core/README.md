@@ -18,9 +18,10 @@ Framework-free core of [unibridge](../../README.md): one typed API over Telegram
 - `@unibridge/core/vite`: Vite plugin for single-platform bundles.
 - `UnibridgeError` with stable `code` values and `isUnibridgeError`.
 
-**API reference:** [docs/api.md](../../docs/api.md) — options, methods, feature signatures,
-helpers, and error codes. `docs-coverage.test.ts` checks that every core value export and
-selected signatures appear there. Published at `/api` on
+**API reference:** [docs/api.md](../../docs/api.md) — overview; [docs/api/core.md](../../docs/api/core.md)
+and [docs/api/features.md](../../docs/api/features.md) hold options, methods, feature
+signatures, helpers, and error codes. `docs-coverage.test.ts` checks that every core value
+export and selected signatures appear in those pages. Published at `/api` on
 [the docs site](https://macrox-pro.github.io/unibridge/).
 
 ## Lifecycle
@@ -85,5 +86,5 @@ Extend `FeatureMap` through `declare module '@unibridge/core'` for new features.
 Runtime: `@vkontakte/vk-bridge` (imported only by the VK adapter chunk; ADR 0008). Optional peer:
 `vite ^8` for the plugin.
 
-See also [ARCHITECTURE.md](../../ARCHITECTURE.md), [docs/api.md](../../docs/api.md), and
+See also [ARCHITECTURE.md](../../ARCHITECTURE.md), [docs/api/core.md](../../docs/api/core.md), and
 [docs/platforms/mapping.md](../../docs/platforms/mapping.md).

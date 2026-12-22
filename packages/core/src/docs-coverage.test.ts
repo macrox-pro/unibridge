@@ -1,21 +1,38 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 import * as core from './index'
 
-const API_DOC = resolve(dirname(fileURLToPath(import.meta.url)), '../../../docs/api.md')
+const DOCS = resolve(dirname(fileURLToPath(import.meta.url)), '../../../docs')
+const API_FILES = [
+  'api.md',
+  'api/core.md',
+  'api/features.md',
+  'api/react.md',
+  'api/vue.md',
+  'api/signed-payload.md',
+] as const
 
-describe('docs/api.md coverage', () => {
+function readApiDocs(): string {
+  return API_FILES.map((file) => readFileSync(resolve(DOCS, file), 'utf8')).join('\n')
+}
+
+describe('docs API coverage', () => {
+  it('keeps the split API reference files', () => {
+    const missing = API_FILES.filter((file) => !existsSync(resolve(DOCS, file)))
+    expect(missing).toEqual([])
+  })
+
   it('mentions every value export of @unibridge/core', () => {
-    const doc = readFileSync(API_DOC, 'utf8')
+    const doc = readApiDocs()
     const missing = Object.keys(core).filter((name) => !doc.includes(name))
     expect(missing).toEqual([])
   })
 
   it('documents the implemented helper and mock signatures', () => {
-    const doc = readFileSync(API_DOC, 'utf8')
+    const doc = readApiDocs()
     expect(doc).toContain('resolveThemeCssNames(platform, options?)')
     expect(doc).toContain('readCssSafeArea(win?)')
     expect(doc).toContain(

@@ -137,8 +137,9 @@ Project site URL: [https://macrox-pro.github.io/unibridge/](https://macrox-pro.g
 Playground: [https://macrox-pro.github.io/unibridge/playground/](https://macrox-pro.github.io/unibridge/playground/).
 
 Workflow: [`.github/workflows/pages.yml`](../.github/workflows/pages.yml) runs lint and unit
-tests, then builds with `yarn build:packages` + `yarn pages:build` (VitePress → `site/`, playground
-`all` variant → `site/playground/`), uploads the artifact, and deploys with `actions/deploy-pages`.
+tests, `yarn build:packages`, `yarn typecheck`, then `yarn pages:build` (VitePress → `site/`,
+playground `all` variant → `site/playground/`), uploads the artifact, and deploys with
+`actions/deploy-pages`.
 The path prefix comes from `UNIBRIDGE_SITE_BASE`; the workflow sets it to `/<repository>/`, so the
 playground base is `/unibridge/playground/` for this repository.
 

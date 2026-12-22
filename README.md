@@ -120,7 +120,7 @@ Published site: [https://macrox-pro.github.io/unibridge/](https://macrox-pro.git
 
 - [CONCEPTION.md](CONCEPTION.md): what the product is and why.
 - [ARCHITECTURE.md](ARCHITECTURE.md): module map, runtime flow, build variants.
-- [docs/api.md](docs/api.md): canonical API reference (bridge, features, controls, helpers, error codes).
+- [docs/api.md](docs/api.md): API overview. Detail lives on [core](docs/api/core.md), [features](docs/api/features.md), [React](docs/api/react.md), [Vue](docs/api/vue.md), and [signed-payload](docs/api/signed-payload.md).
 - [docs/platforms/mapping.md](docs/platforms/mapping.md): per-platform capability matrix and API mapping.
 - [docs/architecture/fallback-providers.md](docs/architecture/fallback-providers.md): host controls, fallbacks, and [Vite PWA](docs/architecture/fallback-providers.md#standalone-pwa-with-vite-pwa).
 - [docs/platforms/signed-payload.md](docs/platforms/signed-payload.md): backend verification recipes.

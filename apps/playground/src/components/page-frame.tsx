@@ -1,8 +1,17 @@
 import { useEffect, useState, type ReactNode } from 'react'
 
 import { cn } from 'cn'
+import { docsHref, getPreviewSession } from '../lib/host-preview'
 import { BrandWordmark } from './brand-wordmark'
+import { HostSwitcher } from './host-switcher'
 import { controlGap } from './ui/panel'
+
+const DOC_LINKS = [
+  { path: '', label: 'Docs' },
+  { path: 'platforms/mapping', label: 'Capability matrix' },
+  { path: 'platforms/manual-verification', label: 'Manual verification' },
+] as const
+const GITHUB_URL = 'https://github.com/macrox-pro/unibridge'
 
 export function PageFrame(props: {
   scheme: string | null | undefined
@@ -14,6 +23,9 @@ export function PageFrame(props: {
   // otherwise React would briefly strip `.dark` and flash white.
   const [bootDark] = useState(() => document.documentElement.classList.contains('dark'))
   const dark = props.scheme === 'dark' ? true : props.scheme === 'light' ? false : bootDark
+  const preview = getPreviewSession()
+  const docsBase = import.meta.env.BASE_URL
+  const linkClass = 'text-sky-700 underline-offset-2 hover:underline dark:text-sky-300'
 
   useEffect(() => {
     if (props.scheme !== 'dark' && props.scheme !== 'light') return
@@ -51,11 +63,39 @@ export function PageFrame(props: {
               <p className="mt-0.5 text-sm text-mist-600 dark:text-mist-400">
                 Verification console for Telegram, VK, OK, MAX, and the browser.
               </p>
+              {preview.allowed ? (
+                <div className="mt-3">
+                  <HostSwitcher mock={preview.mock} />
+                </div>
+              ) : null}
+              {preview.warning ? (
+                <p
+                  data-testid="mock-warning"
+                  role="status"
+                  className="mt-2 max-w-xl rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200"
+                >
+                  {preview.warning}
+                </p>
+              ) : null}
             </div>
           </div>
           {props.headerEnd}
         </header>
         {props.children}
+        <nav
+          data-testid="playground-docs-links"
+          aria-label="Documentation"
+          className={cn('mt-6 flex flex-wrap text-sm', controlGap)}
+        >
+          {DOC_LINKS.map((item) => (
+            <a key={item.label} className={linkClass} href={docsHref(docsBase, item.path)}>
+              {item.label}
+            </a>
+          ))}
+          <a className={linkClass} href={GITHUB_URL}>
+            GitHub
+          </a>
+        </nav>
       </div>
       {props.footer}
     </div>

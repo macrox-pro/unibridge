@@ -3,23 +3,23 @@
 ## Gates
 
 `yarn verify` is the only done-gate. In order: lint, format check, build packages, typecheck, unit tests,
-build playground variants, bundle content check, Playwright e2e. Output is silent when green and verbose
-when red; never grep failures away.
+docs build, site JS budget (`check:site`), build playground variants, bundle content check, Playwright e2e.
+Output is silent when green and verbose when red; never grep failures away.
 
-| Gate                     | Catches                                                                      |
-| ------------------------ | ---------------------------------------------------------------------------- |
-| `prettier --check`       | Style drift; fix with `yarn format`, never by hand                           |
-| `oxlint --deny-warnings` | Correctness bugs, type-import hygiene, hook dependency rules                 |
-| build + `tsc --noEmit`   | Type errors, broken exports and declarations                                 |
-| `vitest`                 | Detection, adapter mapping, bridge lifecycle, React hooks, plugin resolution |
-| `check:bundles`          | Platform code leaking into single-platform builds                            |
-| `playwright` (e2e)       | Built-variant boot and mock-host flows in a real browser                     |
+| Gate                        | Catches                                                                      |
+| --------------------------- | ---------------------------------------------------------------------------- |
+| `prettier --check`          | Style drift; fix with `yarn format`, never by hand                           |
+| `oxlint --deny-warnings`    | Correctness bugs, type-import hygiene, hook dependency rules                 |
+| build + `tsc --noEmit`      | Type errors, broken exports and declarations                                 |
+| `vitest`                    | Detection, adapter mapping, bridge lifecycle, React hooks, plugin resolution |
+| `docs:build` + `check:site` | Docs compile and the first page stays inside its JS preload budget           |
+| `check:bundles`             | Platform code leaking into single-platform builds; mock marker present       |
+| `playwright` (e2e)          | Built-variant boot, host preview, and mock-host flows in a real browser      |
 
 Add a gate only when a real failure slipped through. Add the matching rule to `AGENTS.md`.
 
-Outside `yarn verify`, the Pages workflow runs `yarn check:site` inside `yarn pages:build`: it fails
-when the first page preloads more JS than its budget, which is how a heavy dependency imported by the
-docs theme gets caught before a deploy.
+The Pages workflow runs typecheck after `yarn build:packages`, then `yarn pages:build` (which
+includes `yarn check:site`). `yarn verify` already builds the docs and runs `check:site`.
 
 ## Loop limits
 

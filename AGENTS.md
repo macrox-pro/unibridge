@@ -16,14 +16,14 @@ no longer prevent a failure. Details live in the documents listed under "Read ne
 
 Use Yarn 4 through Corepack. Dependencies live in `node_modules/` (`nodeLinker: node-modules`).
 
-| Command                                    | Purpose                                                                                                                             |
-| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `yarn install`                             | Install (no PnP)                                                                                                                    |
-| `yarn verify`                              | The single done-gate: lint, format check, build packages, typecheck, test, build playground variants, check bundles, Playwright e2e |
-| `yarn format`                              | Prettier write; run it before `yarn verify` (the gate only checks)                                                                  |
-| `yarn test`                                | Vitest against sources (no build needed)                                                                                            |
-| `yarn build:packages`                      | Build core, react, vue, signed-payload                                                                                              |
-| `yarn workspace @unibridge/playground dev` | Manual check in a browser                                                                                                           |
+| Command                                    | Purpose                                                                                                                                                         |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `yarn install`                             | Install (no PnP)                                                                                                                                                |
+| `yarn verify`                              | The single done-gate: lint, format check, build packages, typecheck, test, docs build, site JS budget, build playground variants, check bundles, Playwright e2e |
+| `yarn format`                              | Prettier write; run it before `yarn verify` (the gate only checks)                                                                                              |
+| `yarn test`                                | Vitest against sources (no build needed)                                                                                                                        |
+| `yarn build:packages`                      | Build core, react, vue, signed-payload                                                                                                                          |
+| `yarn workspace @unibridge/playground dev` | Manual check in a browser                                                                                                                                       |
 
 If Corepack fails with a permission error, run it with `COREPACK_HOME=/tmp/corepack COREPACK_ENABLE_DOWNLOAD_PROMPT=0`.
 

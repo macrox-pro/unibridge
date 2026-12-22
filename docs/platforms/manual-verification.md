@@ -4,7 +4,19 @@ Use one playground URL as the mini-app on every host. Do not create a separate a
 platform. Expected behaviour comes from [mapping.md](mapping.md); this document only says
 what to open, what to press, and how to report.
 
-The playground console is `apps/playground` (Session, Capabilities, Actions, Result log).
+The playground console is `apps/playground`: Session, Theme colors, Capabilities, Host
+controls, Actions, Result log, and Verification report (Checks and Raw JSON). On phone
+widths a sticky bar holds **Collect report**, then **Refresh report** and **Copy report**.
+
+## Browser host preview
+
+The published playground
+([https://macrox-pro.github.io/unibridge/playground/](https://macrox-pro.github.io/unibridge/playground/))
+and local Vite both show a host switcher in a normal browser. Pick Telegram, VK, OK, MAX, or
+a mock browser, or open `?mock=telegram` (also `vk`, `ok`, `max`, `browser`, `fail`). Unknown
+`?mock=` values show a warning and fall through to real detection. The switcher and `?mock=`
+**never** activate inside a real Telegram, VK, OK, or MAX WebView — those launches keep the
+real host SDK. Use preview for UI work; use a real client for Pass / Fail on host chrome.
 
 ## Prepare once
 
@@ -102,9 +114,11 @@ the same plugin in their own Vite config. Architecture notes:
 
 Quick check (no platform cabinets):
 
-1. Open the playground over HTTPS (Tuna or `vite preview` / a built `dist/*` variant on localhost).
-2. Session: `platform` is `browser`.
-3. Toggle main/secondary/back and Controls dialog — expect `mode: fallback` UI.
+1. Open the [published playground](https://macrox-pro.github.io/unibridge/playground/) or the
+   playground over HTTPS (Tuna or `vite preview` / a built `dist/*` variant on localhost).
+2. Session: `platform` is `browser`. Switch hosts with the preview control to inspect mock
+   Telegram / VK / OK / MAX capabilities.
+3. Toggle main/secondary/back and the dialog control — expect `mode: fallback` UI on `browser`.
 4. With `viewport-fit=cover`, Session / CSS `--ub-safe-*` reflect `env(safe-area-inset-*)` on
    notched devices (zeros on desktop).
 5. From a production playground build, install from the browser menu (manifest + SW) and re-check

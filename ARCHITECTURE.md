@@ -133,8 +133,8 @@ are written to `site/build.json`.
 - Detection and adapters are tested with a fake `window` (`test-utils.ts`), and `@vkontakte/vk-bridge` is mocked.
 - React hooks are tested with Testing Library against a fake platform.
 - Vue composables / provider are tested with `@vue/test-utils` against a fake platform.
-- Bundle content is verified by `scripts/check-bundles.mjs` on real build output (and rejects the mock-host marker).
-- Playwright covers built playground variants and `?mock=` DEV flows (`yarn test:e2e` inside `yarn verify`).
+- Bundle content is verified by `scripts/check-bundles.mjs` on real build output (platform isolation, and the host-preview mock marker is present).
+- Playwright covers built playground variants, host preview, and `?mock=` flows (`yarn test:e2e` inside `yarn verify`). The preview never activates inside a real mini-app WebView.
 - Not covered automatically: behavior inside real Telegram, VK (including an OK host) and MAX clients. Check manually with the playground.
 
 ## Extending

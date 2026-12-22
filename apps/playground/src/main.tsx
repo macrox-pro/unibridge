@@ -4,22 +4,16 @@ import { createRoot } from 'react-dom/client'
 
 import { App } from './app'
 import { FallbackDialog } from './components/fallbacks/fallback-dialog'
+import { initPreviewSession, type MockHost } from './lib/host-preview'
 
 // Side-effect CSS entry for Tailwind / playground theme.
 // oxlint-disable-next-line import/no-unassigned-import -- Vite stylesheet entry
 import './styles.css'
 
-async function resolveBridge(): Promise<Bridge | undefined> {
-  if (!import.meta.env.DEV) return undefined
-  const params = new URLSearchParams(window.location.search)
-  const mock = params.get('mock')
-  if (!mock) return undefined
+async function mockBridge(mock: MockHost): Promise<Bridge> {
   if (mock === 'fail') {
     const { createBridge } = await import('@unibridge/core')
     return createBridge({ platforms: [], fallback: false })
-  }
-  if (mock !== 'telegram' && mock !== 'vk' && mock !== 'ok' && mock !== 'max' && mock !== 'browser') {
-    return undefined
   }
   const { createMockBridge } = await import('@unibridge/core/mock')
   if (mock === 'ok') return createMockBridge({ platform: 'vk', host: 'ok' })
@@ -49,6 +43,12 @@ async function resolveBridge(): Promise<Bridge | undefined> {
     })
   }
   return createMockBridge({ platform: mock })
+}
+
+async function resolveBridge(): Promise<Bridge | undefined> {
+  const preview = initPreviewSession()
+  if (!preview.allowed || preview.mock == null) return undefined
+  return mockBridge(preview.mock)
 }
 
 async function boot(): Promise<void> {
