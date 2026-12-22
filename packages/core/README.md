@@ -18,9 +18,10 @@ Framework-free core of [unibridge](../../README.md): one typed API over Telegram
 - `@unibridge/core/vite`: Vite plugin for single-platform bundles.
 - `UnibridgeError` with stable `code` values and `isUnibridgeError`.
 
-**API reference:** [docs/api.md](../../docs/api.md) — every option, method, feature signature,
-helper, and error code, kept in sync by `docs-coverage.test.ts`. Published at
-`/api` on [the docs site](https://macrox-pro.github.io/unibridge/).
+**API reference:** [docs/api.md](../../docs/api.md) — options, methods, feature signatures,
+helpers, and error codes. `docs-coverage.test.ts` checks that every core value export and
+selected signatures appear there. Published at `/api` on
+[the docs site](https://macrox-pro.github.io/unibridge/).
 
 ## Lifecycle
 
@@ -41,8 +42,9 @@ bridge.dispose() // aborts an in-flight connect, notifies subscribers; connect()
 session, aborts an in-flight `connect()` (its promise rejects `not_connected`, a session arriving
 late is disposed), notifies subscribers with the `idle` snapshot, and keeps subscriptions.
 
-Missing-feature behaviour: `feature` → `undefined`, `supports` → `false`, `require` → throws
-`unsupported_feature`, any pre-connect access throws `not_connected`.
+Missing-feature behaviour: `feature` → `undefined`, `supports` → `false` (including before
+`connect()`), `require` → throws `unsupported_feature`. Before `connect()`, `launch`,
+`require()`, `native()`, and `nativeOf()` throw `not_connected`.
 
 ## Single-platform builds
 
@@ -60,7 +62,7 @@ id), then all platforms. The library itself is built without the flags so consum
 unibridge treats standalone PWA as platform `browser` (fallbacks + CSS safe-area). For
 manifest / service worker / offline, add [`vite-plugin-pwa`](https://vite-pwa-org.netlify.app/)
 in **your** Vite config beside `unibridge()` — not inside this package. See
-[fallback-providers §9](../../docs/architecture/fallback-providers.md#9-standalone-pwa-with-vite-pwa).
+[Standalone PWA with Vite PWA](../../docs/architecture/fallback-providers.md#standalone-pwa-with-vite-pwa).
 
 ## Adding a platform
 

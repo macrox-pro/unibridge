@@ -72,7 +72,7 @@ Telegram drives the main/secondary buttons natively. Other hosts and **standalon
 (`platform === 'browser'`) report `mode: 'fallback'`, and you render the UI. For PWA-first apps
 prefer `controls={{ eagerFallback: true }}` and `safeArea={{ cssVars: true }}`. Installable
 manifest / service worker: [`vite-plugin-pwa`](https://vite-pwa-org.netlify.app/) in the app Vite
-config — [fallback-providers §9](../../docs/architecture/fallback-providers.md#9-standalone-pwa-with-vite-pwa).
+config — [Standalone PWA with Vite PWA](../../docs/architecture/fallback-providers.md#standalone-pwa-with-vite-pwa).
 
 Choose where to render fallbacks:
 

@@ -17,8 +17,9 @@ Decision:
   overridable or disableable URLs (`sdkUrls: { telegram: false }`).
 - **The browser fallback adapter stays statically imported** (`platforms/browser.ts`). It is the
   synchronous default behind `fallback: true`, talks to no SDK, and an async boundary would
-  complicate `createBridge` for no bundle benefit — bundlers already drop it from single-platform
-  builds via the fallback flag. This is the documented exception to the adapter rule in
+  complicate `createBridge`. There is no `__UNIBRIDGE_BROWSER__` compile-time flag: the browser
+  adapter stays in every single-platform bundle. `fallback: false` only skips using it at
+  runtime when no mini-app host matches. This is the documented exception to the adapter rule in
   AGENTS.md.
 
 Consequences:

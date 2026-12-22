@@ -90,7 +90,7 @@ tuna http --file-server-spa apps/playground/dist/all
   launch queries; it is optional for checklist runs (`--inspect=false` to disable).
 - Keep secrets out of the tunnel URL and out of this repository.
 
-## Browser / standalone PWA
+## Browser and standalone PWA
 
 The same playground (or your app) on platform `browser` exercises fallbacks and CSS safe-area
 without a mini-app host. unibridge itself does **not** ship a service worker in published
@@ -98,7 +98,7 @@ packages; the **playground** production builds already wire
 [`vite-plugin-pwa`](https://vite-pwa-org.netlify.app/) next to `unibridge()` (`registerType:
 'autoUpdate'`, SW disabled in `vite dev`). Consumer apps that need an installable PWA should add
 the same plugin in their own Vite config. Architecture notes:
-[fallback-providers.md §9](../architecture/fallback-providers.md#_9-standalone-pwa-with-vite-pwa).
+[Standalone PWA with Vite PWA](../architecture/fallback-providers.md#standalone-pwa-with-vite-pwa).
 
 Quick check (no platform cabinets):
 

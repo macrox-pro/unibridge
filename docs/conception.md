@@ -1,5 +1,8 @@
 # Why unibridge
 
+This page is the consumer view of [CONCEPTION.md](https://github.com/macrox-pro/unibridge/blob/main/CONCEPTION.md).
+The repository file also covers how the project is developed and the v0 success criteria.
+
 ## Problem
 
 Mini-app platforms (Telegram, VK, MAX) offer similar capabilities through different,
@@ -18,16 +21,18 @@ supported mini-app platforms and lets the build include only the platforms it ne
 - `@unibridge/vue`: plugin, provider, and composables over the same core contract.
 - `@unibridge/signed-payload`: Node-only helpers to verify `launch.signedPayload` on a backend.
 
-Scope is the bridge (launch data, lifecycle, haptics, back button, theme, storage, phone,
-links) and framework integration. UI components are out of scope.
+Scope is the bridge and framework integration. Universal features today: lifecycle, links,
+haptics, back button, closing confirmation, theme, storage, cloud storage, secure storage,
+phone, dialog, QR, share, location, and safe area. Host controls sit beside `FeatureMap`. UI
+components are out of scope.
 
 ## Principles
 
 1. **Capability-based, not lowest-common-denominator.** Features that exist on only some
    platforms are `undefined` where absent. Code asks `bridge.feature('haptics')` instead of
    branching on the platform name.
-2. **Escape hatch always available.** `bridge.native()` returns the raw SDK so nobody is
-   blocked by a missing abstraction.
+2. **Escape hatch always available.** `bridge.native()` and `bridge.nativeOf(id)` return the
+   raw SDK so nobody is blocked by a missing abstraction.
 3. **Pay only for what you ship.** All-in-one is the default. Setting a Vite mode (or an
    option) removes the other platforms from the bundle.
 4. **Extensible.** A platform is a `PlatformDefinition` (`id`, `detect`, lazy `load`).

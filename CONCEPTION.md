@@ -18,16 +18,20 @@ supported mini-app platforms and lets the build include only the platforms it ne
 - `@unibridge/vue`: plugin, provider, and composables on the same core contract.
 - `@unibridge/signed-payload`: Node-only verification of `launch.signedPayload` for backends.
 
-Scope is the bridge (launch data, lifecycle, haptics, back button, theme, storage, phone,
-links) and framework integration. UI components are out of scope.
+Scope is the bridge and framework integration. Universal features today: lifecycle, links,
+haptics, back button, closing confirmation, theme, storage, cloud storage, secure storage,
+phone, dialog, QR, share, location, and safe area. Host controls (`mainButton`,
+`secondaryButton`, and dialog/back-button fallbacks) sit beside `FeatureMap`. UI components
+are out of scope.
 
 ## Principles
 
 1. **Capability-based, not lowest-common-denominator.** Features that exist on only some
    platforms are `undefined` where absent. Code asks `bridge.feature('haptics')` instead of
    branching on the platform name.
-2. **Escape hatch always available.** `bridge.native()` returns the raw SDK so nobody is
-   blocked by a missing abstraction.
+2. **Escape hatch always available.** `bridge.native()` and `bridge.nativeOf(id)` return the
+   raw SDK (`unknown` for the built-in platforms) so nobody is blocked by a missing
+   abstraction.
 3. **Pay only for what you ship.** All-in-one is the default. Setting a Vite mode (or an
    option) removes the other platforms from the bundle.
 4. **Extensible.** A platform is a `PlatformDefinition` (`id`, `detect`, lazy `load`).
@@ -59,6 +63,9 @@ coding model implements. Roles and model tiers are defined in `docs/agents/workf
 ## Success criteria for v0
 
 - Telegram, VK (including an OK host) and MAX launch data and the universal features work through one API.
-- A playground app builds in four bundle-checked variants (`all`, `telegram`, `vk`, `max`) plus the Pages build; single-platform bundles contain no code of other platforms (checked by `yarn check:bundles`).
+- A playground app builds in four bundle-checked variants (`all`, `telegram`, `vk`, `max`) plus the Pages build; single-platform bundles contain no code of other mini-app platforms (checked by `yarn check:bundles`). The browser fallback adapter stays in those bundles.
 - A custom platform can be added without changing the library.
 - The React package exposes state through `useSyncExternalStore` with no tearing.
+- The Vue package binds the same stores with `shallowRef` and `onScopeDispose`.
+- `@unibridge/signed-payload` verifies `launch.signedPayload` on a Node backend.
+- Host controls and application-owned fallbacks work on hosts without native chrome, including a standalone browser / PWA.

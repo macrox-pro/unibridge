@@ -34,6 +34,12 @@ if (!result.ok) {
 Recommended `maxAgeSeconds`: `86400` for Telegram, `3600` for MAX. For VK, check `vk_ts`
 only when it is present. `maxAgeSeconds: 0` skips the age check and is for tests only.
 
+Telegram's [validating data](https://core.telegram.org/bots/webapps#validating-data-received-via-the-mini-app)
+page says to check `auth_date` and does not publish a number. The 86400-second (one day)
+default is the value used by [`@tma.js/init-data`](https://docs.telegram-mini-apps.com/packages/tma-js-init-data/validating).
+MAX Bridge documents `auth_date` as the issue time and recommends a one-hour interval
+([bridge properties](https://dev.max.ru/docs/webapps/bridge)).
+
 ## telegram-init-data and max-init-data
 
 Official: [Telegram validating data](https://core.telegram.org/bots/webapps#validating-data-received-via-the-mini-app),

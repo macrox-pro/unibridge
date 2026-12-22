@@ -18,7 +18,6 @@ packages/
       dialog.ts          Dialog request validation
       share.ts           Share request validation
       location.ts        Location normalization
-      controls/          createControls(): LIFO buttons + FIFO dialog headless stores
       platforms/
         index.ts         getBuiltinPlatforms(): reads compile-time flags
         <id>.ts          PlatformDefinition: detect() + lazy load()
@@ -76,8 +75,8 @@ rejects `not_connected`, a session arriving late is disposed), and keeps subscri
   scoped slots (`#backButton`, `#mainButton`, `#secondaryButton`, `#dialog`).
 - Platform-only call parameters pass through optional objects keyed by platform id
   (`OpenLinkOptions`, `HapticOptions`, `QrScanOptions`).
-- `bridge.nativeOf(id)` returns the typed raw SDK for one platform and throws
-  `platform_unavailable` when another platform is connected.
+- `bridge.nativeOf(id)` returns the raw SDK for one platform (`NativeMap` values are `unknown`)
+  and throws `platform_unavailable` when another platform is connected.
 - `LaunchInfo`: normalised platform, OS, user, locale, start param, `extras`, plus
   `signedPayload` (`telegram-init-data`, `max-init-data`, `vk-launch-params`) for backend
   verification. Package: `@unibridge/signed-payload` (docs: `docs/platforms/signed-payload.md`).
@@ -94,8 +93,8 @@ rejects `not_connected`, a session arriving late is disposed), and keeps subscri
 
 ## Build variants (single-platform bundles)
 
-1. The `unibridge()` Vite plugin defines `__UNIBRIDGE_TELEGRAM__`, `_VK__`, `_MAX__`
-   as booleans. Source of truth, in order: plugin option, `UNIBRIDGE_PLATFORMS` env
+1. The `unibridge()` Vite plugin defines `__UNIBRIDGE_TELEGRAM__`, `__UNIBRIDGE_VK__`,
+   `__UNIBRIDGE_MAX__` as booleans. Source of truth, in order: plugin option, `UNIBRIDGE_PLATFORMS` env
    (comma-separated), Vite `--mode` when it equals a platform id, otherwise all.
 2. `getBuiltinPlatforms()` guards each platform with `typeof __FLAG__ === 'undefined' || __FLAG__`.
    Undefined (library consumed without the plugin) keeps the platform.
@@ -122,7 +121,7 @@ are written to `site/build.json`.
 - ESM only, `sideEffects: false`, Node `>=22.12`.
 - Core builds with Vite library mode (entries `index`, `vite`, and `mock`), externalising
   `@vkontakte/*` and `vite`. Declarations come from `tsc --emitDeclarationOnly` into `dist/types`
-  because `vite-plugin-dts` does not support TypeScript 7.
+  so the package build uses the same TypeScript 7 compiler as typecheck (ADR 0003).
 - `@unibridge/react` externalises `react`, `react/jsx-runtime` and `@unibridge/*`.
 - `@unibridge/vue` externalises `vue` and `@unibridge/*` (pure `.ts` with `defineComponent` + `h`; no SFC / `vue-tsc`).
 - `@unibridge/signed-payload` is pure `tsc` (ESM `dist/index.js` + `dist/index.d.ts`), Node-only, zero runtime deps.

@@ -5,7 +5,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
 
-import { useBridgeState, useFeature, useSafeArea, useThemeColors } from './composables'
+import { useBridge, useBridgeState, useFeature, useSafeArea, useThemeColors } from './composables'
 import { UnibridgeProvider } from './provider'
 
 function makeBridge(options?: { withSafeArea?: boolean }): {
@@ -216,6 +216,31 @@ describe('Vue state composables', () => {
     })
     await flushPromises()
     expect(wrapper.text()).toBe('host:60')
+    wrapper.unmount()
+  })
+
+  it('keeps the setup bridge when the provider bridge prop later changes identity', async () => {
+    const { bridge: first } = makeBridge()
+    const { bridge: second } = makeBridge()
+    const current = { bridge: first }
+    const Screen = defineComponent({
+      setup() {
+        const bridge = useBridge()
+        return () => h('p', { 'data-testid': 'same' }, String(bridge === first))
+      },
+    })
+    const Host = defineComponent({
+      setup() {
+        return () => h(UnibridgeProvider, { bridge: current.bridge }, () => h(Screen))
+      },
+    })
+    const wrapper = mount(Host)
+    await flushPromises()
+    expect(wrapper.get('[data-testid="same"]').text()).toBe('true')
+    current.bridge = second
+    await wrapper.vm.$forceUpdate()
+    await flushPromises()
+    expect(wrapper.get('[data-testid="same"]').text()).toBe('true')
     wrapper.unmount()
   })
 })

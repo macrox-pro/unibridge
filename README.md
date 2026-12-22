@@ -13,7 +13,7 @@ extensible to more platforms.
 - **PWA as a runtime target.** Platform `browser` + control fallbacks + CSS `env(safe-area-inset-*)`.
   Installability (manifest / service worker) stays in **your** app — use
   [`vite-plugin-pwa`](https://vite-pwa-org.netlify.app/) next to `unibridge()` (see
-  [fallback-providers §9](docs/architecture/fallback-providers.md#9-standalone-pwa-with-vite-pwa)).
+  [Standalone PWA with Vite PWA](docs/architecture/fallback-providers.md#standalone-pwa-with-vite-pwa)).
 - **Explicit trust boundary.** The raw signed launch payload is exposed for backend verification.
 
 > Status: v0. Packages `@unibridge/core`, `@unibridge/react`, `@unibridge/vue`, and
@@ -90,7 +90,7 @@ then the Vite `--mode` when it is a platform id, then all platforms.
 
 For an **installable PWA** of the same app, add [`VitePWA`](https://vite-pwa-org.netlify.app/) in
 that Vite config (do not put it inside `@unibridge/*`). Recipe:
-[fallback-providers §9](docs/architecture/fallback-providers.md#9-standalone-pwa-with-vite-pwa).
+[Standalone PWA with Vite PWA](docs/architecture/fallback-providers.md#standalone-pwa-with-vite-pwa).
 
 ## Development
 
@@ -122,9 +122,9 @@ Published site: [https://macrox-pro.github.io/unibridge/](https://macrox-pro.git
 - [ARCHITECTURE.md](ARCHITECTURE.md): module map, runtime flow, build variants.
 - [docs/api.md](docs/api.md): canonical API reference (bridge, features, controls, helpers, error codes).
 - [docs/platforms/mapping.md](docs/platforms/mapping.md): per-platform capability matrix and API mapping.
-- [docs/architecture/fallback-providers.md](docs/architecture/fallback-providers.md): host controls, fallbacks, and [Vite PWA](docs/architecture/fallback-providers.md#9-standalone-pwa-with-vite-pwa).
+- [docs/architecture/fallback-providers.md](docs/architecture/fallback-providers.md): host controls, fallbacks, and [Vite PWA](docs/architecture/fallback-providers.md#standalone-pwa-with-vite-pwa).
 - [docs/platforms/signed-payload.md](docs/platforms/signed-payload.md): backend verification recipes.
-- [docs/platforms/manual-verification.md](docs/platforms/manual-verification.md): real clients + [Tuna](docs/platforms/manual-verification.md#https-tunnel-with-tuna) + [browser/PWA](docs/platforms/manual-verification.md#browser--standalone-pwa).
+- [docs/platforms/manual-verification.md](docs/platforms/manual-verification.md): real clients + [Tuna](docs/platforms/manual-verification.md#https-tunnel-with-tuna) + [browser/PWA](docs/platforms/manual-verification.md#browser-and-standalone-pwa).
 - [docs/decisions/](docs/decisions): architecture decision records.
 - [docs/plans/ROADMAP.md](docs/plans/ROADMAP.md): ordered backlog.
 - [docs/release.md](docs/release.md): npm publish from git tags + GitHub Pages enablement.
@@ -132,4 +132,4 @@ Published site: [https://macrox-pro.github.io/unibridge/](https://macrox-pro.git
 
 ## License
 
-MIT
+MIT. Full text: [LICENSE](LICENSE).

@@ -36,7 +36,7 @@ Passing output is silent; read failures completely before changing code.
 ## Architecture rules
 
 - `@unibridge/core` has no React and no DOM-framework code. `@unibridge/react` depends only on the public API of core.
-- Universal types (`packages/core/src/types.ts`) describe concepts that exist on at least two platforms. Platform-only things go through `bridge.native()`.
+- Universal types (`packages/core/src/types.ts`) describe concepts that exist on at least two platforms. Platform-only things go through `bridge.nativeOf(id)` (or untyped `bridge.native()`). Exception: `FeatureMap.dialog` is Telegram-only; other hosts share the dialog surface through `createControls` fallbacks (see ADR 0007 and `types.ts`).
 - A missing feature is `undefined` (`bridge.feature(name)`), never a silent no-op and never a thrown error. `bridge.require(name)` is the throwing variant.
 - Every platform adapter lives in `platforms/<id>.adapter.ts` and is loaded only through a dynamic `import()` in `platforms/<id>.ts`. Never import an adapter statically. (Exempted default: the browser fallback adapter in `platforms/browser.ts` is statically imported — see ADR 0008.) This keeps single-platform builds small.
 - Compile-time flags `__UNIBRIDGE_<ID>__` are read only in `platforms/index.ts`.
@@ -48,8 +48,8 @@ Passing output is silent; read failures completely before changing code.
 ## Versions and supply chain
 
 - Use the latest stable releases. TypeScript must be compatible with the installed Vite (check Vite's peer range before upgrading either).
-- Yarn's `npmMinimalAgeGate` quarantines package versions younger than 24 hours. Keep it enabled. When a fresh version is blocked, pin the newest version older than a day.
-- `vite-plugin-dts` does not work with TypeScript 7. Declarations come from `tsc --emitDeclarationOnly`.
+- Yarn's `npmMinimalAgeGate` is pinned to `1d` in `.yarnrc.yml` (24 hours). Keep it enabled. When a fresh version is blocked, pin the newest version older than a day.
+- Declarations come from `tsc --emitDeclarationOnly`. TypeScript 7 ships without the JavaScript Compiler API that `vite-plugin-dts` / `unplugin-dts` used; later `unplugin-dts` can fall back to `@typescript/typescript6`. This repo keeps one compiler (`tsc`) — see ADR 0003.
 
 ## Working loop (summary)
 
