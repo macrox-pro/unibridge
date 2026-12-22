@@ -48,8 +48,10 @@ tunnel Host headers are accepted. Full tunnel notes and checklist:
 with Tuna**). Disabled buttons mean the feature is unsupported on that host.
 
 Opening the same URL in a normal browser exercises platform `browser` (fallback controls + CSS
-safe-area). After `yarn build:apps`, production `dist/*` variants are installable as a
-standalone PWA (manifest + Workbox SW). Architecture notes:
+safe-area). The host switcher, or `?mock=telegram|vk|ok|max|browser|fail`, previews another
+host. Unknown `?mock=` values warn and fall through. Preview never activates inside a real
+Telegram, VK, OK, or MAX WebView. After `yarn build:apps`, production `dist/*` variants are
+installable as a standalone PWA (manifest + Workbox SW). Architecture notes:
 [Standalone PWA with Vite PWA](../../docs/architecture/fallback-providers.md#standalone-pwa-with-vite-pwa)
 and the [browser / PWA checklist](../../docs/platforms/manual-verification.md#browser-and-standalone-pwa).
 
@@ -65,5 +67,6 @@ and the [browser / PWA checklist](../../docs/platforms/manual-verification.md#br
 | `build`          | all of the above (CI variants)                  |                                                         |
 
 `yarn check:bundles` (run from the repository root after `yarn build:apps`) fails if a variant
-contains another platform's code or lacks its own. Root `yarn pages:build` builds VitePress
-docs into `site/` and then this Pages playground under `site/playground/`.
+contains another platform's code, lacks its own, or is missing the host-preview mock. Root
+`yarn pages:build` builds VitePress docs into `site/` and then this Pages playground under
+`site/playground/`.

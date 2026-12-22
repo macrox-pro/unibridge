@@ -82,6 +82,41 @@ test('plain browser has no mini-app user', async ({ page }) => {
   await expect(page.getByTestId('launch-user-id')).toHaveCount(0)
   await expect(page.getByTestId('copy-user-id')).toHaveCount(0)
   await expect(page.getByTestId('launch')).not.toContainText('"user"')
+  await expect(page.getByTestId('host-switcher')).toBeVisible()
+  await expect(page.getByTestId('playground-docs-links')).toContainText('Docs')
+  await expect(page.getByTestId('playground-docs-links')).toContainText('Capability matrix')
+  await expect(page.getByTestId('playground-docs-links')).toContainText('Manual verification')
+  await expect(page.getByTestId('playground-docs-links')).toContainText('GitHub')
+})
+
+test('mock=browser has no mini-app user', async ({ page }) => {
+  await page.goto('/?mock=browser', { waitUntil: 'networkidle' })
+  await expect(page.getByTestId('status')).toContainText('platform: browser')
+  await expect(page.getByTestId('launch-user')).toHaveText('There is no mini-app user.')
+  await expect(page.getByTestId('launch')).not.toContainText('"user"')
+})
+
+test('unknown mock warns and falls through to browser', async ({ page }) => {
+  await page.goto('/?mock=nope', { waitUntil: 'networkidle' })
+  await expect(page.getByTestId('mock-warning')).toContainText('Unknown mock host "nope"')
+  await expect(page.getByTestId('status')).toContainText('platform: browser')
+  await expect(page.getByTestId('launch-user')).toHaveText('There is no mini-app user.')
+})
+
+test('host switcher opens the telegram mock', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'networkidle' })
+  await page.getByTestId('host-switcher').selectOption('telegram')
+  await expect(page).toHaveURL(/mock=telegram/)
+  await expect(page.getByTestId('status')).toContainText('platform: telegram')
+  await expect(page.getByTestId('capabilities')).toContainText('phone: yes')
+  await expect(page.getByTestId('capabilities')).toContainText('qr: yes')
+})
+
+test('a Telegram launch hash ignores mock preview', async ({ page }) => {
+  await page.goto('/?mock=telegram#tgWebAppPlatform=web', { waitUntil: 'networkidle' })
+  await expect(page.getByTestId('host-switcher')).toHaveCount(0)
+  await expect(page.getByTestId('launch-user-id')).toHaveCount(0)
+  await expect(page.locator('[data-testid="status"], [data-testid="bridge-error"]')).toBeVisible()
 })
 
 test('mock=telegram copies the launch user id', async ({ page, context }) => {
@@ -199,7 +234,7 @@ test('mock=telegram collect report probes storage and leaves location for a pers
   const report = page.getByTestId('report')
   await expect(report).toContainText('"kind": "unibridge-verification"')
   await expect(report).toContainText('"id": "storage.roundTrip", "disposition": "probed"')
-  await expect(report).toContainText('"id": "phone.request", "disposition": "unsupported"')
+  await expect(report).toContainText('"id": "phone.request", "disposition": "needs-human"')
   await expect(report).toContainText('"id": "location.get", "disposition": "needs-human"')
   await expect(page.getByTestId('log')).toContainText('[probed] storage.roundTrip')
   await expect(page).toHaveURL(/mock=telegram/)

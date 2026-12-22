@@ -1,7 +1,7 @@
 # `@unibridge/vue`
 
 Vue 3 plugin, provider, and composables for [`@unibridge/core`](../core/README.md). Full
-API: [docs/api.md](../../docs/api.md).
+API: [docs/api/vue.md](../../docs/api/vue.md).
 
 Same headless control stores as [`@unibridge/react`](../react/README.md): `createControls`
 for LIFO back / main / secondary buttons and FIFO dialogs, plus layered `useSafeArea`.

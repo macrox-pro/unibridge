@@ -58,7 +58,7 @@ Ordered backlog. The human reorders; the planner turns the top item into a task 
 
 ## Done (mock host + Playwright)
 
-- `@unibridge/core/mock` (`createMockBridge`) for telegram/vk/ok/max/browser; playground `?mock=` in DEV only.
+- `@unibridge/core/mock` (`createMockBridge`) for telegram/vk/ok/max/browser; playground host switcher and `?mock=` outside real mini-app WebViews.
 - Playwright e2e (built variant smoke + mock flows) inside `yarn verify`.
 
 ## Done (signed-payload package)

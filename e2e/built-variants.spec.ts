@@ -58,6 +58,8 @@ for (const [index, variant] of variants.entries()) {
     await expect(page.getByTestId('launch-user')).toHaveText('There is no mini-app user.')
     await expect(page.getByTestId('launch-user-avatar')).toHaveCount(0)
     await expect(page.getByTestId('copy-user-id')).toHaveCount(0)
+    await expect(page.getByTestId('host-switcher')).toBeVisible()
+    await expect(page.getByTestId('playground-docs-links')).toContainText('GitHub')
     await expect(page).toHaveTitle('UNIBRIDGE PLAYGROUND')
     await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName('UNIBRIDGE PLAYGROUND')
     await expect(page.locator('.brand-wordmark-uni')).toHaveCSS('font-weight', '700')
@@ -111,3 +113,25 @@ for (const [index, variant] of variants.entries()) {
     await new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())))
   })
 }
+
+test('built all accepts mock=telegram and ignores it on a Telegram hash', async ({ browser }) => {
+  const port = 4184
+  const dir = join(distRoot, 'all')
+  expect(existsSync(join(dir, 'index.html')), 'all dist missing').toBe(true)
+  const server = await serveDir(dir, port)
+  const page = await browser.newPage()
+  await page.goto(`http://127.0.0.1:${port}/?mock=telegram`, { waitUntil: 'networkidle' })
+  await expect(page.getByTestId('status')).toContainText('platform: telegram')
+  await expect(page.getByTestId('host-switcher')).toBeVisible()
+  await expect(page.getByTestId('capabilities')).toContainText('phone: yes')
+  await page.close()
+
+  // Hash-only changes do not reload the boot path, so open a fresh page.
+  const hostPage = await browser.newPage()
+  await hostPage.goto(`http://127.0.0.1:${port}/?mock=telegram#tgWebAppPlatform=web`, { waitUntil: 'networkidle' })
+  await expect(hostPage.getByTestId('host-switcher')).toHaveCount(0)
+  await expect(hostPage.getByTestId('launch-user-id')).toHaveCount(0)
+  await expect(hostPage.locator('[data-testid="status"], [data-testid="bridge-error"]')).toBeVisible()
+  await hostPage.close()
+  await new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())))
+})

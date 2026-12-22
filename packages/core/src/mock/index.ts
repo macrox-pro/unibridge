@@ -17,7 +17,9 @@ import type {
 } from '../types'
 
 /**
- * Bundle-check marker. Must never appear in playground production builds.
+ * Bundle-check marker. Playground production builds include it so the host preview
+ * switcher can simulate Telegram, VK, OK, MAX, and the browser. The playground
+ * never activates that preview inside a real mini-app WebView.
  * unibridge-mock-host-marker
  */
 export const MOCK_HOST_MARKER = 'unibridge-mock-host-marker'
@@ -126,9 +128,8 @@ function buildSession(options: MockBridgeOptions): AdapterSession {
   const launch: LaunchInfo = {
     platform: platform === 'browser' ? 'browser' : platform,
     os: 'web',
-    user: { id: 'mock-user', firstName: 'Mock' },
+    ...(platform === 'browser' ? {} : { user: { id: 'mock-user', firstName: 'Mock' }, startParam: 'mock' }),
     locale: 'en',
-    startParam: 'mock',
     signedPayload:
       platform === 'telegram'
         ? { kind: 'telegram-init-data', raw: 'mock' }
@@ -169,6 +170,9 @@ function buildSession(options: MockBridgeOptions): AdapterSession {
     features.cloudStorage = memoryStorage()
     features.secureStorage = memoryStorage()
     features.location = { get: async () => ({ lat: 1, lng: 2, accuracy: 3 }) }
+    // Telegram delivers the number to the bot; the adapter resolves `{}`.
+    features.phone = { request: async () => ({}) }
+    features.qr = { scan: async () => 'mock-qr' }
     features.safeArea =
       options.safeArea != null
         ? safeAreaFeature(options.safeArea)

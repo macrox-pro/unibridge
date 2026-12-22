@@ -12,9 +12,15 @@ const siteOrigin = 'https://macrox-pro.github.io'
 const siteUrl = `${siteOrigin}${siteBase}`
 const siteImage = `${siteUrl}icon-128.png`
 const siteDescription = 'One typed bridge API for Telegram, VK (OK), and MAX mini-apps.'
-/** Absolute Pages URL so VitePress does not treat playground as an in-docs route. */
-const playgroundUrl = `${siteUrl}playground/`
 const repoUrl = 'https://github.com/macrox-pro/unibridge'
+/** Local `docs:dev` points at the playground Vite server; Pages uses the published path. */
+const playgroundUrl = process.argv.includes('dev') ? 'http://localhost:5173/' : `${siteUrl}playground/`
+
+function pageHref(relativePath: string): string {
+  if (relativePath === 'index.md') return siteUrl
+  const path = relativePath.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '')
+  return path ? `${siteUrl}${path}` : siteUrl
+}
 
 /** What this build is: shown in the nav and written to `build.json` (see docs/release.md). */
 const build = buildInfo(fileURLToPath(new URL('../..', import.meta.url)))
@@ -66,7 +72,6 @@ export default defineConfig({
     ['link', { rel: 'icon', type: 'image/png', sizes: '32x32', href: `${siteBase}favicon-32x32.png` }],
     ['link', { rel: 'icon', type: 'image/png', sizes: '64x64', href: `${siteBase}favicon-64x64.png` }],
     ['link', { rel: 'apple-touch-icon', sizes: '180x180', href: `${siteBase}apple-touch-icon.png` }],
-    ['link', { rel: 'canonical', href: siteUrl }],
     ['meta', { property: 'og:type', content: 'website' }],
     ['meta', { property: 'og:site_name', content: 'UNIBRIDGE' }],
     ['meta', { property: 'og:title', content: 'UNIBRIDGE' }],
@@ -78,6 +83,13 @@ export default defineConfig({
     ['meta', { name: 'twitter:description', content: siteDescription }],
     ['meta', { name: 'twitter:image', content: siteImage }],
   ],
+  transformHead({ pageData }) {
+    const href = pageHref(pageData.relativePath)
+    return [
+      ['link', { rel: 'canonical', href }],
+      ['meta', { property: 'og:url', content: href }],
+    ]
+  },
   markdown: {
     config(md) {
       const fence = md.renderer.rules.fence
@@ -106,6 +118,7 @@ export default defineConfig({
     // Consumer nav: install/use the library — not repo maintainer workflows.
     nav: [
       { text: 'Guide', link: '/conception' },
+      { text: 'API', link: '/api' },
       { text: 'Platforms', link: '/platforms/mapping' },
       { text: 'Packages', link: '/packages' },
       { text: 'Playground', link: playgroundUrl },
@@ -132,7 +145,12 @@ export default defineConfig({
         text: 'Packages',
         items: [
           { text: 'Overview', link: '/packages' },
-          { text: 'API reference', link: '/api' },
+          { text: 'API overview', link: '/api' },
+          { text: 'Core', link: '/api/core' },
+          { text: 'Features', link: '/api/features' },
+          { text: 'React', link: '/api/react' },
+          { text: 'Vue', link: '/api/vue' },
+          { text: 'Signed payload', link: '/api/signed-payload' },
         ],
       },
       {
@@ -155,7 +173,15 @@ export default defineConfig({
       pattern: 'https://github.com/macrox-pro/unibridge/edit/main/docs/:path',
       text: 'Edit this page on GitHub',
     },
-    lastUpdated: { text: 'Updated' },
+    lastUpdated: {
+      text: 'Updated',
+      formatOptions: {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+        timeZone: 'UTC',
+        timeZoneName: 'short',
+      },
+    },
     docFooter: {
       prev: 'Previous',
       next: 'Next',

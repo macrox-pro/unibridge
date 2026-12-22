@@ -25,7 +25,7 @@
     "check:bundles": "node scripts/check-bundles.mjs",
     "check:release-tag": "node scripts/check-release-tag.mjs",
     "check:site": "node scripts/check-site.mjs",
-    "verify": "yarn lint && yarn format:check && yarn build:packages && yarn typecheck && yarn test && yarn build:apps && yarn check:bundles && yarn test:e2e",
+    "verify": "yarn lint && yarn format:check && yarn build:packages && yarn typecheck && yarn test && yarn docs:build && yarn check:site && yarn build:apps && yarn check:bundles && yarn test:e2e",
     "clean": "node scripts/clean.mjs",
     "build:apps": "yarn workspace @unibridge/playground run build",
     "docs:dev": "vitepress dev docs",

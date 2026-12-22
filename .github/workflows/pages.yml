@@ -44,6 +44,9 @@ jobs:
       - name: Build packages
         run: yarn build:packages
 
+      - name: Typecheck
+        run: yarn typecheck
+
       - name: Build Pages artifact (docs + playground)
         run: yarn pages:build
         env:

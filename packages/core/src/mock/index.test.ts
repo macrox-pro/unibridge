@@ -18,7 +18,11 @@ describe('createMockBridge', () => {
     expect(bridge.feature('backButton')).toBeDefined()
     expect(bridge.feature('dialog')).toBeDefined()
     expect(bridge.feature('location')).toBeDefined()
+    expect(bridge.feature('phone')).toBeDefined()
+    expect(bridge.feature('qr')).toBeDefined()
     expect(bridge.feature('share')).toBeUndefined()
+    await expect(bridge.require('phone').request()).resolves.toEqual({})
+    await expect(bridge.require('qr').scan()).resolves.toBe('mock-qr')
     controls.mainButton.acquire({ text: 'Go', onClick: () => {} })
     expect(controls.mainButton.getSnapshot().mode).toBe('native')
     controls.dispose()
@@ -61,10 +65,12 @@ describe('createMockBridge', () => {
     bridge.dispose()
   })
 
-  it('browser: storage + location, all controls fallback', async () => {
+  it('browser: storage + location, all controls fallback, no mini-app user', async () => {
     const bridge = createMockBridge({ platform: 'browser' })
     await bridge.connect()
     expect(bridge.platform).toBe('browser')
+    expect(bridge.launch.user).toBeUndefined()
+    expect(bridge.launch.startParam).toBeUndefined()
     expect(bridge.feature('storage')).toBeDefined()
     expect(bridge.feature('location')).toBeDefined()
     expect(bridge.feature('share')).toBeUndefined()
