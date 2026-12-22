@@ -68,7 +68,7 @@ export function PageFrame(props: {
         <div className="flex-1">{props.children}</div>
         <footer
           data-testid="playground-docs-links"
-          className="mt-8 border-t border-mist-200 bg-white/80 pt-4 dark:border-mist-800 dark:bg-mist-900/70"
+          className="mt-8 p-4 border border-mist-200 bg-white/80 dark:border-mist-800 dark:bg-mist-900/70"
         >
           <nav aria-label="Documentation" className={cn('flex flex-wrap text-sm', controlGap)}>
             {DOC_LINKS.map((item) => (
