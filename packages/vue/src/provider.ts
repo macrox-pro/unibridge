@@ -68,7 +68,8 @@ function useOutletState<K extends ControlName>(controls: Controls, name: K): Con
 
 /**
  * Nested / test-friendly provider. Props match `@unibridge/react` UnibridgeProvider and are
- * read once in `setup`; the `bridge` prop is expected to stay the same instance.
+ * read once in `setup`. Unlike React, a later `bridge` identity change does not throw;
+ * controls and context stay bound to the instance from setup.
  * Named scoped slots: `#backButton`, `#mainButton`, `#secondaryButton`, `#dialog`.
  */
 export const UnibridgeProvider = defineComponent({

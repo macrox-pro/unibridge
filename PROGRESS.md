@@ -2,6 +2,17 @@
 
 Important project milestones only. Newest first.
 
+## 2026-12-22: Documentation audit fixes
+
+Done: aligned docs with the implemented API (`resolveThemeCssNames(platform)`,
+`readCssSafeArea(win)`, mock options, `createStorage` informational limits, `nativeOf` as
+`unknown`, pre-connect `feature`/`supports`). Recorded the Telegram-only `FeatureMap.dialog`
+exception and the Vue provider `bridge` identity behavior. Added MIT `LICENSE`, pinned
+`npmMinimalAgeGate: 1d`, linked platform and prior-art sources, and renamed heading
+fragments so GitHub and Pages share `#standalone-pwa-with-vite-pwa` and
+`#browser-and-standalone-pwa`. `docs-coverage.test.ts` now checks selected signatures.
+`yarn verify` exited 0.
+
 ## 2026-12-21: Site diagram fits the column, highlighted runtime flow
 
 Done: the Three-Layer Architecture diagram is redrawn as one node per layer (core → react/vue →

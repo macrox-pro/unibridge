@@ -50,8 +50,8 @@ with Tuna**). Disabled buttons mean the feature is unsupported on that host.
 Opening the same URL in a normal browser exercises platform `browser` (fallback controls + CSS
 safe-area). After `yarn build:apps`, production `dist/*` variants are installable as a
 standalone PWA (manifest + Workbox SW). Architecture notes:
-[fallback-providers §9](../../docs/architecture/fallback-providers.md#9-standalone-pwa-with-vite-pwa)
-and the [browser / PWA checklist](../../docs/platforms/manual-verification.md#browser--standalone-pwa).
+[Standalone PWA with Vite PWA](../../docs/architecture/fallback-providers.md#standalone-pwa-with-vite-pwa)
+and the [browser / PWA checklist](../../docs/platforms/manual-verification.md#browser-and-standalone-pwa).
 
 ## Build variants
 

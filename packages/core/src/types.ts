@@ -4,6 +4,11 @@
  * Rule: a type in this file must describe a concept that exists on at least two
  * platforms. Platform-only concepts stay in the adapter and are reachable through
  * `bridge.nativeOf()`.
+ *
+ * Exception: `FeatureMap.dialog` is Telegram-only today. Hosts without native
+ * dialogs still share one dialog surface through `createControls` fallbacks
+ * (ADR 0007). Do not add further single-platform FeatureMap entries without
+ * recording the exception the same way.
  */
 
 /** Platforms that ship with the library. */
@@ -184,7 +189,9 @@ export interface StorageLimits {
  * Key-value storage. Three kinds exist as separate features: `storage` (this device),
  * `cloudStorage` (follows the account) and `secureStorage` (encrypted on the device).
  *
- * Violations of `limits` reject with `UnibridgeError` code `invalid_argument`.
+ * `createStorage` rejects a bad key or value (`maxKeyLength`, `keyPattern`,
+ * `maxValueSize` / `valueUnit`) with `UnibridgeError` code `invalid_argument`.
+ * `maxKeys` and `maxTotalBytes` are informational: the host enforces them.
  */
 export interface StorageFeature {
   readonly limits: Readonly<StorageLimits>
@@ -349,6 +356,12 @@ export interface FeatureMap {
   /** Encrypted device storage for tokens and secrets. */
   secureStorage: StorageFeature
   phone: PhoneFeature
+  /**
+   * Native host dialogs. Present on Telegram; absent on MAX, VK, and the browser
+   * adapter. `createControls` still exposes a dialog surface with an application
+   * fallback on those hosts. This is the recorded FeatureMap exception to the
+   * two-platform rule.
+   */
   dialog: DialogFeature
   qr: QrFeature
   share: ShareFeature
@@ -359,7 +372,9 @@ export interface FeatureMap {
 export type FeatureName = keyof FeatureMap
 
 /**
- * Typed raw SDK handles. Extend with module augmentation for custom platforms.
+ * Raw SDK handles keyed by platform id. Built-in values are `unknown`: the adapter
+ * SDK interfaces are not part of the public `@unibridge/core` types. Narrow the
+ * handle at the call site, or augment this map for a custom platform.
  */
 export interface NativeMap {
   telegram: unknown

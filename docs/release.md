@@ -29,9 +29,12 @@ npm Trusted Publishing currently supports **GitHub Actions (GitHub-hosted runner
 shared runners, and CircleCI cloud. Self-hosted runners are **not** supported. This repo uses
 `ubuntu-latest` (GitHub-hosted), which is fine.
 
-npm requires **Node ≥ 22.14.0** and **npm CLI ≥ 11.5.1** for trusted publishing. The Release
-workflow installs Node 22 via `actions/setup-node`; Yarn 4.10+ performs the OIDC exchange for
-`yarn npm publish`.
+npm requires **Node ≥ 22.14.0** and **npm CLI ≥ 11.5.1** for trusted publishing
+([Trusted publishers](https://docs.npmjs.com/trusted-publishers/)). The Release workflow
+installs Node 22 via `actions/setup-node`. Yarn 4.10 added OIDC auth for GitHub Actions and
+GitLab ([Yarn 4.10.0](https://github.com/yarnpkg/berry/releases/tag/%40yarnpkg%2Fcli%2F4.10.0),
+[PR 6898](https://github.com/yarnpkg/berry/pull/6898)); this repo pins Yarn 4.19.0 and
+publishes with `yarn npm publish`.
 
 1. Create the packages on npm if they do not exist yet (first publish with a token, or
    “Add package” in the org), then open each package → **Settings** → **Trusted Publisher**.

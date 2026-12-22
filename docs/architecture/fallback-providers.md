@@ -6,7 +6,7 @@ browsers / PWAs — without shipping an opinionated UI kit and without coupling 
 
 See also: [Why unibridge](../conception.md), [How it works](../how-it-works.md), [Packages](../packages.md).
 
-## 1. Problem
+## Problem
 
 Mini-app hosts differ in what native controls they render outside the WebView DOM:
 
@@ -24,32 +24,43 @@ face two bad options:
 2. Bundle a heavy UI kit inside the bridge library, clashing with every consumer's design system
    (Tailwind, VKUI, Ant Design, Vuetify, PrimeVue, custom CSS).
 
-## 2. Industry Patterns & Prior Art
+## Industry patterns and prior art
 
 This design synthesizes proven patterns used across cross-framework and hybrid web/native tooling:
 
-- **Framework-agnostic immutable external stores (Zag.js, TanStack, `@tma.js/sdk`, `isorouter`):**
+- **Framework-agnostic immutable external stores**
+  ([Zag.js](https://zagjs.com/), [TanStack Store](https://tanstack.com/store/latest),
+  [`@tma.js/sdk`](https://docs.telegram-mini-apps.com/packages/tma-js-sdk),
+  [isorouter](https://github.com/pidkhvatylin-my/isorouter)):
   Put state machines, ownership rules, and host synchronization in a pure TypeScript store that
   exposes `subscribe(listener)` and `getSnapshot()` returning an immutable object with a new
   reference per update. Every framework binds the same contract with its native primitive:
   - React 19: `useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)`.
   - Vue 3: `shallowRef(getSnapshot())` updated inside `subscribe`, torn down with `onScopeDispose`
     (shallow avoids unnecessary deep proxy wrapping of immutable snapshots, matching
-    `@tma.js/sdk-vue`).
+    [`@tma.js/sdk-vue`](https://docs.telegram-mini-apps.com/packages/tma-js-sdk-vue)).
   - Svelte 5 / Solid / vanilla: direct `subscribe` + `getSnapshot`.
-- **Inversion of Control (IoC) via Provider Registry + Scoped Slots (Radix/Reka UI, XMachines,
-  React composition patterns):** The library owns behavior, state, lifecycle, and accessibility
+- **Inversion of Control (IoC) via Provider Registry + Scoped Slots**
+  ([Radix Primitives](https://www.radix-ui.com/primitives), [Reka UI](https://reka-ui.com/),
+  [XMachines views](https://xmachin.es/en/docs/7.4/guides/views), React composition patterns):
+  The library owns behavior, state, lifecycle, and accessibility
   semantics; the application supplies the visual component once at the shell or provider level.
   React uses component props / render props; Vue uses named scoped slots or a component map via
   `provide`/`inject`.
-- **Layout-owned fallback containers (WebView Native UI Engine / Capacitor, VKUI `AppRoot`):**
+- **Layout-owned fallback containers**
+  ([Capacitor](https://capacitorjs.com/docs), [VKUI](https://vkui.io/) `AppRoot`):
   Forcing a `position: fixed` fallback overlay from a root provider breaks scroll containers,
   drawers, and `z-index` stacks. Letting the app place a `<ControlSlot>` inside its own layout shell
   (or read fallback state via `useControl()`) gives the app full control over placement, while a
   provider-level `fallbacks` map still works for simple overlays (such as dialogs or quick PWA
   setup).
-- **Layered Safe-Area Resolution (MDN CSS `env()`, Telegram Bot API 8.0+, VK Bridge 3.1 / VKUI
-  `AppRoot`, `react-native-safe-area-context`):**
+- **Layered Safe-Area Resolution**
+  ([MDN `env()`](https://developer.mozilla.org/en-US/docs/Web/CSS/env),
+  [Telegram Mini Apps](https://core.telegram.org/bots/webapps) Bot API 8.0+,
+  [VK Bridge](https://dev.vk.ru/ru/mini-apps/bridge) /
+  [`@vkontakte/vk-bridge` 3.1](https://www.npmjs.com/package/@vkontakte/vk-bridge) /
+  [VKUI](https://vkui.io/) `AppRoot`,
+  [`react-native-safe-area-context`](https://github.com/AppAndFlow/react-native-safe-area-context)):
   - On web/PWA, CSS `env(safe-area-inset-*)` (with `viewport-fit=cover`) is the standard mechanism
     and needs zero JS measurement for pure CSS layout.
   - Telegram exposes two distinct layers: `safeAreaInset` (device notch / home indicator) and
@@ -61,7 +72,7 @@ This design synthesizes proven patterns used across cross-framework and hybrid w
   - Exposing one normalized CSS custom property set (`--ub-safe-*`) avoids double padding (summing
     host pixels and CSS `env()` twice) and avoids unnecessary JS re-renders.
 
-## 3. Capability Taxonomy
+## Capability taxonomy
 
 Not every platform-specific API should get a fallback. Every capability belongs to exactly one of
 four categories:
@@ -73,7 +84,7 @@ four categories:
 | **3. Layered Environment / Layout Signals** | `safeArea`, `theme` _(future: `viewport`)_                                                                                             | Universal read/subscribe contract when 2+ hosts report it.                                                                  | Layered resolution: Developer override → Live host value → Web/PWA standard (`env()`, `prefers-color-scheme`). |
 | **4. Platform-Only Escape Hatch**           | `openInvoice`, `VKWebAppShowOrderBox`, `shareToStory`, `NfcManager`, `OKWebAppCallAPIMethod`                                           | `bridge.nativeOf(id)` only.                                                                                                 | None. No cross-platform abstraction until semantics align across hosts.                                        |
 
-## 4. Three-Layer Architecture
+## Three-layer architecture
 
 ```mermaid
 flowchart TB
@@ -100,7 +111,7 @@ Single-platform builds (see [How it works](../how-it-works.md#single-platform-bu
   away completely. The headless `mainButton` controller receives `driver === undefined` and
   automatically activates `mode: 'fallback'`.
 
-## 5. Host Controls Controller Contract
+## Host controls controller contract
 
 Entry point: `createControls(bridge, options?)` from `@unibridge/core` (tree-shakable). Options:
 `{ eagerFallback?: boolean; fallbackOnError?: boolean }`.
@@ -109,7 +120,7 @@ Entry point: `createControls(bridge, options?)` from `@unibridge/core` (tree-sha
 `visible === false` (buttons / backButton), or `current === null` (dialog). Apps that need exit
 animations read `useControl(name)` directly instead of relying on the slot.
 
-### 5.1 Resolution Mode (`pending` | `native` | `fallback`)
+### Resolution mode (`pending` | `native` | `fallback`)
 
 A real-world pitfall on mobile mini-apps (especially Telegram iOS) is the **startup fallback
 flash**: while `bridge.connect()` is still loading the host SDK or checking versions, rendering a
@@ -134,7 +145,7 @@ because `bridge.platform` is detected synchronously on `createBridge()`, a contr
 `eagerFallback: true` to switch `platform === 'browser'` straight to `'fallback'`. Default remains
 conservative (`'pending'` until `'ready'`) so SSR hydration stays deterministic.
 
-### 5.2 LIFO Ownership Stack (Preventing Screen/Modal Clobbering)
+### LIFO ownership stack (preventing screen/modal clobbering)
 
 In SPA routing transitions and modal overlays, Screen B often mounts and claims `mainButton` or
 `backButton` **before** Screen A unmounts. A naive `useEffect` / `onUnmounted` cleanup calling
@@ -161,7 +172,7 @@ Rules:
 5. Click callbacks are dispatched through the top entry's latest function reference, so inline
    arrow functions never cause native button flicker.
 
-### 5.3 Candidate host control surfaces
+### Candidate host control surfaces
 
 Names stay short, precise, and consistent across core, React, and Vue:
 
@@ -246,11 +257,11 @@ export interface DialogState {
     `UnibridgeError('unsupported_feature')` unless the developer explicitly installs a custom
     fallback.
 
-## 6. Safe-Area Layered Fallback Contract
+## Safe-area layered fallback contract
 
 Safe-area insets are layout signals, not UI widgets.
 
-### 6.1 Host Ground Truth
+### Host ground truth
 
 | Host              | Source                                                                                                     | Notes                                                                                                                                             |
 | ----------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -263,7 +274,7 @@ Because **two hosts** (Telegram and VK) natively report safe-area insets, `safeA
 universal capability (present on at least two hosts) while also
 supporting clean layered fallbacks for MAX and standalone PWAs.
 
-### 6.2 Data Shape & Precedence
+### Data shape and precedence
 
 ```ts
 export interface Insets {
@@ -293,7 +304,7 @@ Resolution order per edge (partial overrides supported, matching VKUI `AppRoot.s
    `device`).
 3. **CSS `env(safe-area-inset-*)`** fallback on MAX, VK web, and standalone Browser/PWA.
 
-### 6.3 Preventing Double Padding: CSS Custom Properties First
+### Preventing double padding: CSS custom properties first
 
 A common bug is applying CSS `env(safe-area-inset-top)` **and** adding JS `safeAreaInset.top`,
 resulting in double top padding on iOS.
@@ -312,7 +323,7 @@ Best practice:
   lists, floating element positioning). Avoid reading JS insets in every layout component when CSS
   variables suffice.
 
-### 6.4 Optional host theme colors
+### Optional host theme colors
 
 `theme.colorScheme()` is universal (`light` / `dark`). Host palettes are not: only Telegram
 publishes hex colors via `themeParams`. `theme.colors()` returns a partial slot map when the host
@@ -344,12 +355,12 @@ kebab slot. Unsubscribe clears only properties this call wrote. Apps bind with
 `var(--ub-theme-background, #fff)` so hosts without colors keep the fallback. Hooks:
 `useThemeColors()` (React / Vue).
 
-## 7. Framework Integration Blueprints
+## Framework integration blueprints
 
 Both React and Vue consume the exact same `@unibridge/core` stores. Neither framework re-implements
 ownership stacks, host sync, or precedence rules.
 
-### 7.1 React (`@unibridge/react`)
+### React (`@unibridge/react`)
 
 **1. Provider with optional fallback registry & safe-area config:**
 
@@ -413,7 +424,7 @@ const main = useControl('mainButton')
   fallback for `mainButton` (single active outlet rule, tracked via a ref-count on the controller
   or context).
 
-### 7.2 Vue 3 (`@unibridge/vue`)
+### Vue 3 (`@unibridge/vue`)
 
 **1. Plugin or Provider with idiomatic named scoped slots (or component registry):**
 
@@ -483,7 +494,7 @@ useMainButton(() => ({
 - Support both scoped slots (`#mainButton="btn"`) and a `fallbacks` component map prop so apps
   using JSX/TSX in Vue or global plugin registration have parity with React.
 
-### 7.3 Future Frameworks (Svelte, Solid, Vanilla)
+### Future frameworks (Svelte, Solid, vanilla)
 
 Any framework binds directly to the same `@unibridge/core` controller stores:
 
@@ -493,7 +504,7 @@ Any framework binds directly to the same `@unibridge/core` controller stores:
 
 No core changes are required to add another framework package.
 
-## 8. Edge Cases & Testing Checklist
+## Edge cases and testing checklist
 
 Any implementation slice following this architecture must test:
 
@@ -515,7 +526,7 @@ Any implementation slice following this architecture must test:
 8. **Single-platform bundle check:** `yarn check:bundles` still passes — Telegram button driver
    code must not appear in `vk` or `max` bundles.
 
-## 9. Standalone PWA with Vite PWA
+## Standalone PWA with Vite PWA
 
 unibridge **supports PWA as a runtime target**, not as a packaging plugin:
 
@@ -590,11 +601,11 @@ Notes:
   [manual-verification.md](../platforms/manual-verification.md#https-tunnel-with-tuna). HTTPS is
   required for service workers outside `localhost`.
 
-## 10. Phasing Into the Roadmap
+## Implementation slices
 
-Implement incrementally, one small verified slice at a time:
+These slices shipped. They stay here as the implementation record:
 
-1. **Slice 1 — Safe-area (`safeArea` feature + CSS vars + layered fallback):**
+1. **Slice 1 — Safe-area (`safeArea` feature + CSS vars + layered fallback):** **Done.**
    - Core: `SafeAreaFeature` on Telegram (`safeAreaInset` + `contentSafeAreaInset`) and VK
      (`insets` + `VKWebAppUpdateInsets` with keyboard guard), plus `syncSafeAreaCss` helper.
    - React: `useSafeArea()` + `safeArea` option on `<UnibridgeProvider>` (overrides + CSS vars).
@@ -605,5 +616,5 @@ Implement incrementally, one small verified slice at a time:
      `useDialog`, `<ControlSlot>`, and `<UnibridgeProvider fallbacks={...} controls={...}>`.
 3. **Slice 3 — `@unibridge/vue` parity:** **Done.**
    - Vue 3 `createUnibridge` plugin & `<UnibridgeProvider>` (`provide`/`inject`), `shallowRef` +
-     `onScopeDispose` composables, named scoped slots + `<ControlSlot>`, matching React behavior on
-     the same core stores.
+     `onScopeDispose` composables, named scoped slots + `<ControlSlot>`, on the same core stores.
+     Vue does not throw when the provider `bridge` prop identity changes; React does.

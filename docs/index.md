@@ -10,15 +10,19 @@ extensible to more platforms.
 
 ## Start here
 
-| Go to                                                            | What you get                            |
-| ---------------------------------------------------------------- | --------------------------------------- |
-| [Quick start](#quick-start) below                                | Install, Vite plugin, and app snippets  |
-| [Playground](https://macrox-pro.github.io/unibridge/playground/) | Live verification console on Pages      |
-| [Telegram check bot](https://t.me/unibridge_playground_bot)      | Opens the playground in Telegram        |
-| [Why unibridge](./conception.md)                                 | Product intent and non-goals            |
-| [How it works](./how-it-works.md)                                | Runtime flow, detection, contracts      |
-| [Platforms → Capability matrix](./platforms/mapping.md)          | What each host provides                 |
-| [Packages](./packages.md)                                        | npm packages and single-platform builds |
+| Go to                                                                                          | What you get                            |
+| ---------------------------------------------------------------------------------------------- | --------------------------------------- |
+| [Quick start](#quick-start) below                                                              | Install, Vite plugin, and app snippets  |
+| [API reference](./api.md)                                                                      | Bridge, features, controls, helpers     |
+| [Playground](https://macrox-pro.github.io/unibridge/playground/)                               | Live verification console on Pages      |
+| [Telegram check bot](https://t.me/unibridge_playground_bot)                                    | Opens the playground in Telegram        |
+| [Why unibridge](./conception.md)                                                               | Product intent and non-goals            |
+| [How it works](./how-it-works.md)                                                              | Runtime flow, detection, contracts      |
+| [Host controls and fallbacks](./architecture/fallback-providers.md)                            | Native chrome, fallbacks, safe area     |
+| [Platforms → Capability matrix](./platforms/mapping.md)                                        | What each host provides                 |
+| [Signed payload](./platforms/signed-payload.md)                                                | Backend verification recipes            |
+| [Packages](./packages.md)                                                                      | npm packages and single-platform builds |
+| [Vue package README](https://github.com/macrox-pro/unibridge/blob/main/packages/vue/README.md) | Plugin, provider, composables           |
 
 For **local** mini-app hosts against a Vite server, use an HTTPS tunnel
 ([Tuna](https://tuna.am)) — see
@@ -27,7 +31,7 @@ published docs + playground surface, not a replacement for tunnels.
 
 ## Quick start
 
-Install core and the React bindings (or Vue):
+Install core and the React or Vue bindings:
 
 ```sh
 yarn add @unibridge/core @unibridge/react
@@ -94,7 +98,21 @@ createRoot(document.getElementById('root')!).render(
 )
 ```
 
-Without React:
+With Vue, install the plugin and use the same feature names:
+
+```ts
+import { createApp } from 'vue'
+import { createUnibridge, useBridgeState, useFeature } from '@unibridge/vue'
+import App from './App.vue'
+
+createApp(App).use(createUnibridge()).mount('#app')
+
+// inside a component setup:
+const state = useBridgeState()
+const haptics = useFeature('haptics')
+```
+
+Without a framework:
 
 ```ts
 import { createBridge } from '@unibridge/core'

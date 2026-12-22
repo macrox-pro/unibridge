@@ -151,6 +151,11 @@ describe('bridge lifecycle', () => {
   it('throws not_connected before connect and unsupported_feature for missing features', async () => {
     const bridge = createBridge({ env: fakeEnv({ search: '?acme=1' }), platforms: [acme] })
     expect(() => bridge.launch).toThrow(UnibridgeError)
+    expect(() => bridge.require('links')).toThrow(expect.objectContaining({ code: 'not_connected' }))
+    expect(() => bridge.native()).toThrow(expect.objectContaining({ code: 'not_connected' }))
+    expect(() => bridge.nativeOf('telegram')).toThrow(expect.objectContaining({ code: 'not_connected' }))
+    expect(bridge.feature('links')).toBeUndefined()
+    expect(bridge.supports('links')).toBe(false)
     await bridge.connect()
     expect(bridge.feature('haptics')).toBeUndefined()
     expect(() => bridge.require('haptics')).toThrowError(/not supported on acme/)

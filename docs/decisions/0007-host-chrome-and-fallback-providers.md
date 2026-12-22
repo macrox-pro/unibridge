@@ -2,10 +2,12 @@
 
 Status: accepted
 
-Context: [ADR 0004](0004-capability-based-api.md) keeps `@unibridge/core`'s `FeatureMap` strictly
-capability-based: a missing host capability is `undefined`, and features enter `FeatureMap` only
-when documented on at least two hosts. That fits imperative bridge APIs (`haptics`, `storage`,
-`qr`, `share`), where callers branch explicitly when absent.
+Context: [ADR 0004](0004-capability-based-api.md) keeps `@unibridge/core`'s `FeatureMap`
+capability-based: a missing host capability is `undefined`, and features usually enter
+`FeatureMap` when documented on at least two hosts. That fits imperative bridge APIs
+(`haptics`, `storage`, `qr`, `share`), where callers branch explicitly when absent.
+`FeatureMap.dialog` is the recorded exception: native dialogs exist on Telegram only, while
+`createControls` still offers a dialog surface with an application fallback on every host.
 
 However, applications that ship across Telegram, VK, MAX, and standalone PWA/browser run into two
 classes of UI-adjacent capabilities where scattering `if (platform === ...)` checks across every
@@ -46,8 +48,7 @@ Decision:
     registry or layout `<ControlSlot>` / render-prop, and headless hooks. `<ControlSlot>` renders
     `null` when `mode !== 'fallback'` or the control is inactive.
   - `@unibridge/vue`: `shallowRef` + `onScopeDispose`, `provide`/`inject` plugin or provider with
-    idiomatic named scoped slots (`#mainButton="state"`), component registry, and composables
-    (next roadmap slice).
+    idiomatic named scoped slots (`#mainButton="state"`), component registry, and composables.
 - **Resolve `safeArea` in layers.** Precedence: developer override → live host insets (Telegram,
   VK) → CSS `env(safe-area-inset-*)` (MAX, browser/PWA). Expose both a reactive snapshot API and
   an opt-in CSS custom property sync (`--ub-safe-top` / `-right` / `-bottom` / `-left`) to prevent
@@ -60,6 +61,8 @@ Consequences:
 - Screen components declare intent once (`useMainButton`, `useBackButton`, `useSafeArea`) and work
   identically in Telegram, VK, MAX, and standalone PWA.
 - Applications supply their own design-system components once at the shell/provider boundary.
-- React, Vue, and future frameworks share identical behavior, ownership rules, and test semantics.
+- React and Vue share the same core stores, ownership of created bridges, and fallback slots.
+  React throws `invalid_argument` if the provider `bridge` prop identity changes after mount.
+  Vue reads that prop once in `setup` and does not throw.
 - Full design specification and framework blueprints live in
   [docs/architecture/fallback-providers.md](../architecture/fallback-providers.md).

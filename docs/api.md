@@ -1,8 +1,9 @@
 # API reference
 
 Canonical reference for the public API. When code and this page disagree, fix the code or this
-page in the same change — `packages/core/src/docs-coverage.test.ts` fails when a value export of
-`@unibridge/core` is missing here.
+page in the same change. `packages/core/src/docs-coverage.test.ts` fails when a value export of
+`@unibridge/core` is missing here, and when selected public signatures on this page drift from
+the implementation.
 
 ## `@unibridge/core`
 
@@ -21,31 +22,41 @@ store shaped for `useSyncExternalStore`.
 
 ### `Bridge`
 
-| Member                       | Behaviour                                                                                                                      |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `platform`                   | Detected id, or `undefined` when nothing matched and `fallback` is off                                                         |
-| `getState()` / `subscribe()` | Immutable `BridgeState` snapshots; subscribers survive `dispose()`                                                             |
-| `connect()`                  | Shares one in-flight attempt; retries after a failure; after `dispose()` rejects `not_connected` and a later call starts fresh |
-| `launch`                     | `LaunchInfo`; throws `not_connected` before `connect()` resolves                                                               |
-| `supports(name)`             | `false` when the feature is absent                                                                                             |
-| `feature(name)`              | The feature or `undefined` — never a silent no-op, never a throw                                                               |
-| `require(name)`              | The feature or throws `unsupported_feature`                                                                                    |
-| `native()`                   | Raw SDK handle of the connected platform                                                                                       |
-| `nativeOf(id)`               | Typed raw SDK; throws `platform_unavailable` on a different platform                                                           |
-| `dispose()`                  | Drops the session, aborts an in-flight `connect()`, notifies subscribers with the `idle` snapshot; `connect()` can start again |
+| Member                       | Behaviour                                                                                                                                                                |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `platform`                   | Detected id, or `undefined` when nothing matched and `fallback` is off                                                                                                   |
+| `getState()` / `subscribe()` | Immutable `BridgeState` snapshots; subscribers survive `dispose()`                                                                                                       |
+| `connect()`                  | Shares one in-flight attempt; retries after a failure; after `dispose()` rejects `not_connected` and a later call starts fresh                                           |
+| `launch`                     | `LaunchInfo`; throws `not_connected` before `connect()` resolves                                                                                                         |
+| `supports(name)`             | `false` when the feature is absent, including before `connect()`                                                                                                         |
+| `feature(name)`              | The feature or `undefined` — never a silent no-op, never a throw. Before `connect()` it returns `undefined`                                                              |
+| `require(name)`              | The feature or throws `unsupported_feature`; before `connect()` throws `not_connected`                                                                                   |
+| `native()`                   | Raw SDK handle of the connected platform (`unknown` unless the caller supplies a type argument). Throws `not_connected` before connect                                   |
+| `nativeOf(id)`               | Raw SDK handle for that platform id. Built-in `NativeMap` values are `unknown`. Throws `not_connected` before connect, or `platform_unavailable` on a different platform |
+| `dispose()`                  | Drops the session, aborts an in-flight `connect()`, notifies subscribers with the `idle` snapshot; `connect()` can start again                                           |
 
 `definePlatform({ id, detect, load })` registers a custom platform; `getBuiltinPlatforms()`
 returns the enabled built-ins (`telegramPlatform`, `vkPlatform`, `maxPlatform`).
 
 ### Feature map
 
-`lifecycle` (`ready`, `close`), `links.openLink(url, options?)`, `haptics`
-(`impact`, `notification`, `selection`), `backButton`, `closingConfirmation.set(enabled)`,
-`theme` (`colorScheme()`, `colors()` — identity-stable until the palette changes —
-`subscribe(handler)`), `storage` / `cloudStorage` / `secureStorage` (`get`, `set`, `remove`,
-`limits`), `phone.request()`, `dialog` (`alert`, `confirm`, `show`), `qr.scan(options?)`,
-`share.share(request, options?)`, `location.get()`, `safeArea` (`get`, `subscribe`).
-Per-host availability: [platforms/mapping](./platforms/mapping.md).
+`lifecycle` (`ready`, `close`), `links.openLink(url, options?)` (`OpenLinkOptions`:
+`telegram.tryInstantView`), `haptics` (`impact`, `notification`, `selection`; optional
+`HapticOptions` with `max.disableVibrationFallback`), `backButton`,
+`closingConfirmation.set(enabled)`, `theme` (`colorScheme()`, `colors()` — identity-stable
+until the palette changes — `subscribe(handler)`), `storage` / `cloudStorage` /
+`secureStorage` (`get`, `set`, `remove`, `limits`), `phone.request()`, `dialog` (`alert`,
+`confirm`, `show` — Telegram-only FeatureMap entry; other hosts use the `createControls`
+fallback), `qr.scan(options?)` (`QrScanOptions`: `hint`, `max.fileSelect`),
+`share.share(request, options?)` (`ShareRequest` needs a non-empty `link` and/or `text`;
+`ShareOptions.vk.userId`), `location.get()`, `safeArea` (`get`, `subscribe`).
+
+Telegram rejects a QR `hint` longer than 64 characters with `invalid_argument`. Below Bot API
+7.7 the Telegram scanner does not report closure, so `scan` stays pending until a code is
+read. `assertDialog` requires a message of 1–256 characters, an optional title of at most 64,
+at most 3 buttons, and button ids/text of at most 64; `default` and `destructive` buttons need
+text. Per-host availability: [platforms/mapping](./platforms/mapping.md). Source of the
+contracts: `packages/core/src/types.ts`.
 
 ### Launch data
 
@@ -56,16 +67,16 @@ user data is never trusted — verify `signedPayload` on a backend
 
 ### Errors
 
-| `UnibridgeError.code`   | When                                                                  |
-| ----------------------- | --------------------------------------------------------------------- |
-| `platform_not_detected` | Nothing detected and the fallback is off, or `force` is unregistered  |
-| `platform_unavailable`  | Adapter connect failed, or `nativeOf` id mismatch                     |
-| `sdk_load_failed`       | The SDK script failed to load or the global stayed absent             |
-| `not_connected`         | `launch` / `require` before `connect()`, or a disposed in-flight call |
-| `unsupported_feature`   | `require` on a missing feature; fallback dialog without a renderer    |
-| `user_declined`         | The user refused a phone, location, or QR request                     |
-| `request_failed`        | The host call failed for another reason, or controls were disposed    |
-| `invalid_argument`      | Validation rejected an argument before any host call                  |
+| `UnibridgeError.code`   | When                                                                                          |
+| ----------------------- | --------------------------------------------------------------------------------------------- |
+| `platform_not_detected` | Nothing detected and the fallback is off, or `force` is unregistered                          |
+| `platform_unavailable`  | Adapter connect failed, or `nativeOf` id mismatch                                             |
+| `sdk_load_failed`       | The SDK script failed to load or the global stayed absent                                     |
+| `not_connected`         | `launch` / `require` / `native` / `nativeOf` before `connect()`, or a disposed in-flight call |
+| `unsupported_feature`   | `require` on a missing feature; fallback dialog without a renderer                            |
+| `user_declined`         | The user refused a phone, location, or QR request                                             |
+| `request_failed`        | The host call failed for another reason, or controls were disposed                            |
+| `invalid_argument`      | Validation rejected an argument before any host call                                          |
 
 `isUnibridgeError(error)` narrows safely; platform failures keep the original error in `cause`.
 
@@ -83,20 +94,25 @@ with `request_failed`; `attach()` / `detach()` manage the bridge subscription (S
 ### Theme and safe-area helpers
 
 - `syncThemeCss(bridge, target, options?)` writes host colors as CSS custom properties and
-  returns an unbind function; `resolveThemeCssNames(slot, options?)` resolves names; `true` →
-  `--ub-theme-*`, or `{ prefix, vars, platforms }`.
+  returns an unbind function; `resolveThemeCssNames(platform, options?)` takes a platform id
+  (or `null` / `undefined`) and resolves names; `true` → `--ub-theme-*`, or
+  `{ prefix, vars, platforms }`. Source: `packages/core/src/theme.ts`.
 - `resolveSafeArea({ host, override, css })` layers override → host → CSS `env()`;
-  `readCssSafeArea(element?)` reads `env(safe-area-inset-*)`; `syncSafeAreaCss(bridge, target,
-insets?)` writes `--ub-safe-*` and unbinds; `ZERO_INSETS`, `clampVkInsets` are exposed for
-  custom resolvers.
+  `readCssSafeArea(win?)` reads `env(safe-area-inset-*)` from a `Window` and returns
+  `undefined` without a window/document; `syncSafeAreaCss(bridge, target, insets?)` writes
+  `--ub-safe-*` and unbinds; `ZERO_INSETS`, `clampVkInsets` are exposed for custom resolvers.
+  Source: `packages/core/src/safe-area.ts`.
 - `mapTelegramThemeParams(params)` maps a Telegram `themeParams` object onto the universal
   slots; `TELEGRAM_THEME_PARAM_SLOTS` and `THEME_COLOR_SLOTS` list the slot names.
 
 ### Storage helpers
 
-`createStorage(limits, backend)` wraps a raw backend with `limits` validation
-(`maxKeyLength`, `keyPattern`, `maxValueSize`, `valueUnit`, `maxKeys`, `maxTotalBytes`,
-`emptyValueIsAbsent`); violations reject with `invalid_argument` before any host call.
+`createStorage(limits, backend)` wraps a raw backend. It validates key/value shape
+(`maxKeyLength`, `keyPattern`, `maxValueSize` / `valueUnit`) and applies `emptyValueIsAbsent`
+on read. `maxKeys` and `maxTotalBytes` are recorded on `limits` for the caller; the host
+enforces those two. Violations of the checked fields reject with `invalid_argument` before
+any host call. Source: `packages/core/src/storage.ts` and the comments on `StorageLimits` in
+`packages/core/src/types.ts`.
 `assertDialog(request)` and `assertShareRequest(request)` validate the corresponding payloads.
 
 ### `@unibridge/core/vite`
@@ -107,9 +123,11 @@ platforms.
 
 ### `@unibridge/core/mock`
 
-`createMockBridge({ platform, host?, colorScheme?, themeColors?, safeArea?, launch?, query? })`
-builds a DEV bridge for any platform, including an OK host — used by the playground `?mock=`
-parameter and the e2e suite.
+`createMockBridge({ platform, host?, launch?, colorScheme?, themeColors?, safeArea?, features?, bridge? })`
+builds a DEV bridge for any platform, including an OK host (`host: 'ok'`). `features` merges
+into the mock `FeatureMap`. `bridge` is forwarded to `createBridge` (`env`, `sdkUrls`). There
+is no `query` option. The playground `?mock=` URL flag is not a `createMockBridge` option
+(`apps/playground/src/main.tsx`). Source: `packages/core/src/mock/index.ts`.
 
 ## `@unibridge/react`
 
@@ -127,11 +145,16 @@ Hooks: `useBridge`, `useBridgeState`, `useLaunch`, `useFeature(name)`, `useColor
 ## `@unibridge/vue`
 
 `createUnibridge(options)` plugin (skips auto-connect during SSR; disposes owned state on app
-unmount), `<UnibridgeProvider>` (same props as React; scoped slots `#backButton`, `#mainButton`,
+unmount), `<UnibridgeProvider>` (props `bridge?`, `options?`, `autoConnect?`, `safeArea?`,
+`theme?`, `controls?`, `fallbacks?`; scoped slots `#backButton`, `#mainButton`,
 `#secondaryButton`, `#dialog`), and composables: `useBridge`, `useBridgeState`, `useLaunch`,
 `useFeature`, `useColorScheme`, `useThemeColors`, `useSafeArea`, `useBackButton(handler,
 enabled?)`, `useMainButton(config)`, `useSecondaryButton(config)`, `useDialog`, `useControl(name)`,
 plus `<ControlSlot name>`.
+
+Vue reads `bridge` once in `setup` and keeps that instance. A later identity change does not throw;
+React throws `invalid_argument` in the same situation. Keep the Vue `bridge` prop stable after
+the first render.
 
 ## `@unibridge/signed-payload`
 

@@ -13,7 +13,7 @@ Ordered backlog. The human reorders; the planner turns the top item into a task 
 
 - Split `storage` / `cloudStorage` / `secureStorage` with `createStorage` validation.
 - Platform options (`telegram.tryInstantView`, `max.disableVibrationFallback`, `max.fileSelect`).
-- `launch.extras`, typed `nativeOf`, `dialog`, `qr`.
+- `launch.extras`, `nativeOf` (built-in handles are `unknown`), `dialog`, `qr`.
 - Per-platform method docs and ADR 0005.
 
 ## Done (signedPayload recipes)
@@ -48,7 +48,7 @@ Ordered backlog. The human reorders; the planner turns the top item into a task 
 
 ## Done (release automation)
 
-- GitHub Actions CI (`yarn verify`) and tag-triggered Release workflow (`vX.Y.Z` → npm publish with provenance for `@unibridge/core` and `@unibridge/react`).
+- GitHub Actions CI (`yarn verify`) and tag-triggered Release workflow (`vX.Y.Z` → npm publish with provenance for every public package: `@unibridge/core`, `@unibridge/react`, `@unibridge/vue`, and `@unibridge/signed-payload`). Vue and signed-payload joined the same workflow when those packages shipped.
 - Docs: [docs/release.md](../release.md) (Trusted Publisher / `NPM_TOKEN`, release steps).
 
 ## Done (Vue parity)

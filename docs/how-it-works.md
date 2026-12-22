@@ -33,8 +33,8 @@ the same stores with `shallowRef` and `onScopeDispose`.
   `<ControlSlot>`, and provider `fallbacks` / `controls`.
 - Platform-only call parameters pass through optional objects keyed by platform id
   (`OpenLinkOptions`, `HapticOptions`, `QrScanOptions`).
-- `bridge.nativeOf(id)` returns the typed raw SDK for one platform and throws
-  `platform_unavailable` when another platform is connected.
+- `bridge.nativeOf(id)` returns the raw SDK for one platform. Built-in `NativeMap` values are
+  `unknown`. The call throws `platform_unavailable` when another platform is connected.
 - `LaunchInfo`: normalised platform, OS, user, locale, start param, `extras`, plus
   `signedPayload` for backend verification via `@unibridge/signed-payload`. See
   [Signed payload](./platforms/signed-payload.md).
