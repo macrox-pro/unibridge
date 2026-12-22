@@ -59,6 +59,7 @@ for (const [index, variant] of variants.entries()) {
     await expect(page.getByTestId('launch-user-avatar')).toHaveCount(0)
     await expect(page.getByTestId('copy-user-id')).toHaveCount(0)
     await expect(page.getByTestId('host-switcher')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Preview host' })).toBeVisible()
     await expect(page.getByTestId('playground-docs-links')).toContainText('GitHub')
     await expect(page).toHaveTitle('UNIBRIDGE PLAYGROUND')
     await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName('UNIBRIDGE PLAYGROUND')

@@ -17,6 +17,7 @@ import { BridgeError } from './components/bridge-error'
 import { BridgeLoading } from './components/bridge-loading'
 import { CapabilitiesPanel } from './components/capabilities-panel'
 import { HostControlsPanel } from './components/host-controls-panel'
+import { HostSwitcher } from './components/host-switcher'
 import { ReportPanel } from './components/report-panel'
 import { ResultLog } from './components/result-log'
 import { SessionPanel } from './components/session-panel'
@@ -143,6 +144,7 @@ export function App() {
       onCopyReport={() => void report.copy()}
       session={
         <>
+          <HostSwitcher />
           <SessionPanel
             state={state}
             launch={launch}

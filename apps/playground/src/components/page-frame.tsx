@@ -1,9 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
 
 import { cn } from 'cn'
-import { docsHref, getPreviewSession } from '../lib/host-preview'
+import { docsHref } from '../lib/host-preview'
 import { BrandWordmark } from './brand-wordmark'
-import { HostSwitcher } from './host-switcher'
 import { controlGap } from './ui/panel'
 
 const DOC_LINKS = [
@@ -23,7 +22,6 @@ export function PageFrame(props: {
   // otherwise React would briefly strip `.dark` and flash white.
   const [bootDark] = useState(() => document.documentElement.classList.contains('dark'))
   const dark = props.scheme === 'dark' ? true : props.scheme === 'light' ? false : bootDark
-  const preview = getPreviewSession()
   const docsBase = import.meta.env.BASE_URL
   const linkClass = 'text-sky-700 underline-offset-2 hover:underline dark:text-sky-300'
 
@@ -40,11 +38,11 @@ export function PageFrame(props: {
     <div
       className={cn(
         dark && 'dark',
-        'min-h-dvh bg-mist-50 text-mist-950 dark:bg-mist-950 dark:text-mist-50',
+        'flex min-h-dvh flex-col bg-mist-50 text-mist-950 dark:bg-mist-950 dark:text-mist-50',
         'pt-(--ub-safe-top) pr-(--ub-safe-right) pb-(--ub-safe-bottom) pl-(--ub-safe-left)',
       )}
     >
-      <div className="mx-auto max-w-7xl px-4 py-5 md:px-6 md:py-6">
+      <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-4 py-5 md:px-6 md:py-6">
         <header className={cn('mb-5 flex flex-wrap items-center justify-between md:mb-6', controlGap)}>
           <div className={cn('flex min-w-0 items-center', controlGap, 'gap-3')}>
             <img
@@ -63,39 +61,26 @@ export function PageFrame(props: {
               <p className="mt-0.5 text-sm text-mist-600 dark:text-mist-400">
                 Verification console for Telegram, VK, OK, MAX, and the browser.
               </p>
-              {preview.allowed ? (
-                <div className="mt-3">
-                  <HostSwitcher mock={preview.mock} />
-                </div>
-              ) : null}
-              {preview.warning ? (
-                <p
-                  data-testid="mock-warning"
-                  role="status"
-                  className="mt-2 max-w-xl rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200"
-                >
-                  {preview.warning}
-                </p>
-              ) : null}
             </div>
           </div>
           {props.headerEnd}
         </header>
-        {props.children}
-        <nav
+        <div className="flex-1">{props.children}</div>
+        <footer
           data-testid="playground-docs-links"
-          aria-label="Documentation"
-          className={cn('mt-6 flex flex-wrap text-sm', controlGap)}
+          className="mt-8 border-t border-mist-200 bg-white/80 pt-4 dark:border-mist-800 dark:bg-mist-900/70"
         >
-          {DOC_LINKS.map((item) => (
-            <a key={item.label} className={linkClass} href={docsHref(docsBase, item.path)}>
-              {item.label}
+          <nav aria-label="Documentation" className={cn('flex flex-wrap text-sm', controlGap)}>
+            {DOC_LINKS.map((item) => (
+              <a key={item.label} className={linkClass} href={docsHref(docsBase, item.path)}>
+                {item.label}
+              </a>
+            ))}
+            <a className={linkClass} href={GITHUB_URL}>
+              GitHub
             </a>
-          ))}
-          <a className={linkClass} href={GITHUB_URL}>
-            GitHub
-          </a>
-        </nav>
+          </nav>
+        </footer>
       </div>
       {props.footer}
     </div>

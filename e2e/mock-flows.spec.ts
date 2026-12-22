@@ -1,4 +1,16 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
+
+function fillOf(el: HTMLElement) {
+  const canvas = document.createElement('canvas')
+  canvas.width = 1
+  canvas.height = 1
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('canvas 2d context missing')
+  ctx.fillStyle = getComputedStyle(el).backgroundColor
+  ctx.fillRect(0, 0, 1, 1)
+  const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data
+  return { r, g, b }
+}
 
 declare global {
   interface Window {
@@ -83,6 +95,15 @@ test('plain browser has no mini-app user', async ({ page }) => {
   await expect(page.getByTestId('copy-user-id')).toHaveCount(0)
   await expect(page.getByTestId('launch')).not.toContainText('"user"')
   await expect(page.getByTestId('host-switcher')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Preview host' })).toBeVisible()
+  const previewCard = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Preview host' }) })
+  const sessionCard = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Session' }) })
+  await expect(previewCard).toBeVisible()
+  await expect(sessionCard).toBeVisible()
+  expect(
+    await previewCard.evaluate((preview) => preview.nextElementSibling?.querySelector('h2')?.textContent ?? ''),
+    'Preview host card is immediately before Session',
+  ).toBe('Session')
   await expect(page.getByTestId('playground-docs-links')).toContainText('Docs')
   await expect(page.getByTestId('playground-docs-links')).toContainText('Capability matrix')
   await expect(page.getByTestId('playground-docs-links')).toContainText('Manual verification')
@@ -110,6 +131,7 @@ test('host switcher opens the telegram mock', async ({ page }) => {
   await expect(page.getByTestId('status')).toContainText('platform: telegram')
   await expect(page.getByTestId('capabilities')).toContainText('phone: yes')
   await expect(page.getByTestId('capabilities')).toContainText('qr: yes')
+  await expect(page.getByRole('heading', { name: 'Preview host' })).toBeVisible()
 })
 
 test('a Telegram launch hash ignores mock preview', async ({ page }) => {
@@ -177,9 +199,27 @@ test('mock=vk fallback dialog resolves alert and confirm', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Dialog confirm' }).click()
   await expect(dialog).toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'OK' })).toBeVisible()
   await dialog.getByRole('button', { name: 'Cancel' }).click()
   await expect(dialog).toHaveCount(0)
   await expect(page.getByTestId('log')).toContainText('dialog.confirm → false')
+
+  await page.getByRole('button', { name: 'Dialog show (destructive)' }).click()
+  await expect(dialog).toBeVisible()
+  await expect(dialog).toContainText('Choose an action')
+  const cancel = dialog.getByRole('button', { name: 'Cancel' })
+  const destructive = dialog.getByTestId('dialog-destructive')
+  await expect(cancel).toBeVisible()
+  await expect(destructive).toHaveText('Delete')
+  const cancelFill = await cancel.evaluate(fillOf)
+  const destructiveFill = await destructive.evaluate(fillOf)
+  expect(destructiveFill, 'destructive button has a red fill').not.toEqual(cancelFill)
+  expect(destructiveFill.r, 'destructive fill red channel').toBeGreaterThan(destructiveFill.g + 40)
+  expect(destructiveFill.r, 'destructive fill red channel').toBeGreaterThan(destructiveFill.b + 40)
+  await cancel.click()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByTestId('log')).toContainText('dialog.show → cancel')
 })
 
 test('shows a connecting spinner and hides the console until the bridge is ready', async ({ page }) => {
@@ -226,6 +266,50 @@ test('mock=fail shows the connection error instead of the console', async ({ pag
   await expect(page.getByTestId('bridge-loading')).toHaveCount(0)
   await expect(page.getByTestId('launch')).toHaveCount(0)
   await expect(page.getByTestId('status')).toHaveCount(0)
+})
+
+async function expectFooterAtViewportBottom(page: Page) {
+  const frame = page.locator('.min-h-dvh').first()
+  await expect(frame).toBeVisible()
+  const footer = page.getByTestId('playground-docs-links')
+  await expect(footer).toBeVisible()
+  const metrics = await page.evaluate(() => {
+    const root = document.querySelector('.min-h-dvh')
+    const docs = document.querySelector('[data-testid="playground-docs-links"]')
+    if (!(root instanceof HTMLElement) || !(docs instanceof HTMLElement)) {
+      throw new Error('page frame or docs footer missing')
+    }
+    const rootBox = root.getBoundingClientRect()
+    const footerBox = docs.getBoundingClientRect()
+    const style = getComputedStyle(docs)
+    return {
+      viewport: window.innerHeight,
+      rootHeight: rootBox.height,
+      footerBottom: footerBox.bottom,
+      borderTop: Number.parseFloat(style.borderTopWidth),
+      paddingTop: Number.parseFloat(style.paddingTop),
+    }
+  })
+  expect(metrics.rootHeight, 'page fills the viewport').toBeGreaterThanOrEqual(metrics.viewport - 1)
+  expect(metrics.footerBottom, 'footer sits at the viewport bottom on a short page').toBeGreaterThan(
+    metrics.viewport - 48,
+  )
+  expect(metrics.borderTop, 'footer is visually separated from the content').toBeGreaterThan(0)
+  expect(metrics.paddingTop, 'footer has space above its links').toBeGreaterThan(0)
+}
+
+test('short page keeps the docs footer at the viewport bottom', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 1200 })
+  await page.goto('/?mock=fail', { waitUntil: 'networkidle' })
+  await expect(page.getByTestId('bridge-error')).toBeVisible()
+  await expectFooterAtViewportBottom(page)
+})
+
+test('narrow viewport keeps the docs footer at the bottom and visually distinct', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/?mock=fail', { waitUntil: 'networkidle' })
+  await expect(page.getByTestId('bridge-error')).toBeVisible()
+  await expectFooterAtViewportBottom(page)
 })
 
 test('mock=telegram collect report probes storage and leaves location for a person', async ({ page }) => {

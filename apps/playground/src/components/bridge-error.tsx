@@ -1,5 +1,6 @@
 import type { UnibridgeError } from '@unibridge/core'
 
+import { HostSwitcher } from './host-switcher'
 import { PageFrame } from './page-frame'
 
 export function BridgeError(props: { scheme: string | null | undefined; error: UnibridgeError | undefined }) {
@@ -7,6 +8,7 @@ export function BridgeError(props: { scheme: string | null | undefined; error: U
 
   return (
     <PageFrame scheme={props.scheme}>
+      <HostSwitcher />
       <div data-testid="bridge-error" className="flex min-h-[50dvh] items-center justify-center">
         <p
           role="alert"

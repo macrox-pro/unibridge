@@ -1,13 +1,32 @@
 import { useEffect, useRef } from 'react'
-import type { DialogState, PendingDialog } from '@unibridge/core'
+import type { DialogButton, DialogButtonStyle, DialogState, PendingDialog } from '@unibridge/core'
 
 import { cn } from 'cn'
 import { ActionButton } from '../ui/action-button'
 import { controlGap, panelGap, panelPad } from '../ui/panel'
 
+/** Styles that Telegram allows without caller text. */
+const STYLE_LABELS: Partial<Record<DialogButtonStyle, string>> = {
+  ok: 'OK',
+  close: 'Close',
+  cancel: 'Cancel',
+}
+
 function dialogLabel(current: PendingDialog): string {
   if (current.kind === 'show') return current.request.title ?? current.request.message
   return current.message
+}
+
+/** Visible label: caller text wins; otherwise the style name, capitalized. */
+function buttonLabel(button: DialogButton): string {
+  if (button.text) return button.text
+  return STYLE_LABELS[button.style ?? 'default'] ?? button.id
+}
+
+function buttonVariant(style: DialogButtonStyle | undefined): 'primary' | 'secondary' | 'destructive' {
+  if (style === 'destructive') return 'destructive'
+  if (style === 'ok' || style === 'default' || style === undefined) return 'primary'
+  return 'secondary'
 }
 
 /** Escape dismisses: alerts close, confirms resolve `false`, shows pick the cancel button. */
@@ -75,7 +94,9 @@ export function FallbackDialog(props: DialogState) {
               {(current.request.buttons ?? [{ id: 'ok', text: 'OK' }]).map((button) => (
                 <ActionButton
                   key={button.id}
-                  label={button.text ?? button.style ?? button.id}
+                  label={buttonLabel(button)}
+                  variant={buttonVariant(button.style)}
+                  testId={button.style === 'destructive' ? 'dialog-destructive' : undefined}
                   onClick={() => current.resolve(button.id)}
                 />
               ))}

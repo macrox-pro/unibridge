@@ -1,8 +1,10 @@
+import { HostSwitcher } from './host-switcher'
 import { PageFrame } from './page-frame'
 
 export function BridgeLoading(props: { scheme: string | null | undefined }) {
   return (
     <PageFrame scheme={props.scheme}>
+      <HostSwitcher />
       <div
         data-testid="bridge-loading"
         role="status"
