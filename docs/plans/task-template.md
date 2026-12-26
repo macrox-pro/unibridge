@@ -1,7 +1,7 @@
 # Task <id>: <title>
 
 State: proposed | planned | building | evaluating | failed | blocked | escalated | done
-Attempt: 0
+Fix attempts by cause: none
 Owner roles: planner / builder / evaluator (model tiers, see docs/agents/workflow.md)
 
 ## Goal
@@ -18,6 +18,10 @@ Out: ...
 1. Criterion, observable and checkable. Evidence: <test name | command output>
 2. ...
 
+## Build order
+
+List outcomes in dependency order (see `docs/agents/workflow.md`). End with `yarn verify`.
+
 ## Test list
 
 - ...
@@ -25,6 +29,11 @@ Out: ...
 ## Risks and open questions
 
 - ...
+
+## Review evidence
+
+Record relevant baseline and final results. For new private helpers, identify actual
+callers or explain the concrete reason for keeping a single-use function.
 
 ## Evaluation log
 

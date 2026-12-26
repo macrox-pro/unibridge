@@ -2,6 +2,13 @@
 
 Important project milestones only. Newest first.
 
+## 2026-12-26: Agent guidance
+
+Private helper extraction now requires caller evidence or a concrete exception. Plans group
+logic with behavior. Independent review passed. With loopback access,
+`yarn verify` exited 0 (235 unit tests and 24 e2e tests). VitePress chunk size and terminal
+color warnings remain.
+
 ## 2026-12-22: Playground host preview and docs site gaps
 
 Done: the published playground ships a browser host switcher and `?mock=` preview that never

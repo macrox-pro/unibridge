@@ -4,27 +4,35 @@ The human owner sets a task. Agents plan, build and evaluate it. Each task is a 
 `docs/plans/task-template.md` and kept in `.agent-runs/plans/` (gitignored). Task files never
 enter git or a merge request — owner rule.
 
+## Plan in build order
+
+Write one observable outcome per step. Separate types and FeatureMap, each platform adapter,
+framework hooks or composables, providers, each document and the playground. Put each
+adapter's tests immediately before its implementation. Give unsupported platforms their
+own absence tests. Include pure logic and its tests with the behavior they implement.
+Finish with `yarn verify`.
+
+## Independent review
+
+- Trace the change from the caller to the affected package. For bug fixes, check that the
+  baseline failed for the reported reason and that the same scenario now passes.
+- For each new private function or method, inspect callers against the rules in `AGENTS.md`.
+  Ask what would break or become harder to maintain if the body were inline.
+  Reject thin wrappers justified only by hypothetical reuse or isolated unit tests.
+- Record evidence for each criterion and distinguish untested real-client behavior from
+  mock or browser results.
+
 ## Task state graph
 
-```
-proposed -> planned -> building -> evaluating -> done
-                ^          |            |
-                |          v            v
-                +------ blocked <--- failed (attempt < 2)
-                           |
-                           v
-                      escalated (human decides)
-```
-
-| State               | Entered when                                           | Exit rule                                          |
-| ------------------- | ------------------------------------------------------ | -------------------------------------------------- |
-| proposed            | Human writes the goal                                  | Planner produces the plan                          |
-| planned             | Plan has scope, acceptance criteria, test list, risks  | Builder starts                                     |
-| building            | Builder works on one task                              | Builder runs `yarn verify` green, writes handoff   |
-| evaluating          | Evaluator starts with fresh context                    | Every acceptance criterion has evidence            |
-| failed              | Evaluator rejects (default verdict)                    | Back to building, attempt +1                       |
-| blocked / escalated | Attempt cap reached, missing decision, or `AGENT_STOP` | Human decision recorded in the task file           |
-| done                | Evaluator passes and `yarn verify` exits 0             | Human merges or commits; then delete the task file |
+| State               | Entered when                                          | Exit rule                                        |
+| ------------------- | ----------------------------------------------------- | ------------------------------------------------ |
+| proposed            | Human writes the goal                                 | Planner produces the plan                        |
+| planned             | Plan has scope, acceptance criteria, test list, risks | Builder starts                                   |
+| building            | Builder works on one task                             | Builder runs `yarn verify` green, writes handoff |
+| evaluating          | Evaluator starts with fresh context                   | Every acceptance criterion has evidence          |
+| failed              | Evaluator rejects (default verdict)                   | Apply the per-cause retry limit in the harness   |
+| blocked / escalated | Attempt cap reached or missing decision               | Human decision recorded in the task file         |
+| done                | Evaluator passes and `yarn verify` exits 0            | Clean up after merge or human acceptance         |
 
 The default evaluator verdict is FAIL. It passes only with evidence per criterion.
 

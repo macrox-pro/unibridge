@@ -1,10 +1,21 @@
 # Harness and loops
 
+## Commands
+
+Use Yarn 4 via Corepack with `node_modules`. Run `yarn install` for setup. For Corepack
+permission errors, retry with `COREPACK_HOME=/tmp/corepack COREPACK_ENABLE_DOWNLOAD_PROMPT=0`.
+
+- `yarn test packages/core/src/storage.test.ts` runs one source suite without a build.
+  Substitute the affected file or use `yarn test` for all unit suites.
+- `yarn build:packages` builds the four SDK packages.
+- `yarn workspace @unibridge/playground dev` starts manual browser checks.
+- Run `yarn format` and inspect the diff before the full gate.
+
 ## Gates
 
 `yarn verify` is the only done-gate. In order: lint, format check, build packages, typecheck, unit tests,
 docs build, site JS budget (`check:site`), build playground variants, bundle content check, Playwright e2e.
-Output is silent when green and verbose when red; never grep failures away.
+Read failures in full and check the final exit status.
 
 | Gate                        | Catches                                                                      |
 | --------------------------- | ---------------------------------------------------------------------------- |
@@ -23,7 +34,7 @@ includes `yarn check:site`). `yarn verify` already builds the docs and runs `che
 
 ## Loop limits
 
-- At most **2** fix attempts per distinct failure cause. A third attempt needs a different approach or human input.
+- At most **2** fix attempts per distinct failure cause. After two unsuccessful fixes, stop, record the blocker in `PROGRESS.md` and escalate to the owner.
 - Done is decided by the external gate and the evaluator, never by the builder's own statement.
 - Stop immediately when a file named `AGENT_STOP` exists in the repo root (ignored by git).
 - Do not retry the same failing command unchanged. Gather new evidence first (read the error fully, inspect the file, check versions).
