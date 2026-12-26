@@ -104,6 +104,9 @@ export default defineConfig({
   },
   vite: {
     plugins: [escapeMarkdownMustache()],
+    // Only the lazy Mermaid runtime and parser need this allowance.
+    // scripts/check-site.mjs enforces 500 kB for every other chunk.
+    build: { chunkSizeWarningLimit: 700 },
   },
   async buildEnd({ outDir }) {
     await writeFile(resolve(outDir, 'build.json'), `${JSON.stringify(build, null, 2)}\n`)

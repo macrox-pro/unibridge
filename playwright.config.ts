@@ -1,5 +1,12 @@
 import { defineConfig, devices } from '@playwright/test'
 
+// Playwright forces FORCE_COLOR=1 in workers. Translate the inherited preference
+// before spawning them so Node never receives both flags.
+if (process.env.NO_COLOR) {
+  process.env.FORCE_COLOR ??= '0'
+  delete process.env.NO_COLOR
+}
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: false,

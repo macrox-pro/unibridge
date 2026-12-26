@@ -1,4 +1,4 @@
-import type { Bridge } from '@unibridge/core'
+import { createBridge, type Bridge } from '@unibridge/core'
 import { UnibridgeProvider } from '@unibridge/react'
 import { createRoot } from 'react-dom/client'
 
@@ -11,10 +11,7 @@ import { initPreviewSession, type MockHost } from './lib/host-preview'
 import './styles.css'
 
 async function mockBridge(mock: MockHost): Promise<Bridge> {
-  if (mock === 'fail') {
-    const { createBridge } = await import('@unibridge/core')
-    return createBridge({ platforms: [], fallback: false })
-  }
+  if (mock === 'fail') return createBridge({ platforms: [], fallback: false })
   const { createMockBridge } = await import('@unibridge/core/mock')
   if (mock === 'ok') return createMockBridge({ platform: 'vk', host: 'ok' })
   if (mock === 'vk') return createMockBridge({ platform: 'vk', host: 'vk' })

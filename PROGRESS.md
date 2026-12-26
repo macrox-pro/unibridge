@@ -2,6 +2,12 @@
 
 Important project milestones only. Newest first.
 
+## 2026-12-26: Build diagnostics
+
+The docs gate enforces 500 kB per JS chunk and 700 kB for the lazy Mermaid runtime and
+parser. The home page still loads 170 KiB of 320 KiB. Playwright translates NO_COLOR before
+spawning workers. The playground imports createBridge statically and keeps mocks lazy.
+
 ## 2026-12-26: Agent guidance
 
 Private helper extraction now requires caller evidence or a concrete exception. Plans group
