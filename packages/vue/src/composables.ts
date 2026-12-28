@@ -205,19 +205,24 @@ function useButtonControl(
   let handle: ReturnType<(typeof controls)['mainButton']['acquire']> | null = null
   // Display fields of the config the handle currently holds (onClick excluded).
   let pushed: ButtonConfig | null = null
+  // Latest config; the stable wrapper always dispatches to it without re-driving the button.
+  let latest: ButtonConfig | null = null
 
   watchEffect(() => {
     const value = toValue(config)
     if (value == null) {
+      latest = null
       handle?.release()
       handle = null
       pushed = null
       return
     }
+    latest = value
     // Inline objects that differ only in onClick identity do not re-drive the native button.
     if (handle && pushed && sameButtonConfig(pushed, value)) return
-    if (!handle) handle = controls[name].acquire(value)
-    else handle.update(value)
+    const wrapped: ButtonConfig = { ...value, onClick: () => latest?.onClick() }
+    if (!handle) handle = controls[name].acquire(wrapped)
+    else handle.update(wrapped)
     pushed = value
   })
 
@@ -225,6 +230,7 @@ function useButtonControl(
     handle?.release()
     handle = null
     pushed = null
+    latest = null
   })
 }
 
