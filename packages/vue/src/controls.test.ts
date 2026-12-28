@@ -1,13 +1,58 @@
 import { createBridge, definePlatform, isUnibridgeError } from '@unibridge/core'
-import type { Bridge, DialogState } from '@unibridge/core'
+import type { Bridge, ButtonDriver, ButtonState, Controls, DialogState } from '@unibridge/core'
 import { flushPromises, mount } from '@vue/test-utils'
-import { defineComponent, h, nextTick, ref, type App } from 'vue'
+import { defineComponent, h, inject, nextTick, ref, type App, type ShallowRef } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
 
 import { useBackButton, useControl, useDialog, useMainButton, useSecondaryButton } from './composables'
 import { ControlSlot } from './control-slot'
+import { CONTROLS_KEY } from './keys'
 import { createUnibridge } from './plugin'
 import { UnibridgeProvider } from './provider'
+
+const buttonControls = [
+  ['mainButton', useMainButton],
+  ['secondaryButton', useSecondaryButton],
+] as const
+
+function fakeButtonDriver() {
+  let handler: (() => void) | undefined
+  const sync = vi.fn()
+  const hide = vi.fn()
+  const driver: ButtonDriver = {
+    sync,
+    hide,
+    onClick(next) {
+      handler = next
+      return () => {
+        if (handler === next) handler = undefined
+      }
+    },
+  }
+  return { driver, sync, hide, press: () => handler?.() }
+}
+
+function nativeButtonBridge() {
+  const mainButton = fakeButtonDriver()
+  const secondaryButton = fakeButtonDriver()
+  const demo = definePlatform({
+    id: 'demo',
+    detect: () => true,
+    load: async () => ({
+      id: 'demo',
+      connect: async () => ({
+        launch: { platform: 'demo', os: 'web' as const },
+        features: {},
+        drivers: { mainButton: mainButton.driver, secondaryButton: secondaryButton.driver },
+        native: {},
+      }),
+    }),
+  })
+  return {
+    bridge: createBridge({ platforms: [demo] }),
+    drivers: { mainButton, secondaryButton },
+  }
+}
 
 function browserBridge(): Bridge {
   return createBridge({ platforms: [], fallback: true })
@@ -231,6 +276,120 @@ describe('Vue controls', () => {
     expect(wrapper.get('[data-testid="sec"]').text()).toBe('Alt')
     wrapper.unmount()
   })
+
+  for (const [name, useButton] of buttonControls) {
+    it(`refreshes ${name} onClick in fallback without republishing the snapshot`, async () => {
+      const bridge = browserBridge()
+      const calls: string[] = []
+      const text = ref('Save')
+      const onClick = ref<() => void>(() => calls.push('initial'))
+      const active = ref(true)
+      let state: Readonly<ShallowRef<ButtonState>> | undefined
+      let controls: Controls | undefined
+      const Screen = defineComponent({
+        setup() {
+          state = useControl(name)
+          controls = inject(CONTROLS_KEY, null) ?? undefined
+          useButton(() => (active.value ? { text: text.value, onClick: onClick.value } : null))
+          return () => null
+        },
+      })
+      const wrapper = mount(Screen, { global: { plugins: [createUnibridge({ bridge })] } })
+      await flushPromises()
+      const snapshot = state!.value
+      expect(snapshot.text).toBe('Save')
+      snapshot.press()
+      expect(calls).toEqual(['initial'])
+
+      const emissions = vi.fn()
+      const off = controls![name].subscribe(emissions)
+      onClick.value = () => calls.push('replacement')
+      await nextTick()
+      expect(state!.value).toBe(snapshot)
+      expect(emissions).not.toHaveBeenCalled()
+      snapshot.press()
+      expect(calls).toEqual(['initial', 'replacement'])
+
+      text.value = 'Send'
+      await nextTick()
+      expect(state!.value).not.toBe(snapshot)
+      expect(state!.value.text).toBe('Send')
+      state!.value.press()
+      expect(calls).toEqual(['initial', 'replacement', 'replacement'])
+
+      active.value = false
+      await flushPromises()
+      expect(state!.value.visible).toBe(false)
+      state!.value.press()
+      expect(calls).toEqual(['initial', 'replacement', 'replacement'])
+
+      active.value = true
+      onClick.value = () => calls.push('reacquired')
+      await flushPromises()
+      expect(state!.value.visible).toBe(true)
+      const reacquired = state!.value
+      reacquired.press()
+      expect(calls).toEqual(['initial', 'replacement', 'replacement', 'reacquired'])
+
+      wrapper.unmount()
+      reacquired.press()
+      expect(calls).toEqual(['initial', 'replacement', 'replacement', 'reacquired'])
+      off()
+    })
+
+    it(`refreshes ${name} onClick for native driver presses without re-syncing`, async () => {
+      const { bridge, drivers } = nativeButtonBridge()
+      const driver = drivers[name]
+      const calls: string[] = []
+      const text = ref('Save')
+      const onClick = ref<() => void>(() => calls.push('initial'))
+      const active = ref(true)
+      const Screen = defineComponent({
+        setup() {
+          useButton(() => (active.value ? { text: text.value, onClick: onClick.value } : null))
+          return () => null
+        },
+      })
+      const wrapper = mount(Screen, { global: { plugins: [createUnibridge({ bridge })] } })
+      await flushPromises()
+      expect(bridge.getState().status).toBe('ready')
+      expect(driver.sync).toHaveBeenCalled()
+      driver.press()
+      expect(calls).toEqual(['initial'])
+      const syncsAfterMount = driver.sync.mock.calls.length
+
+      onClick.value = () => calls.push('replacement')
+      await nextTick()
+      expect(driver.sync).toHaveBeenCalledTimes(syncsAfterMount)
+      driver.press()
+      expect(calls).toEqual(['initial', 'replacement'])
+
+      text.value = 'Send'
+      await nextTick()
+      expect(driver.sync).toHaveBeenCalledTimes(syncsAfterMount + 1)
+      expect(driver.sync).toHaveBeenLastCalledWith(expect.objectContaining({ text: 'Send' }))
+      driver.press()
+      expect(calls).toEqual(['initial', 'replacement', 'replacement'])
+
+      active.value = false
+      await flushPromises()
+      expect(driver.hide).toHaveBeenCalled()
+      driver.press()
+      expect(calls).toEqual(['initial', 'replacement', 'replacement'])
+
+      active.value = true
+      onClick.value = () => calls.push('reacquired')
+      await flushPromises()
+      driver.press()
+      expect(calls).toEqual(['initial', 'replacement', 'replacement', 'reacquired'])
+
+      driver.hide.mockClear()
+      wrapper.unmount()
+      expect(driver.hide).toHaveBeenCalled()
+      driver.press()
+      expect(calls).toEqual(['initial', 'replacement', 'replacement', 'reacquired'])
+    })
+  }
 
   it('useDialog uses native feature when available', async () => {
     const { bridge } = nativeBackBridge()

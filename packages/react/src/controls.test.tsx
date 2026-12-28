@@ -1,7 +1,7 @@
 import { createBridge, definePlatform, isUnibridgeError } from '@unibridge/core'
 import type { Bridge, ButtonState, DialogState } from '@unibridge/core'
 import { act, render, screen, waitFor } from '@testing-library/react'
-import { StrictMode, useState } from 'react'
+import { StrictMode, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
 import { ControlSlot } from './control-slot'
@@ -409,5 +409,77 @@ describe('React controls', () => {
     await waitFor(() => expect(bridge.getState().status).toBe('ready'))
     act(() => view.getByTestId('strict-open').click())
     await waitFor(() => expect(view.getByTestId('strict-dlg').textContent).toBe('keep'))
+  })
+
+  it('dispatches the new handler of each active control from the update layout effect', async () => {
+    const bridge = createBridge({ platforms: [], fallback: true })
+    const trace: string[] = []
+
+    function Screen({ action }: { action: 'initial' | 'replacement' }) {
+      const marker = useRef<HTMLDivElement>(null)
+      useBackButton(() => trace.push(`back:${action}`))
+      useMainButton({ text: 'Save', onClick: () => trace.push(`main:${action}`) })
+      useSecondaryButton({ text: 'Cancel', onClick: () => trace.push(`secondary:${action}`) })
+      const back = useControl('backButton')
+      const main = useControl('mainButton')
+      const secondary = useControl('secondaryButton')
+      const ready = [back, main, secondary].every((state) => state.mode === 'fallback' && state.visible)
+
+      useLayoutEffect(() => {
+        if (ready && action === 'replacement') {
+          trace.push(`layout:${marker.current?.textContent}`)
+          back.press()
+          main.press()
+          secondary.press()
+        }
+      }, [action, back, main, ready, secondary])
+
+      useEffect(() => {
+        if (action === 'replacement') trace.push('passive:replacement')
+      }, [action])
+
+      return (
+        <div ref={marker} data-ready={String(ready)}>
+          {action}
+          <button type="button" disabled={!ready} onClick={back.press}>
+            Back
+          </button>
+          <button type="button" disabled={!ready} onClick={main.press}>
+            Main
+          </button>
+          <button type="button" disabled={!ready} onClick={secondary.press}>
+            Secondary
+          </button>
+        </div>
+      )
+    }
+
+    function App({ action }: { action: 'initial' | 'replacement' }) {
+      return (
+        <UnibridgeProvider bridge={bridge}>
+          <Screen action={action} />
+        </UnibridgeProvider>
+      )
+    }
+
+    const view = render(<App action="initial" />)
+    try {
+      await waitFor(() => expect(view.getByRole('button', { name: 'Main' }).hasAttribute('disabled')).toBe(false))
+      view.getByRole('button', { name: 'Back' }).click()
+      view.getByRole('button', { name: 'Main' }).click()
+      view.getByRole('button', { name: 'Secondary' }).click()
+      expect(trace.splice(0)).toEqual(['back:initial', 'main:initial', 'secondary:initial'])
+
+      view.rerender(<App action="replacement" />)
+      expect(trace).toEqual([
+        'layout:replacementBackMainSecondary',
+        'back:replacement',
+        'main:replacement',
+        'secondary:replacement',
+        'passive:replacement',
+      ])
+    } finally {
+      view.unmount()
+    }
   })
 })

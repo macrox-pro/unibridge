@@ -12,11 +12,13 @@ import type {
   SafeArea,
   ThemeColors,
 } from '@unibridge/core'
-import { useCallback, useContext, useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 
 import { BridgeContext, ControlsContext, SafeAreaInsetsContext } from './context'
 import { pendingControlState, sameButtonConfig, sameControlState } from './control-snapshot'
 
+/** Commit-phase callbacks; on the server there is no paint, so fall back to a passive effect. */
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect
 const subscribeClient = () => () => {}
 const clientTrue = () => true
 const clientFalse = () => false
@@ -182,11 +184,11 @@ function useButtonControl(name: 'mainButton' | 'secondaryButton', config: Button
   const handleRef = useRef<ReturnType<typeof controls.mainButton.acquire> | null>(null)
   // Display fields of the config the handle currently holds (onClick excluded).
   const pushedRef = useRef<ButtonConfig | null>(null)
-  // Latest config; the stable wrapper always dispatches to it. Written in an effect so
-  // the very first click after a re-render still sees the freshest handler.
+  // Latest config; the stable wrapper always dispatches to it. Written in a commit-phase
+  // effect so a later same-component layout effect still sees the freshest handler.
   const latestRef = useRef<ButtonConfig | null>(null)
   const stableOnClick = useRef<() => void>(() => {})
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     latestRef.current = config ?? null
     stableOnClick.current = () => latestRef.current?.onClick()
   })
@@ -226,7 +228,7 @@ function useButtonControl(name: 'mainButton' | 'secondaryButton', config: Button
 export function useBackButton(handler: () => void, enabled = true): void {
   const controls = useControls()
   const handlerRef = useRef(handler)
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     handlerRef.current = handler
   })
 
