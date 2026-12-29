@@ -7,6 +7,7 @@ import type {
   AdapterContext,
   AdapterSession,
   AnyPlatformId,
+  BridgeTimeouts,
   ControlDrivers,
   Environment,
   FeatureMap,
@@ -58,6 +59,12 @@ export interface CreateBridgeOptions {
    * `false` removes the `fullscreen` feature.
    */
   fullscreen?: false | FullscreenOptions
+  /**
+   * Upper bounds for waits that depend on the host. Omitted fields use the defaults
+   * (`sdkLoadMs` 15000, `fullscreenTransitionMs` 10000); invalid values throw
+   * `invalid_argument` here, before any host call.
+   */
+  timeouts?: BridgeTimeouts
   /** Custom environment, mainly for tests. */
   env?: Environment
 }
@@ -97,6 +104,9 @@ export interface Bridge {
 
 const NOT_CONNECTED = 'The bridge is not connected yet; await bridge.connect() first'
 const DISPOSED = 'The bridge was disposed while connecting; call connect() again'
+const DEFAULT_TIMEOUTS: Required<BridgeTimeouts> = { sdkLoadMs: 15_000, fullscreenTransitionMs: 10_000 }
+/** Largest delay `setTimeout` accepts; bigger values overflow and fire immediately in browsers. */
+const MAX_TIMEOUT_MS = 2_147_483_647
 
 export function definePlatform(definition: PlatformDefinition): PlatformDefinition {
   return definition
@@ -106,7 +116,22 @@ export function createBridge(options: CreateBridgeOptions = {}): Bridge {
   const env = options.env ?? createEnvironment()
   const platforms = options.platforms ?? getBuiltinPlatforms()
   const fallback = options.fallback ?? true
-  const context: AdapterContext = { env, sdkUrls: options.sdkUrls ?? {} }
+  const timeout = (name: keyof BridgeTimeouts): number => {
+    const value = options.timeouts?.[name]
+    if (value === undefined) return DEFAULT_TIMEOUTS[name]
+    if (!Number.isFinite(value) || value <= 0 || value > MAX_TIMEOUT_MS) {
+      throw new UnibridgeError(
+        'invalid_argument',
+        `timeouts.${name} must be a finite number of milliseconds above 0 and up to ${MAX_TIMEOUT_MS}`,
+      )
+    }
+    return value
+  }
+  const context: AdapterContext = {
+    env,
+    sdkUrls: options.sdkUrls ?? {},
+    timeouts: { sdkLoadMs: timeout('sdkLoadMs'), fullscreenTransitionMs: timeout('fullscreenTransitionMs') },
+  }
 
   const definition = options.force
     ? platforms.find((candidate) => candidate.id === options.force)

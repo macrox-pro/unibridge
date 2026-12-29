@@ -16,8 +16,15 @@ bridge then exposes launch data and the features available on that host.
 | `sdkUrls`    | `SdkUrls`                    | Override SDK script URLs; `false` means the page already loads the script                                                                                                  |
 | `env`        | `Environment`                | Custom environment (tests) — build one with `createEnvironment(window?)`, which snapshots `window`, `rawSearch`, `rawHash`, parsed `search` / `hash`, and `sessionStorage` |
 | `fullscreen` | `false \| FullscreenOptions` | Configure the [fullscreen feature](./features.md#fullscreen), or pass `false` to remove it                                                                                 |
+| `timeouts`   | `BridgeTimeouts`             | Upper bounds for host waits: `sdkLoadMs` (default `15000`) and `fullscreenTransitionMs` (default `10000`)                                                                  |
 
 Use `FullscreenOptions` to choose the host or browser source and, if needed, the element tracked by the browser Fullscreen API. The [fullscreen feature guide](./features.md#fullscreen) explains the policies and when each control is available.
+
+`timeouts` bounds the two waits that depend on the host: loading an SDK script that fires
+neither `load` nor `error` (`sdkLoadMs`), and a Telegram fullscreen command that the host confirms
+with neither event (`fullscreenTransitionMs`). Each value is a finite number of milliseconds above
+0 and up to 2147483647; `createBridge` throws `invalid_argument` for anything else. Omitted fields
+use the defaults.
 
 ## `Bridge`
 
@@ -47,16 +54,16 @@ user data is never trusted — verify `signedPayload` on a backend
 
 ## Errors
 
-| `UnibridgeError.code`   | When                                                                                          |
-| ----------------------- | --------------------------------------------------------------------------------------------- |
-| `platform_not_detected` | Nothing detected and the fallback is off, or `force` is unregistered                          |
-| `platform_unavailable`  | Adapter connect failed, or `nativeOf` id mismatch                                             |
-| `sdk_load_failed`       | The SDK script failed to load or the global stayed absent                                     |
-| `not_connected`         | `launch` / `require` / `native` / `nativeOf` before `connect()`, or a disposed in-flight call |
-| `unsupported_feature`   | `require` on a missing feature; fallback dialog without a renderer                            |
-| `user_declined`         | The user refused a phone, location, or QR request                                             |
-| `request_failed`        | The host call failed for another reason, or controls were disposed                            |
-| `invalid_argument`      | Validation rejected an argument before any host call                                          |
+| `UnibridgeError.code`   | When                                                                                                                                     |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `platform_not_detected` | Nothing detected and the fallback is off, or `force` is unregistered                                                                     |
+| `platform_unavailable`  | Adapter connect failed, or `nativeOf` id mismatch                                                                                        |
+| `sdk_load_failed`       | The SDK script failed to load or stayed pending past `timeouts.sdkLoadMs`, or the global stayed absent                                   |
+| `not_connected`         | `launch` / `require` / `native` / `nativeOf` before `connect()`, or a disposed in-flight call                                            |
+| `unsupported_feature`   | `require` on a missing feature; fallback dialog without a renderer                                                                       |
+| `user_declined`         | The user refused a phone, location, or QR request                                                                                        |
+| `request_failed`        | The host call failed, a Telegram fullscreen command stayed unconfirmed past `timeouts.fullscreenTransitionMs`, or controls were disposed |
+| `invalid_argument`      | Validation rejected an argument before any host call, including invalid `timeouts`                                                       |
 
 `isUnibridgeError(error)` narrows safely; platform failures keep the original error in `cause`.
 
@@ -122,7 +129,7 @@ fixture on Telegram (`host-shell`, default `false`) and VK (`host-placement`, de
 MAX, OK and browser have no host fixture and use the browser fallback only. Mock host updates
 use the typed `bridge.native<MockNative>().publishFullscreen(value)` helper, accepting known
 snapshots or `undefined` for unknown (`MockNative` is exported from `@unibridge/core/mock`).
-`bridge` is forwarded to `createBridge` (`env`, `sdkUrls`, `fullscreen`). There
+`bridge` is forwarded to `createBridge` (`env`, `sdkUrls`, `fullscreen`, `timeouts`). There
 is no `query` option. The playground host switcher and `?mock=` URL flag are playground UI,
 not a `createMockBridge` option. Mock `browser` has no mini-app user. Telegram mock includes
 `phone` (`request()` resolves `{}`) and `qr` (`scan()` returns `mock-qr`).

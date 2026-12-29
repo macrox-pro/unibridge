@@ -5,7 +5,14 @@ import { createEnvironment } from './environment'
 import { isUnibridgeError, UnibridgeError } from './errors'
 import { getBuiltinPlatforms } from './platforms/index'
 import { fakeEnv } from './test-utils'
-import type { FeatureMap, FullscreenFeature, FullscreenSnapshot, PlatformAdapter, ViewportSnapshot } from './types'
+import type {
+  BridgeTimeouts,
+  FeatureMap,
+  FullscreenFeature,
+  FullscreenSnapshot,
+  PlatformAdapter,
+  ViewportSnapshot,
+} from './types'
 import { readBrowserViewport } from './viewport'
 
 const VK_QUERY = '?vk_app_id=1&vk_user_id=7&vk_platform=mobile_android&vk_language=ru&sign=abc'
@@ -1153,5 +1160,62 @@ describe('fullscreen feature', () => {
     expect(disposed).toHaveBeenCalledTimes(1)
     expect(staleHost.subscribers()).toBe(0)
     expect(staleBrowser.listenerCount()).toBe(0)
+  })
+})
+
+describe('timeouts', () => {
+  const invalid = [0, -1, Number.NaN, Number.POSITIVE_INFINITY, 2_147_483_648, '1000']
+
+  it('validates timeouts and keeps defaults for omitted fields', () => {
+    const env = fakeEnv()
+    for (const value of invalid) {
+      for (const name of ['sdkLoadMs', 'fullscreenTransitionMs'] as const) {
+        expect(() => createBridge({ env, timeouts: { [name]: value } as BridgeTimeouts })).toThrow(
+          expect.objectContaining({ code: 'invalid_argument', message: expect.stringContaining(`timeouts.${name}`) }),
+        )
+      }
+    }
+    for (const value of [1, 2_147_483_647]) {
+      expect(() => createBridge({ env, timeouts: { sdkLoadMs: value, fullscreenTransitionMs: value } })).not.toThrow()
+    }
+    expect(() => createBridge({ env, timeouts: {} })).not.toThrow()
+    expect(() => createBridge({ env, timeouts: { sdkLoadMs: undefined } })).not.toThrow()
+  })
+
+  it('applies timeouts.sdkLoadMs to SDK loading, 15 seconds by default', async () => {
+    // Load the adapter first: its dynamic import waits on real I/O that fake timers cannot advance.
+    await import('./platforms/telegram.adapter')
+    vi.useFakeTimers()
+    try {
+      const cases = [
+        { timeouts: { sdkLoadMs: 2_000 }, limit: 2_000 },
+        { timeouts: {}, limit: 15_000 },
+      ]
+      for (const { timeouts, limit } of cases) {
+        const scripts: Array<{ src: string }> = []
+        const document = {
+          createElement: () => ({ src: '', async: false, addEventListener() {}, removeEventListener() {} }),
+          head: { appendChild: (script: { src: string }) => scripts.push(script) },
+        }
+        // A fresh window per case: the script cache is keyed by window.
+        const env = fakeEnv({ hash: '#tgWebAppData=x&tgWebAppPlatform=ios', globals: { document } })
+        const bridge = createBridge({
+          env,
+          sdkUrls: { telegram: 'https://example.test/sdk.js' },
+          timeouts,
+        })
+
+        const connecting = bridge.connect()
+        const outcome = expect(connecting).rejects.toMatchObject({ code: 'sdk_load_failed' })
+        await vi.advanceTimersByTimeAsync(limit - 1)
+        expect(bridge.getState().status).toBe('connecting')
+        await vi.advanceTimersByTimeAsync(1)
+        await outcome
+        expect(bridge.getState()).toMatchObject({ status: 'error', error: { code: 'sdk_load_failed' } })
+        expect(scripts).toHaveLength(1)
+      }
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

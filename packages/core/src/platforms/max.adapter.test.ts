@@ -291,4 +291,34 @@ describe('MAX adapter', () => {
     expect(listeners.size).toBe(0)
     disabled.dispose()
   })
+
+  it('loads the SDK within timeouts.sdkLoadMs', async () => {
+    // Load the adapter first: its dynamic import waits on real I/O that fake timers cannot advance.
+    await import('./max.adapter')
+    vi.useFakeTimers()
+    try {
+      const scripts: Array<{ src: string }> = []
+      const document = {
+        createElement: () => ({ src: '', async: false, addEventListener() {}, removeEventListener() {} }),
+        head: { appendChild: (script: { src: string }) => scripts.push(script) },
+      }
+      const env = fakeEnv({ hash: '#WebAppData=x&WebAppPlatform=ios', globals: { document } })
+      const bridge = createBridge({
+        env,
+        sdkUrls: { max: 'https://example.test/max.js' },
+        timeouts: { sdkLoadMs: 3_000 },
+      })
+
+      const connecting = bridge.connect()
+      const outcome = expect(connecting).rejects.toMatchObject({ code: 'sdk_load_failed' })
+      await vi.advanceTimersByTimeAsync(2_999)
+      expect(bridge.getState().status).toBe('connecting')
+      await vi.advanceTimersByTimeAsync(1)
+      await outcome
+      expect(bridge.getState()).toMatchObject({ status: 'error', error: { code: 'sdk_load_failed' } })
+      expect(scripts).toHaveLength(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

@@ -210,6 +210,74 @@ describe('Telegram adapter', () => {
     expect(handlers.get('fullscreenFailed')?.size).toBe(0)
   })
 
+  it('times out a fullscreen transition the host never confirms', async () => {
+    vi.useFakeTimers()
+    try {
+      const { env, WebApp } = telegramEnv('8.0')
+      const handlers = new Map<string, Set<(...args: unknown[]) => void>>()
+      WebApp.onEvent.mockImplementation((event: string, handler: (...args: unknown[]) => void) => {
+        const listeners = handlers.get(event) ?? new Set()
+        listeners.add(handler)
+        handlers.set(event, listeners)
+      })
+      WebApp.offEvent.mockImplementation((event: string, handler: (...args: unknown[]) => void) => {
+        handlers.get(event)?.delete(handler)
+      })
+      const emit = (event: string) => {
+        for (const handler of handlers.get(event) ?? []) handler()
+      }
+
+      const bridge = createBridge({ env })
+      await bridge.connect()
+      const fullscreen = bridge.require('fullscreen')
+      // Only the persistent state listener is attached while idle.
+      expect(handlers.get('fullscreenChanged')?.size).toBe(1)
+
+      const stalled = fullscreen.request?.()
+      const rejected = expect(stalled).rejects.toMatchObject({ code: 'request_failed' })
+      await vi.advanceTimersByTimeAsync(9_999)
+      await expect(fullscreen.exit?.()).rejects.toMatchObject({ code: 'request_failed' })
+
+      await vi.advanceTimersByTimeAsync(1)
+      await rejected
+      expect(fullscreen.get()).toEqual({ fullscreen: false, scope: 'host-shell' })
+      expect(handlers.get('fullscreenChanged')?.size).toBe(1)
+      expect(handlers.get('fullscreenFailed')?.size).toBe(0)
+
+      // The timed-out transition no longer blocks later commands.
+      const retry = fullscreen.request?.()
+      expect(WebApp.requestFullscreen).toHaveBeenCalledTimes(2)
+      WebApp.isFullscreen = true
+      emit('fullscreenChanged')
+      await expect(retry).resolves.toBeUndefined()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('honors timeouts.fullscreenTransitionMs', async () => {
+    vi.useFakeTimers()
+    try {
+      const { env, WebApp } = telegramEnv('8.0')
+      WebApp.isFullscreen = true
+      const bridge = createBridge({ env, timeouts: { fullscreenTransitionMs: 2_000 } })
+      await bridge.connect()
+      const fullscreen = bridge.require('fullscreen')
+      expect(fullscreen.get()).toEqual({ fullscreen: true, scope: 'host-shell' })
+
+      const exiting = fullscreen.exit?.()
+      expect(WebApp.exitFullscreen).toHaveBeenCalledOnce()
+      const rejected = expect(exiting).rejects.toMatchObject({ code: 'request_failed' })
+      await vi.advanceTimersByTimeAsync(1_999)
+      expect(WebApp.offEvent).not.toHaveBeenCalledWith('fullscreenFailed', expect.anything())
+      await vi.advanceTimersByTimeAsync(1)
+      await rejected
+      expect(WebApp.offEvent).toHaveBeenCalledWith('fullscreenFailed', expect.anything())
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('maps themeParams into colors() and rebuilds on themeChanged', async () => {
     const { env, WebApp } = telegramEnv('9.1')
     const handlers = new Map<string, Array<(...args: unknown[]) => void>>()
