@@ -33,6 +33,8 @@ function makeBridge(options?: { withSafeArea?: boolean; withViewport?: boolean; 
   fullscreen: {
     get: ReturnType<typeof vi.fn>
     subscribe: ReturnType<typeof vi.fn>
+    request: ReturnType<typeof vi.fn>
+    exit: ReturnType<typeof vi.fn>
     publish: (value: FullscreenSnapshot | undefined) => void
     handlers: Set<(value: FullscreenSnapshot | undefined) => void>
   }
@@ -79,6 +81,14 @@ function makeBridge(options?: { withSafeArea?: boolean; withViewport?: boolean; 
       fullscreenSnapshot = value
       for (const handler of fullscreenHandlers) handler(value)
     },
+    request: vi.fn(async () => {
+      fullscreenSnapshot = { fullscreen: true, scope: 'host-shell' }
+      for (const handler of fullscreenHandlers) handler(fullscreenSnapshot)
+    }),
+    exit: vi.fn(async () => {
+      fullscreenSnapshot = { fullscreen: false, scope: 'host-shell' }
+      for (const handler of fullscreenHandlers) handler(fullscreenSnapshot)
+    }),
     handlers: fullscreenHandlers,
   }
   const demo = definePlatform({
@@ -113,6 +123,8 @@ function makeBridge(options?: { withSafeArea?: boolean; withViewport?: boolean; 
                 fullscreen: {
                   get: fullscreen.get,
                   subscribe: fullscreen.subscribe,
+                  request: fullscreen.request,
+                  exit: fullscreen.exit,
                 },
               }
             : {}),
@@ -587,6 +599,34 @@ describe('useFullscreen', () => {
     expect(unsubscribed).toHaveBeenCalledTimes(1)
     bridge.dispose()
     expect(fullscreen.handlers.size).toBe(0)
+  })
+
+  it('keeps the state composable live when feature commands enter and exit fullscreen', async () => {
+    const { bridge } = makeBridge({ withFullscreen: true })
+    await bridge.connect()
+    const Screen = defineComponent({
+      setup() {
+        const value = useFullscreen()
+        return () => h('p', value.value ? `${value.value.fullscreen}:${value.value.scope}` : 'none')
+      },
+    })
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          return () => h(UnibridgeProvider, { bridge, autoConnect: false }, () => h(Screen))
+        },
+      }),
+    )
+    await vi.waitFor(() => expect(wrapper.text()).toBe('false:host-shell'))
+    const feature = bridge.require('fullscreen')
+    await feature.request?.()
+    await nextTick()
+    expect(wrapper.text()).toBe('true:host-shell')
+    await feature.exit?.()
+    await nextTick()
+    expect(wrapper.text()).toBe('false:host-shell')
+    wrapper.unmount()
+    bridge.dispose()
   })
 
   it('renders undefined during SSR and initial hydration even when the supplied bridge is ready', async () => {

@@ -56,6 +56,8 @@ export interface TelegramWebApp {
   isVersionAtLeast(version: string): boolean
   ready(): void
   close(): void
+  requestFullscreen?(): void
+  exitFullscreen?(): void
   openLink(url: string, options?: { try_instant_view?: boolean }): void
   enableClosingConfirmation(): void
   disableClosingConfirmation(): void
@@ -305,9 +307,97 @@ function buildFullscreen(webApp: TelegramWebApp): { feature: FullscreenFeature; 
   const store = createFullscreenStore(read())
   const listener = () => store.set(read())
   if (canListen) webApp.onEvent('fullscreenChanged', listener)
+  let disposed = false
+  let pending:
+    | {
+        target: boolean
+        promise: Promise<void>
+        finish: (cause?: UnibridgeError) => void
+      }
+    | undefined
+
+  const transition = (target: boolean, command: () => void): Promise<void> => {
+    if (disposed) return Promise.reject(new UnibridgeError('not_connected', 'Fullscreen session is disposed'))
+    if (read()?.fullscreen === target) return Promise.resolve()
+    if (pending) {
+      if (pending.target === target) return pending.promise
+      return Promise.reject(new UnibridgeError('request_failed', 'Another fullscreen transition is in progress'))
+    }
+
+    let resolve!: () => void
+    let reject!: (cause: unknown) => void
+    const promise = new Promise<void>((resolvePromise, rejectPromise) => {
+      resolve = resolvePromise
+      reject = rejectPromise
+    })
+    let settled = false
+    const cleanup = () => {
+      if (!canListen) return
+      webApp.offEvent('fullscreenChanged', onChanged)
+      webApp.offEvent('fullscreenFailed', onFailed)
+    }
+    const finish = (cause?: UnibridgeError) => {
+      if (settled) return
+      settled = true
+      cleanup()
+      if (pending?.promise === promise) pending = undefined
+      if (cause) reject(cause)
+      else resolve()
+    }
+    const onChanged = () => {
+      const snapshot = read()
+      store.set(snapshot)
+      if (snapshot?.fullscreen === target) finish()
+    }
+    const onFailed = (failure: unknown) => {
+      const snapshot = read()
+      store.set(snapshot)
+      if (snapshot?.fullscreen === target) {
+        finish()
+        return
+      }
+      const reason =
+        typeof failure === 'object' && failure !== null && 'error' in failure
+          ? (failure as { error?: unknown }).error
+          : undefined
+      const reasonText = typeof reason === 'string' ? reason : 'unknown error'
+      finish(
+        new UnibridgeError(
+          reason === 'UNSUPPORTED' ? 'unsupported_feature' : 'request_failed',
+          `Telegram fullscreen transition failed: ${reasonText}`,
+          { cause: failure },
+        ),
+      )
+    }
+    pending = { target, promise, finish }
+    try {
+      webApp.onEvent('fullscreenChanged', onChanged)
+      webApp.onEvent('fullscreenFailed', onFailed)
+      command()
+    } catch (cause) {
+      finish(
+        cause instanceof UnibridgeError
+          ? cause
+          : new UnibridgeError('request_failed', 'Telegram fullscreen command failed', { cause }),
+      )
+    }
+    return promise
+  }
+
+  const feature: FullscreenFeature = {
+    ...store.feature,
+    ...(canListen && typeof webApp.requestFullscreen === 'function'
+      ? { request: () => transition(true, () => webApp.requestFullscreen?.()) }
+      : {}),
+    ...(canListen && typeof webApp.exitFullscreen === 'function'
+      ? { exit: () => transition(false, () => webApp.exitFullscreen?.()) }
+      : {}),
+  }
   return {
-    feature: store.feature,
+    feature,
     dispose() {
+      disposed = true
+      pending?.finish(new UnibridgeError('not_connected', 'Fullscreen transition interrupted by dispose'))
       if (canListen) webApp.offEvent('fullscreenChanged', listener)
       store.clear()
     },

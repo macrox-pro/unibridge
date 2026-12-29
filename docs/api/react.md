@@ -31,7 +31,9 @@ override alone. It subscribes to the bridge and feature and cleans both up on un
 `useFullscreen` returns a stable `FullscreenSnapshot | undefined` from the composed
 `fullscreen` feature. It is `undefined` during SSR, initial hydration and while the source is
 unknown; it re-renders on boolean, scope or knownness changes and releases its subscription on
-unmount or feature replacement. It exposes integration state only, with no visual controls.
+unmount or feature replacement. Use `useFeature('fullscreen')` or `useBridge()` to access
+optional `request()` / `exit()` controls from a click handler; `useFullscreen` itself remains a
+state hook.
 
 ```tsx
 const snapshot = useFullscreen()

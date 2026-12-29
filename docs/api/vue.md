@@ -42,7 +42,8 @@ and unsubscribes from the bridge and feature when the effect scope is disposed.
 composed `fullscreen` feature. It renders `undefined` during SSR and initial hydration,
 starts its client subscription at mount, keeps stable identities for equal snapshots, updates
 on boolean/scope changes, follows feature replacement/reconnect and releases subscriptions on
-unmount. It adds no visual controls.
+unmount. Use `useFeature('fullscreen')` or `useBridge()` to access optional `request()` / `exit()`
+controls from a click handler; `useFullscreen` itself remains a state composable.
 
 ```ts
 const snapshot = useFullscreen()

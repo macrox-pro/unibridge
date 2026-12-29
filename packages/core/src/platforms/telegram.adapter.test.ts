@@ -34,6 +34,7 @@ describe('Telegram adapter', () => {
       viewportHeight: 700,
       viewportStableHeight: 700,
       isExpanded: false,
+      isFullscreen: false,
       themeParams: {
         bg_color: '#17212b',
         text_color: '#f5f5f5',
@@ -56,6 +57,8 @@ describe('Telegram adapter', () => {
       isVersionAtLeast: (required: string) => Number.parseFloat(version) >= Number.parseFloat(required),
       ready: vi.fn(),
       close: vi.fn(),
+      requestFullscreen: vi.fn(),
+      exitFullscreen: vi.fn(),
       openLink: vi.fn(),
       enableClosingConfirmation: vi.fn(),
       disableClosingConfirmation: vi.fn(),
@@ -152,6 +155,59 @@ describe('Telegram adapter', () => {
       button: '#2481cc',
     })
     expect(bridge.require('storage').limits.maxTotalBytes).toBe(5_242_880)
+  })
+
+  it('maps fullscreen request, exit and asynchronous failure events', async () => {
+    const { env, WebApp } = telegramEnv('8.0')
+    const handlers = new Map<string, Set<(...args: unknown[]) => void>>()
+    WebApp.onEvent.mockImplementation((event: string, handler: (...args: unknown[]) => void) => {
+      const listeners = handlers.get(event) ?? new Set()
+      listeners.add(handler)
+      handlers.set(event, listeners)
+    })
+    WebApp.offEvent.mockImplementation((event: string, handler: (...args: unknown[]) => void) => {
+      handlers.get(event)?.delete(handler)
+    })
+    const emit = (event: string, ...args: unknown[]) => {
+      for (const handler of handlers.get(event) ?? []) handler(...args)
+    }
+
+    const bridge = createBridge({ env })
+    await bridge.connect()
+    const fullscreen = bridge.require('fullscreen')
+    expect(fullscreen.get()).toEqual({ fullscreen: false, scope: 'host-shell' })
+
+    const entering = fullscreen.request?.()
+    expect(WebApp.requestFullscreen).toHaveBeenCalledOnce()
+    WebApp.isFullscreen = true
+    emit('fullscreenChanged')
+    await expect(entering).resolves.toBeUndefined()
+    expect(fullscreen.get()).toEqual({ fullscreen: true, scope: 'host-shell' })
+
+    const exiting = fullscreen.exit?.()
+    expect(WebApp.exitFullscreen).toHaveBeenCalledOnce()
+    WebApp.isFullscreen = false
+    emit('fullscreenChanged')
+    await expect(exiting).resolves.toBeUndefined()
+
+    const rejected = fullscreen.request?.()
+    emit('fullscreenFailed', { error: 'UNSUPPORTED' })
+    await expect(rejected).rejects.toMatchObject({ code: 'unsupported_feature' })
+
+    WebApp.isFullscreen = true
+    emit('fullscreenChanged')
+    const rejectedExit = fullscreen.exit?.()
+    emit('fullscreenFailed', { error: 'UNKNOWN' })
+    await expect(rejectedExit).rejects.toMatchObject({ code: 'request_failed' })
+
+    WebApp.isFullscreen = false
+    emit('fullscreenChanged')
+    const interrupted = fullscreen.request?.()
+    bridge.dispose()
+    await expect(interrupted).rejects.toMatchObject({ code: 'not_connected' })
+
+    expect(handlers.get('fullscreenChanged')?.size).toBe(0)
+    expect(handlers.get('fullscreenFailed')?.size).toBe(0)
   })
 
   it('maps themeParams into colors() and rebuilds on themeChanged', async () => {

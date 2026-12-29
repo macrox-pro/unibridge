@@ -1,6 +1,7 @@
-# ADR 0010: Source-scoped read-only fullscreen state
+# ADR 0010: Source-scoped fullscreen state
 
-Status: accepted (2026-12-29). Supersedes [ADR 0009](0009-fullscreen-host-shell.md).
+Status: superseded by accepted [ADR 0011](0011-fullscreen-control.md) (2026-12-29). Supersedes
+[ADR 0009](0009-fullscreen-host-shell.md).
 
 Context: ADR 0009 rejected a universal fullscreen entry because Telegram's Bot API 8.0+
 `isFullscreen` / `fullscreenChanged` host-shell state had no matching second-host contract and

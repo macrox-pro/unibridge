@@ -149,13 +149,29 @@ function viewportFeature(initial: ViewportSnapshot): MockViewportFeature {
   }
 }
 
-function fullscreenFeature(initial: FullscreenSnapshot): {
+function fullscreenFeature(
+  initial: FullscreenSnapshot,
+  controllable: boolean,
+): {
   feature: FullscreenFeature
   publish: (value: FullscreenSnapshot | undefined) => void
 } {
   const store = createFullscreenStore(initial)
+  const feature: FullscreenFeature = {
+    ...store.feature,
+    ...(controllable
+      ? {
+          async request() {
+            store.set({ fullscreen: true, scope: initial.scope })
+          },
+          async exit() {
+            store.set({ fullscreen: false, scope: initial.scope })
+          },
+        }
+      : {}),
+  }
   return {
-    feature: store.feature,
+    feature,
     publish(value) {
       store.set(value)
     },
@@ -207,7 +223,7 @@ function buildSession(options: MockBridgeOptions): AdapterSession {
   let publishFullscreen: MockNative['publishFullscreen']
 
   if (platform === 'telegram') {
-    const fullscreen = fullscreenFeature(options.fullscreen ?? { fullscreen: false, scope: 'host-shell' })
+    const fullscreen = fullscreenFeature(options.fullscreen ?? { fullscreen: false, scope: 'host-shell' }, true)
     features.fullscreen = fullscreen.feature
     publishFullscreen = fullscreen.publish
     features.backButton = backFeature()
@@ -246,7 +262,7 @@ function buildSession(options: MockBridgeOptions): AdapterSession {
     features.haptics = { impact: () => {}, notification: () => {}, selection: () => {} }
     features.qr = { scan: async () => 'mock-qr' }
     if ((options.host ?? 'vk') !== 'ok') {
-      const fullscreen = fullscreenFeature(options.fullscreen ?? { fullscreen: false, scope: 'host-placement' })
+      const fullscreen = fullscreenFeature(options.fullscreen ?? { fullscreen: false, scope: 'host-placement' }, false)
       features.fullscreen = fullscreen.feature
       publishFullscreen = fullscreen.publish
       features.location = { get: async () => ({ lat: 55.75, lng: 37.62 }) }

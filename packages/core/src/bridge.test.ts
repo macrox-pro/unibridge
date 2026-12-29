@@ -509,20 +509,44 @@ describe('fullscreen feature', () => {
     options: { enabled?: boolean; elementProperty?: 'present' | 'missing' | 'undefined'; document?: boolean } = {},
   ) {
     const listeners = new Set<() => void>()
+    const document: Record<string, unknown> = {}
+    const requestedTargets: Element[] = []
+    let exitCalls = 0
+    let requestFailure: unknown
+    let exitFailure: unknown
     const documentElement = { nodeName: 'HTML' } as unknown as Element
     const appTarget = { nodeName: 'APP' } as unknown as Element
     const other = { nodeName: 'OTHER' } as unknown as Element
-    const document: Record<string, unknown> = {
+    const setFullscreen = (element: Element | null, dispatch = true) => {
+      document.fullscreenElement = element
+      if (dispatch) for (const listener of listeners) listener()
+    }
+    const request = (element: Element) => {
+      requestedTargets.push(element)
+      if (requestFailure !== undefined) return Promise.reject(requestFailure)
+      setFullscreen(element)
+      return Promise.resolve()
+    }
+    for (const element of [documentElement, appTarget, other]) {
+      Object.defineProperty(element, 'requestFullscreen', { value: () => request(element) })
+    }
+    Object.assign(document, {
       documentElement,
       fullscreenEnabled: options.enabled ?? true,
       fullscreenElement: null,
+      exitFullscreen() {
+        exitCalls += 1
+        if (exitFailure !== undefined) return Promise.reject(exitFailure)
+        setFullscreen(null)
+        return Promise.resolve()
+      },
       addEventListener(type: string, listener: () => void) {
         if (type === 'fullscreenchange') listeners.add(listener)
       },
       removeEventListener(type: string, listener: () => void) {
         if (type === 'fullscreenchange') listeners.delete(listener)
       },
-    }
+    })
     if (options.elementProperty === 'missing') delete document.fullscreenElement
     else if (options.elementProperty === 'undefined') document.fullscreenElement = undefined
     const env = fakeEnv({ globals: options.document === false ? {} : { document } })
@@ -532,14 +556,21 @@ describe('fullscreen feature', () => {
       appTarget,
       other,
       setFullscreen(element: Element | null, dispatch = true) {
-        document.fullscreenElement = element
-        if (dispatch) for (const listener of listeners) listener()
+        setFullscreen(element, dispatch)
+      },
+      requestedTargets,
+      exitCalls: () => exitCalls,
+      rejectRequest(cause: unknown) {
+        requestFailure = cause
+      },
+      rejectExit(cause: unknown) {
+        exitFailure = cause
       },
       listenerCount: () => listeners.size,
     }
   }
 
-  function hostFullscreen(initial?: FullscreenSnapshot) {
+  function hostFullscreen(initial?: FullscreenSnapshot, controls?: Pick<FullscreenFeature, 'request' | 'exit'>) {
     let current = initial
     const handlers = new Set<(value: FullscreenSnapshot | undefined) => void>()
     const feature: FullscreenFeature = {
@@ -550,6 +581,7 @@ describe('fullscreen feature', () => {
           handlers.delete(handler)
         }
       },
+      ...controls,
     }
     return {
       feature,
@@ -647,6 +679,234 @@ describe('fullscreen feature', () => {
     expect(browser.listenerCount()).toBe(0)
   })
 
+  it('browser: requests and exits the configured document target', async () => {
+    const browser = fakeFullscreenDocument()
+    const bridge = createBridge({
+      env: browser.env,
+      fullscreen: { resolveBrowserTarget: () => browser.appTarget },
+    })
+    await bridge.connect()
+    const feature = bridge.require('fullscreen')
+
+    await feature.request?.()
+    expect(browser.requestedTargets).toEqual([browser.appTarget])
+    expect(feature.get()).toEqual({ fullscreen: true, scope: 'document-target' })
+
+    await feature.exit?.()
+    expect(browser.exitCalls()).toBe(1)
+    expect(feature.get()).toEqual({ fullscreen: false, scope: 'document-target' })
+    bridge.dispose()
+  })
+
+  it('browser: rejects request failures and falls back for read-only host placement', async () => {
+    const browser = fakeFullscreenDocument()
+    const host = hostFullscreen({ fullscreen: false, scope: 'host-placement' })
+    const bridge = createBridge({
+      env: browser.env,
+      platforms: [hostPlatform(() => ({ fullscreen: host.feature }))],
+    })
+    await bridge.connect()
+    const feature = bridge.require('fullscreen')
+    const failure = new TypeError('fullscreen permission denied')
+    browser.rejectRequest(failure)
+    await expect(feature.request?.()).rejects.toMatchObject({ code: 'request_failed', cause: failure })
+
+    browser.rejectRequest(undefined)
+    await feature.request?.()
+    expect(feature.get()).toEqual({ fullscreen: true, scope: 'document-target' })
+    const exitFailure = new TypeError('fullscreen exit denied')
+    browser.rejectExit(exitFailure)
+    await expect(feature.exit?.()).rejects.toMatchObject({ code: 'request_failed', cause: exitFailure })
+    browser.rejectExit(undefined)
+    await feature.exit?.()
+    expect(feature.get()).toEqual({ fullscreen: false, scope: 'host-placement' })
+    bridge.dispose()
+  })
+
+  it('routes host-first and browser-only commands through the selected controller', async () => {
+    const browser = fakeFullscreenDocument()
+    const requestHost = vi.fn(async () => {})
+    const exitHost = vi.fn(async () => {})
+    const host = hostFullscreen({ fullscreen: false, scope: 'host-shell' }, { request: requestHost, exit: exitHost })
+    const hostFirst = createBridge({
+      env: browser.env,
+      platforms: [hostPlatform(() => ({ fullscreen: host.feature }))],
+    })
+    await hostFirst.connect()
+    await hostFirst.require('fullscreen').exit?.()
+    expect(exitHost).not.toHaveBeenCalled()
+    await hostFirst.require('fullscreen').request?.()
+    host.publish({ fullscreen: true, scope: 'host-shell' })
+    await hostFirst.require('fullscreen').exit?.()
+    expect(requestHost).toHaveBeenCalledOnce()
+    expect(exitHost).toHaveBeenCalledOnce()
+    expect(browser.requestedTargets).toEqual([])
+    hostFirst.dispose()
+
+    const hostOnlyBrowser = fakeFullscreenDocument()
+    const hostOnlyRequest = vi.fn(async () => {})
+    const hostOnlyExit = vi.fn(async () => {})
+    const hostOnly = hostFullscreen(
+      { fullscreen: false, scope: 'host-shell' },
+      {
+        request: hostOnlyRequest,
+        exit: hostOnlyExit,
+      },
+    )
+    const hostOnlyBridge = createBridge({
+      env: hostOnlyBrowser.env,
+      platforms: [hostPlatform(() => ({ fullscreen: hostOnly.feature }))],
+      fullscreen: { policy: 'host-only' },
+    })
+    await hostOnlyBridge.connect()
+    const hostOnlyFeature = hostOnlyBridge.require('fullscreen')
+    await hostOnlyFeature.request?.()
+    hostOnly.publish({ fullscreen: true, scope: 'host-shell' })
+    await hostOnlyFeature.exit?.()
+    expect(hostOnlyRequest).toHaveBeenCalledOnce()
+    expect(hostOnlyExit).toHaveBeenCalledOnce()
+    expect(hostOnlyBrowser.listenerCount()).toBe(0)
+    expect(hostOnlyBrowser.requestedTargets).toEqual([])
+    hostOnlyBridge.dispose()
+
+    const browserOnlyExitHost = vi.fn(async () => {})
+    const browserOnlyHost = hostFullscreen(
+      { fullscreen: false, scope: 'host-shell' },
+      {
+        request: requestHost,
+        exit: browserOnlyExitHost,
+      },
+    )
+    const browserOnly = createBridge({
+      env: browser.env,
+      platforms: [hostPlatform(() => ({ fullscreen: browserOnlyHost.feature }))],
+      fullscreen: { policy: 'browser-only' },
+    })
+    await browserOnly.connect()
+    const browserOnlyFeature = browserOnly.require('fullscreen')
+    await browserOnlyFeature.request?.()
+    expect(browser.requestedTargets).toEqual([browser.documentElement])
+    expect(requestHost).toHaveBeenCalledOnce()
+    await browserOnlyFeature.exit?.()
+    expect(browser.exitCalls()).toBe(1)
+    expect(browserOnlyExitHost).not.toHaveBeenCalled()
+    browserOnly.dispose()
+  })
+
+  it('uses the active document target for an idempotent request and exit', async () => {
+    const browser = fakeFullscreenDocument()
+    browser.setFullscreen(browser.documentElement, false)
+    const requestHost = vi.fn(async () => {})
+    const exitHost = vi.fn(async () => {})
+    const host = hostFullscreen({ fullscreen: false, scope: 'host-shell' }, { request: requestHost, exit: exitHost })
+    const bridge = createBridge({
+      env: browser.env,
+      platforms: [hostPlatform(() => ({ fullscreen: host.feature }))],
+    })
+    await bridge.connect()
+    const feature = bridge.require('fullscreen')
+
+    await feature.request?.()
+    expect(requestHost).not.toHaveBeenCalled()
+    expect(browser.requestedTargets).toEqual([])
+    await feature.exit?.()
+    expect(browser.exitCalls()).toBe(1)
+    expect(exitHost).not.toHaveBeenCalled()
+
+    await feature.request?.()
+    expect(requestHost).toHaveBeenCalledOnce()
+    bridge.dispose()
+  })
+
+  it.each([false, true])('rejects opposite operations while a host transition from %s is pending', async (initial) => {
+    let finish!: () => void
+    const pending = new Promise<void>((resolve) => {
+      finish = resolve
+    })
+    const request = vi.fn(() => pending)
+    const exit = vi.fn(() => pending)
+    const host = hostFullscreen({ fullscreen: initial, scope: 'host-shell' }, { request, exit })
+    const bridge = createBridge({ env: fakeEnv(), platforms: [hostPlatform(() => ({ fullscreen: host.feature }))] })
+    await bridge.connect()
+    const feature = bridge.require('fullscreen')
+    const first = initial ? feature.exit!() : feature.request!()
+    const repeat = initial ? feature.exit!() : feature.request!()
+    await expect(initial ? feature.request!() : feature.exit!()).rejects.toMatchObject({ code: 'request_failed' })
+    expect(request).toHaveBeenCalledTimes(initial ? 0 : 1)
+    expect(exit).toHaveBeenCalledTimes(initial ? 1 : 0)
+    finish()
+    await expect(Promise.all([first, repeat])).resolves.toEqual([undefined, undefined])
+    bridge.dispose()
+  })
+
+  it('rejects retained browser commands after disposal', async () => {
+    const browser = fakeFullscreenDocument()
+    const bridge = createBridge({ env: browser.env })
+    await bridge.connect()
+    const feature = bridge.require('fullscreen')
+    bridge.dispose()
+    await expect(feature.request!()).rejects.toMatchObject({ code: 'not_connected' })
+    await expect(feature.exit!()).rejects.toMatchObject({ code: 'not_connected' })
+    expect(browser.requestedTargets).toEqual([])
+    expect(browser.exitCalls()).toBe(0)
+  })
+
+  it('settles a pending browser request on disposal while dispatching synchronously', async () => {
+    let finish!: () => void
+    const pending = new Promise<void>((resolve) => {
+      finish = resolve
+    })
+    const target = { requestFullscreen: vi.fn(() => pending) } as unknown as Element
+    const browser = fakeFullscreenDocument()
+    const bridge = createBridge({ env: browser.env, fullscreen: { resolveBrowserTarget: () => target } })
+    await bridge.connect()
+    const feature = bridge.require('fullscreen')
+    const entering = feature.request!()
+    const repeated = feature.request!()
+    expect(target.requestFullscreen).toHaveBeenCalledOnce()
+    await expect(feature.exit!()).rejects.toMatchObject({ code: 'request_failed' })
+    bridge.dispose()
+    await expect(entering).rejects.toMatchObject({ code: 'not_connected' })
+    await expect(repeated).rejects.toMatchObject({ code: 'not_connected' })
+    finish()
+  })
+
+  it('shares a pending browser exit and rejects a concurrent request', async () => {
+    let finish!: () => void
+    const pending = new Promise<void>((resolve) => {
+      finish = resolve
+    })
+    const browser = fakeFullscreenDocument()
+    browser.setFullscreen(browser.documentElement, false)
+    const exit = vi.fn(() => pending)
+    browser.env.window!.document.exitFullscreen = exit
+    const bridge = createBridge({ env: browser.env })
+    await bridge.connect()
+    const feature = bridge.require('fullscreen')
+    const first = feature.exit!()
+    const repeat = feature.exit!()
+    await expect(feature.request!()).rejects.toMatchObject({ code: 'request_failed' })
+    expect(exit).toHaveBeenCalledOnce()
+    finish()
+    await expect(Promise.all([first, repeat])).resolves.toEqual([undefined, undefined])
+    bridge.dispose()
+  })
+
+  it('does not use browser exit to leave read-only host placement fullscreen', async () => {
+    const browser = fakeFullscreenDocument()
+    const host = hostFullscreen({ fullscreen: true, scope: 'host-placement' })
+    const bridge = createBridge({
+      env: browser.env,
+      platforms: [hostPlatform(() => ({ fullscreen: host.feature }))],
+    })
+    await bridge.connect()
+    const feature = bridge.require('fullscreen')
+
+    await expect(feature.exit?.()).rejects.toMatchObject({ code: 'unsupported_feature' })
+    expect(browser.exitCalls()).toBe(0)
+    bridge.dispose()
+  })
+
   it('browser: honours a target resolver and reads an unresolved target later without fabricating false', async () => {
     const resolved = fakeFullscreenDocument()
     const resolveBrowserTarget = vi.fn((_document: Document) => resolved.appTarget)
@@ -716,7 +976,7 @@ describe('fullscreen feature', () => {
     const feature = bridge.require('fullscreen')
     expect(feature.get()).toEqual({ fullscreen: true, scope: 'document-target' })
     host.publish({ fullscreen: false, scope: 'host-shell' })
-    expect(feature.get()).toEqual({ fullscreen: false, scope: 'host-shell' })
+    expect(feature.get()).toEqual({ fullscreen: true, scope: 'document-target' })
     browser.setFullscreen(null)
     expect(feature.get()).toEqual({ fullscreen: false, scope: 'host-shell' })
     host.publish(undefined)

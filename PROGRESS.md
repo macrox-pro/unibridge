@@ -2,6 +2,19 @@
 
 Important project milestones only. Newest first.
 
+## 2026-12-29: Fullscreen controls and transition lifecycle
+
+`FullscreenFeature` now exposes optional Promise-based `request()` / `exit()` controls. Host-first
+routes commands to the active snapshot source, otherwise prefers host controls and falls back to
+the browser Fullscreen API; read-only VK host placement rejects on exit. Browser requests are
+dispatched synchronously from the caller to preserve user activation. Telegram Bot API 8.0+
+commands and `fullscreenFailed` settle the shared operations. Matching in-flight commands share a
+Promise, opposing commands reject, and disposal rejects pending and retained commands. Mock,
+React/Vue state tests, playground Actions and API/platform docs cover the contract. ADR 0011
+supersedes ADR 0010. Real-client Telegram command outcomes, VK/OK/MAX browser permissions and
+user activation, and browser target/PWA independence remain pending in
+`docs/platforms/manual-verification.md`.
+
 ## 2026-12-29: Playground presentation-state demo and desktop layout
 
 Done: the playground has a read-only Viewport & fullscreen panel using the public React hooks,

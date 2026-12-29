@@ -159,6 +159,24 @@ describe('createMockBridge', () => {
     omitted.dispose()
   })
 
+  it('fullscreen: mock request and exit publish scoped state changes', async () => {
+    const bridge = createMockBridge({ platform: 'telegram' })
+    await bridge.connect()
+    const feature = bridge.require('fullscreen')
+    const seen: Array<FullscreenSnapshot | undefined> = []
+    feature.subscribe((value) => seen.push(value))
+
+    await feature.request?.()
+    expect(feature.get()).toEqual({ fullscreen: true, scope: 'host-shell' })
+    await feature.exit?.()
+    expect(feature.get()).toEqual({ fullscreen: false, scope: 'host-shell' })
+    expect(seen).toEqual([
+      { fullscreen: true, scope: 'host-shell' },
+      { fullscreen: false, scope: 'host-shell' },
+    ])
+    bridge.dispose()
+  })
+
   it('fullscreen: max, ok and browser never fabricate a host reading and use browser fallback only', async () => {
     for (const options of [
       { platform: 'max' as const },
@@ -202,7 +220,7 @@ describe('createMockBridge', () => {
 
     const hostFirst = createMockBridge({ platform: 'telegram', bridge: { env } })
     await hostFirst.connect()
-    expect(hostFirst.require('fullscreen').get()).toEqual({ fullscreen: false, scope: 'host-shell' })
+    expect(hostFirst.require('fullscreen').get()).toEqual({ fullscreen: true, scope: 'document-target' })
     hostFirst.dispose()
 
     const hostOnly = createMockBridge({

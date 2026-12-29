@@ -10,7 +10,7 @@ Labels: `universal`, `nativeOf`, `not wrapped`. Methods refer to `window.WebApp`
 - `openMaxLink` — nativeOf
 - `getLaunchContext` — nativeOf
 - `getViewportSize()` — universal — `viewport`: one async snapshot per session; string `width` / `height` parsed to CSS pixels; `get()` is `undefined` until a valid pair arrives; invalid/rejected/missing method results stay `undefined`; late results after `dispose()` are ignored. The primary Bridge reference does not document a resize event, so no live host-resize update is claimed
-- Fullscreen — absent — no documented host fullscreen state or source; `FeatureMap.fullscreen` uses only the browser `document-target` fallback when the Fullscreen API is available and policy allows it, otherwise it reports unknown
+- Fullscreen — absent on MAX host — no documented host fullscreen state or source; `FeatureMap.fullscreen` uses browser `document-target` state and candidate `request()` / `exit()` controls when the document Fullscreen API is eligible and policy allows it; a call rejects if the target or operation is unavailable, and the state stays unknown if the target cannot be read
 - Geolocation — absent — MAX Bridge has no WebApp location API (`request_geo_location` is a bot keyboard button only)
 - `requestScreenMaxBrightness` / `restoreScreenBrightness` — nativeOf
 - `enableVerticalSwipes` / `disableVerticalSwipes` — nativeOf

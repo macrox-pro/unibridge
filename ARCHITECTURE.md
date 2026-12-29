@@ -76,15 +76,18 @@ rejects `not_connected`, a session arriving late is disposed), and keeps subscri
   snapshot, VK web config, browser source); React/Vue `useViewport` and provider/plugin
   `viewport` overrides resolve each axis override → host → browser. `viewport.ts` is shared
   core-only logic (no adapter imports), so single-platform bundle isolation is unchanged.
-- `fullscreen`: read-only source-scoped `{ fullscreen, scope } | undefined` snapshots via
-  `get()`/`subscribe()` (`host-shell`, `host-placement`, `document-target`). Host adapters own
+- `fullscreen`: source-scoped `{ fullscreen, scope } | undefined` snapshots via
+  `get()`/`subscribe()` (`host-shell`, `host-placement`, `document-target`) plus optional
+  `request()` / `exit()` controls. Host adapters own
   their scope and reading (Telegram 8.0+ runtime boolean gated by version; VK config
   `integration` with pre-init subscription and stale-response guard; MAX/OK have no host
-  source). Core `fullscreen.ts` composes host-first/host-only/browser-only policies and the
+  source). Core `fullscreen.ts` composes host-first/host-only/browser-only policies, routes
+  commands to an active source and falls back to available browser controls, and observes the
   browser target against `document.fullscreenElement` with stable snapshots and listener
-  cleanup; React/Vue `useFullscreen` bind SSR/hydration-safe state only. Enter/exit commands
-  stay native/direct (ADR 0010, superseding ADR 0009). Keyboard visibility is not a universal
-  feature.
+  cleanup; React/Vue
+  `useFullscreen` bind SSR/hydration-safe state while `useFeature('fullscreen')` exposes
+  operations. Browser requests preserve user activation when called from a click handler
+  (ADR 0011, superseding ADR 0010). Keyboard visibility is not a universal feature.
 - `createControls(bridge)`: framework-free host-control stores (`backButton`, `mainButton`,
   `secondaryButton`, `dialog`) with `'pending' | 'native' | 'fallback'` modes. Telegram attaches
   `MainButton` / `SecondaryButton` drivers on `AdapterSession.drivers` inside its lazy adapter.

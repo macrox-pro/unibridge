@@ -27,16 +27,16 @@ Cross-platform matrix: [mapping.md](mapping.md).
 - `viewport` is universal: `get()` / `subscribe()` exposes a `{ width, height }` CSS-pixel
   snapshot (or `undefined` until a valid pair exists). Framework bindings add a
   provider/plugin override and browser fallback per axis; no consumer detects the platform.
-- `fullscreen` is universal read-only state: `get()` / `subscribe()` exposes a source-scoped
-  snapshot (`host-shell`, `host-placement` or `document-target`) or `undefined`. Host-first
-  precedence, host-only/browser-only policies and browser fallback are configured in
+- `fullscreen` is universal source-scoped state plus optional `request()` / `exit()` controls.
+  Telegram host commands are preferred where present; host-first can use the browser Fullscreen
+  API otherwise. VK host-placement is read-only, so controls may come from browser fallback or
+  be absent. Host-only/browser-only policies and the browser target are configured in
   `createBridge({ fullscreen })`; consumers inspect `scope` instead of detecting platforms.
 - Keyboard visibility stays off the universal surface: no portable host contract is documented
   for this slice, so there is no keyboard `FeatureMap` entry.
-- Telegram-only viewport state (`viewportStableHeight`, `isExpanded`, `isStateStable`),
-  keyboard commands (`hideKeyboard`), and fullscreen enter/exit commands or failure events
-  (`requestFullscreen`, `exitFullscreen`, `fullscreenFailed`) stay on `nativeOf`; the read-only
-  Telegram `isFullscreen` + `fullscreenChanged` state is mapped by the adapter to
-  `FeatureMap.fullscreen` (`host-shell`, Bot API >= 8.0). See [telegram.md](telegram.md) and
-  ADR 0010 (`docs/decisions/0010-scoped-fullscreen-state.md`), which supersedes ADR 0009
-  (`docs/decisions/0009-fullscreen-host-shell.md`).
+- Telegram-only viewport state (`viewportStableHeight`, `isExpanded`, `isStateStable`) and
+  keyboard commands (`hideKeyboard`) stay on `nativeOf`. Telegram `isFullscreen`,
+  `fullscreenChanged`, `requestFullscreen`, `exitFullscreen` and `fullscreenFailed` map to the
+  shared `FeatureMap.fullscreen` state and controls when Bot API 8.0+ exposes them. See
+  [telegram.md](telegram.md) and ADR 0011 (`docs/decisions/0011-fullscreen-control.md`), which
+  supersedes ADR 0010 (`docs/decisions/0010-scoped-fullscreen-state.md`).

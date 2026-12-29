@@ -99,28 +99,31 @@ Ordered backlog. The human reorders; the planner turns the top item into a task 
 - Docs: ADR 0008 (runtime footprint), canonical [API reference](../../docs/api.md), agent-doc
   gate lists include e2e.
 
-## Done (scoped fullscreen state, 2026-12-29)
+## Done (scoped fullscreen state and controls, 2026-12-29)
 
-- `FeatureMap.fullscreen`: read-only source-scoped `{ fullscreen, scope } | undefined` snapshots
-  with stable identity and boolean/scope/knownness change notifications (`host-shell`,
-  `host-placement`, `document-target`), plus `CreateBridgeOptions.fullscreen` (`false`, or
-  `host-first` default / `host-only` / `browser-only` policies and `resolveBrowserTarget`).
+- `FeatureMap.fullscreen`: source-scoped `{ fullscreen, scope } | undefined` snapshots with
+  stable identity and boolean/scope/knownness change notifications (`host-shell`,
+  `host-placement`, `document-target`), plus optional `request()` / `exit()` Promise controls.
+  `CreateBridgeOptions.fullscreen` supports `false`, `host-first` default / `host-only` /
+  `browser-only` policies and `resolveBrowserTarget`.
 - Telegram maps Bot API 8.0+ runtime-boolean `isFullscreen` + `fullscreenChanged` to
-  `host-shell` (default false below 8.0 is not a host reading); VK maps
+  `host-shell` (default false below 8.0 is not a host reading) and maps host commands/failure
+  events to common controls; VK maps
   `VKWebAppGetConfig`/`VKWebAppUpdateConfig` `integration` (`fullscreen`/`popup_fullscreen` →
   true, `content`/`popup` → false, missing/unrecognized unknown) to `host-placement` with a
   pre-init subscription, stale-initial protection and partial-update preservation; OK and MAX
-  have no host source. Browser compares `document.fullscreenElement` by identity with the
-  configured target (default `documentElement`), listens to `fullscreenchange`, and treats
-  missing/blocked APIs or unresolved targets as unknown (not PWA display-mode).
+  have no host commands. Browser compares `document.fullscreenElement` by identity with the
+  configured target (default `documentElement`), listens to `fullscreenchange`, and supplies
+  controls when supported; missing/blocked APIs or unresolved targets are unknown (not PWA
+  display-mode). Host-first falls back to browser commands when the host command is absent.
 - Core composes sources without platform-ID branching and cleans up host/document listeners;
   React/Vue `useFullscreen` (provider/plugin `options.fullscreen` pass-through) expose stable
   SSR/hydration-safe `undefined` state with updates and cleanup. Mock fixtures/events use
   `native.publishFullscreen(value)` on host identities only; playground capability report
-  lists `fullscreen`.
-- ADR 0010 supersedes ADR 0009; AGENTS.md records the cross-platform source-aware design rule.
-- Real-client fullscreen checks (Telegram old/new behavior and events, VK placement/events,
-  MAX/OK permission-dependent browser fallback, browser target/blocked iframe, PWA
+  lists `fullscreen`; Actions has Enter/Exit buttons and preserves the browser user gesture.
+- ADR 0011 supersedes ADR 0010; AGENTS.md records the cross-platform source-aware design rule.
+- Real-client fullscreen checks (Telegram old/new behavior, command success/failure, VK placement
+  and browser commands, MAX/OK permission-dependent fallback, browser target/blocked iframe, PWA
   display-mode independence) remain pending in
   [manual-verification.md](../platforms/manual-verification.md).
 

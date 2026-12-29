@@ -27,6 +27,7 @@ export function ActionsPanel(props: {
   const qr = useFeature('qr')
   const share = useFeature('share')
   const location = useFeature('location')
+  const fullscreen = useFeature('fullscreen')
 
   return (
     <Panel
@@ -69,6 +70,24 @@ export function ActionsPanel(props: {
               }
             />
           ) : null}
+        </Section>
+
+        <Section title="Fullscreen">
+          <ActionButton
+            label="Enter fullscreen"
+            disabled={!fullscreen?.request}
+            title={!fullscreen?.request ? UNSUPPORTED : undefined}
+            onClick={() => void runAction('fullscreen.request', () => fullscreen!.request!())}
+          />
+          <ActionButton
+            label="Exit fullscreen"
+            disabled={!fullscreen?.exit}
+            title={!fullscreen?.exit ? UNSUPPORTED : undefined}
+            onClick={() => void runAction('fullscreen.exit', () => fullscreen!.exit!())}
+          />
+          <p className="text-xs text-mist-500 dark:text-mist-400">
+            Browser fullscreen must be requested directly from this click. Host placement may be read-only.
+          </p>
         </Section>
 
         <Section title="Haptics and closing">

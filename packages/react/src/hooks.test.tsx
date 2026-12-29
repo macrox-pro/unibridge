@@ -48,6 +48,8 @@ function makeBridge(options?: {
   fullscreen: {
     get: ReturnType<typeof vi.fn>
     subscribe: ReturnType<typeof vi.fn>
+    request: ReturnType<typeof vi.fn>
+    exit: ReturnType<typeof vi.fn>
     publish: (value: FullscreenSnapshot | undefined) => void
     handlers: Set<(value: FullscreenSnapshot | undefined) => void>
   }
@@ -101,6 +103,14 @@ function makeBridge(options?: {
       fullscreenSnapshot = value
       for (const handler of fullscreenHandlers) handler(value)
     },
+    request: vi.fn(async () => {
+      fullscreenSnapshot = { fullscreen: true, scope: 'host-shell' }
+      for (const handler of fullscreenHandlers) handler(fullscreenSnapshot)
+    }),
+    exit: vi.fn(async () => {
+      fullscreenSnapshot = { fullscreen: false, scope: 'host-shell' }
+      for (const handler of fullscreenHandlers) handler(fullscreenSnapshot)
+    }),
     handlers: fullscreenHandlers,
   }
   const demo = definePlatform({
@@ -146,6 +156,8 @@ function makeBridge(options?: {
                 fullscreen: {
                   get: fullscreen.get,
                   subscribe: fullscreen.subscribe,
+                  request: fullscreen.request,
+                  exit: fullscreen.exit,
                 },
               }
             : {}),
@@ -783,6 +795,32 @@ describe('useFullscreen', () => {
     expect(unsubscribed).toHaveBeenCalledTimes(1)
     bridge.dispose()
     expect(fullscreen.handlers.size).toBe(0)
+  })
+
+  it('keeps the state hook live when feature commands enter and exit fullscreen', async () => {
+    const { bridge } = makeBridge({ withFullscreen: true })
+    await bridge.connect()
+    function View() {
+      const value = useFullscreen()
+      return <p>{value ? `${value.fullscreen}:${value.scope}` : 'none'}</p>
+    }
+    const view = render(
+      <UnibridgeProvider bridge={bridge} autoConnect={false}>
+        <View />
+      </UnibridgeProvider>,
+    )
+    await waitFor(() => expect(screen.getByText('false:host-shell')).toBeTruthy())
+    const feature = bridge.require('fullscreen')
+    await act(async () => {
+      await feature.request?.()
+    })
+    expect(screen.getByText('true:host-shell')).toBeTruthy()
+    await act(async () => {
+      await feature.exit?.()
+    })
+    expect(screen.getByText('false:host-shell')).toBeTruthy()
+    view.unmount()
+    bridge.dispose()
   })
 
   it('returns undefined during SSR and initial hydration even with a ready bridge', async () => {

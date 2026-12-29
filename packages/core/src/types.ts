@@ -358,21 +358,31 @@ export type FullscreenSnapshot = Readonly<{
 }>
 
 /**
- * Read-only fullscreen state. `get()` returns `undefined` while the active
- * source is unknown; `subscribe` notifies on boolean or scope changes.
+ * Fullscreen state and optional controls. `get()` returns `undefined` while the
+ * active source is unknown; `subscribe` notifies on boolean or scope changes.
+ * Controls may be omitted when policy has no candidate for an operation; a
+ * configured control can still reject when the active source cannot perform it.
+ * Matching concurrent commands share an outcome; opposite commands reject while
+ * a transition is pending. Disposed sessions reject pending and future commands.
  */
 export interface FullscreenFeature {
   get(): FullscreenSnapshot | undefined
   subscribe(handler: (value: FullscreenSnapshot | undefined) => void): Unsubscribe
+  /** Resolves after entry is confirmed. Browser implementations must be called from a user gesture. */
+  request?: () => Promise<void>
+  /** Resolves after exit is confirmed; returns immediately when composed state is already false. */
+  exit?: () => Promise<void>
 }
 
 export type FullscreenPolicy = 'host-first' | 'host-only' | 'browser-only'
 
 export interface FullscreenOptions {
   /**
-   * Source precedence. Default `'host-first'`: an explicit host reading wins,
-   * unknown host data may use the browser target, and `'browser-only'` ignores
-   * host readings while `'host-only'` never reads the DOM.
+   * Source routing for state and commands. Default `'host-first'` prefers host
+   * controls and falls back to browser controls when absent. A true browser
+   * target reading is visible even beside a host false; otherwise known host
+   * state is preferred. `'browser-only'` ignores host and `'host-only'` never
+   * reads or calls the DOM.
    */
   policy?: FullscreenPolicy
   /**

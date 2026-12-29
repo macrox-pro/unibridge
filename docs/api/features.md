@@ -145,20 +145,50 @@ and [VK mock](https://macrox-pro.github.io/unibridge/playground/?mock=vk#viewpor
 
 ## `fullscreen`
 
-`FeatureMap.fullscreen` is read-only state (`FullscreenFeature`): `get()` returns a
-`FullscreenSnapshot`
+`FeatureMap.fullscreen` combines state and optional controls (`FullscreenFeature`): `get()`
+returns a `FullscreenSnapshot`
 (`Readonly<{ fullscreen: boolean; scope: 'host-shell' | 'host-placement' | 'document-target' }>`)
 or `undefined`; `subscribe(handler)` notifies when the boolean, scope or knownness changes and
 returns an unsubscribe. Equal boolean-and-scope readings are suppressed and snapshot identity
 is stable between changes. `undefined` means unknown, not `false`; the feature itself is
-absent when no eligible source exists. No enter/exit commands, controls or presenters are part
-of this contract.
+absent when no eligible source exists. `request?(): Promise<void>` and `exit?(): Promise<void>`
+are available when the configured policy has a candidate controller. A call can still reject
+with `unsupported_feature` if its target lacks the concrete API or the active source is
+read-only (for example, VK placement).
+
+Operations reject with `unsupported_feature` if their selected API or target is unavailable,
+and with `request_failed` when the host or browser refuses the operation. Telegram's
+`fullscreenFailed` event is mapped into that rejection. Each Promise resolves after the source
+confirms the transition: Telegram uses `fullscreenChanged`, and the browser uses its
+Fullscreen API Promise. Calls are idempotent when the composed state is already in the requested
+state. Browser `request()` must be called directly from a user gesture; do not defer it behind a
+timer or an unrelated `await`.
+
+Concurrent calls for the same transition share its result; an opposite command rejects with
+`request_failed` while the transition is pending. After `bridge.dispose()`, retained controls and
+pending operations reject with `not_connected`. Disposal cannot cancel a command already sent to
+the host or browser, so the underlying fullscreen state may still change.
+
+```ts
+const fullscreen = bridge.require('fullscreen')
+
+button.onclick = () => {
+  if (fullscreen.request) void fullscreen.request()
+}
+
+exitButton.onclick = () => {
+  if (fullscreen.exit) void fullscreen.exit()
+}
+```
 
 Configure sources through `createBridge({ fullscreen })` (`FullscreenOptions`):
 
-- `policy: 'host-first'` (default): an explicit host snapshot, including `false`, wins and never
-  triggers browser fallback; absent, unsupported or unknown host data may use the browser
-  target.
+- `policy: 'host-first'` (default): when a true snapshot exists, `request()` is idempotent and
+  `exit()` targets that snapshot's source. If no source is currently fullscreen, operations
+  prefer a host controller and fall back to browser controls when the host does not expose one.
+  For state, a true host reading wins; a true browser-target reading also wins so browser
+  fallback can be observed, while a known host false remains preferred when the browser target
+  is not fullscreen. A read-only host placement cannot be exited by the browser command.
 - `policy: 'host-only'`: reads only the host source and never touches the DOM.
 - `policy: 'browser-only'`: ignores host readings and reads only the browser target.
 - `fullscreen: false`: removes the feature.
@@ -169,8 +199,9 @@ platform-ID branching. Consumers inspect `scope` instead of detecting the host:
 - Telegram (`host-shell`): Bot API >= 8.0 (`isVersionAtLeast('8.0')`) and a runtime boolean
   `isFullscreen`; `fullscreenChanged` notifies and the listener is removed on `dispose()`.
   The SDK's default `false` below 8.0 is not treated as an explicit reading, so browser
-  fallback can apply. `requestFullscreen()`, `exitFullscreen()` and `fullscreenFailed` remain
-  native/direct on `bridge.nativeOf('telegram')`.
+  fallback can apply. Bot API >= 8.0 maps `requestFullscreen()`, `exitFullscreen()` and
+  `fullscreenFailed` to the common controls; each control is available when the runtime exposes
+  that command and the event listener API needed to settle it.
 - VK (`host-placement`): `VKWebAppGetConfig` / `VKWebAppUpdateConfig` `integration` maps
   `fullscreen` and `popup_fullscreen` to `true`, `content` and `popup` to `false`, and missing
   or unrecognized values to unknown. The adapter subscribes before `VKWebAppInit`, protects
@@ -186,9 +217,10 @@ platform-ID branching. Consumers inspect `scope` instead of detecting the host:
 - MAX has no documented host fullscreen source; it uses the browser fallback when policy and
   browser capability allow it and reports unknown otherwise.
 
-React and Vue `useFullscreen` bindings expose the same state only. See ADR 0010
-(`docs/decisions/0010-scoped-fullscreen-state.md`), which supersedes ADR 0009
-(`docs/decisions/0009-fullscreen-host-shell.md`).
+React and Vue `useFullscreen` bindings expose state only; use `useFeature('fullscreen')` to
+reach optional controls from an event handler. See ADR 0010
+(`docs/decisions/0010-scoped-fullscreen-state.md`) for the state decision and ADR 0011
+(`docs/decisions/0011-fullscreen-control.md`) for command routing; ADR 0011 supersedes ADR 0010.
 
 In the playground, the read-only
 [Viewport & fullscreen panel](https://macrox-pro.github.io/unibridge/playground/#viewport-fullscreen)

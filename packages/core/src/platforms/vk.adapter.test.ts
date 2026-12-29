@@ -560,7 +560,7 @@ describe('VK and OK adapter', () => {
     const doc = {
       documentElement,
       fullscreenEnabled: true,
-      fullscreenElement: documentElement,
+      fullscreenElement: documentElement as typeof documentElement | null,
       addEventListener() {},
       removeEventListener() {},
     }
@@ -579,6 +579,7 @@ describe('VK and OK adapter', () => {
       if (method === 'VKWebAppGetConfig') return { integration: 'content' }
       return { result: true }
     })
+    doc.fullscreenElement = null
     const vk = createBridge({ env: fakeEnv({ search: query, globals: { document: doc } }) })
     await vk.connect()
     await Promise.resolve()

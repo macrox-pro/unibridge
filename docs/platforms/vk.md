@@ -6,7 +6,10 @@ absent, the theme follows the system scheme, and haptics exist on iOS only.
 
 Each `RequestPropsMap` method has exactly one label. Keyboard visibility is not a universal
 feature in this slice; `viewport` is size-only. Fullscreen host state on VK is read-only
-`host-placement`; an OK host has no host fullscreen reading and uses only the browser fallback.
+`host-placement`; it does not expose host fullscreen commands. With the default `host-first`
+policy, enter/exit may use candidate browser controls when the document API is eligible; a call
+rejects if the configured target or operation is unavailable. An OK host has no host fullscreen
+reading and uses the same browser fallback.
 
 - `VKWebAppInit` — universal — lifecycle (sent on connect; ready is a no-op)
 - `VKWebAppAddToCommunity` — not wrapped — no shared cross-platform concept in this slice
