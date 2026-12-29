@@ -29,10 +29,13 @@ type ParsedPairs = { fields: Record<string, string>; signature: string } | { err
 
 /**
  * Verifies `launch.signedPayload` on a backend with the platform secret.
- * Does not trust `launch.user` or `launch.startParam`.
+ * Does not trust `launch.user` or `launch.startParam`. The payload arrives as client JSON, so
+ * anything that is not an object with a non-empty string `raw` is `malformed`, never a throw.
  */
 export function verifySignedPayload(payload: SignedPayload, secret: string, options: VerifyOptions): VerifyResult {
-  if (!payload.raw) return { ok: false, reason: 'malformed' }
+  if (!payload || typeof payload !== 'object' || typeof payload.raw !== 'string' || !payload.raw) {
+    return { ok: false, reason: 'malformed' }
+  }
 
   switch (payload.kind) {
     case 'telegram-init-data':
@@ -79,6 +82,9 @@ function verifyVkLaunchParams(raw: string, appSecret: string, options: VerifyOpt
   const expected = digest.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '')
   if (!equalUtf8(expected, parsed.signature)) return { ok: false, reason: 'bad_signature' }
 
+  // Unlike Telegram's `auth_date`, a missing `vk_ts` is not malformed: OK hosts launch without
+  // it. Without a timestamp the launch cannot expire; the docs tell backends to keep
+  // `maxAgeSeconds` small for this reason.
   if (options.maxAgeSeconds !== 0 && parsed.fields.vk_ts !== undefined) {
     const age = checkAge(parsed.fields.vk_ts, options)
     if (age !== true) return { ok: false, reason: age }

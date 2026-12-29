@@ -300,7 +300,11 @@ function buildViewport(
   }
 }
 
-function buildFullscreen(webApp: TelegramWebApp): { feature: FullscreenFeature; dispose: () => void } {
+/** `timeoutMs` bounds the wait for the host answer (`BridgeTimeouts.fullscreenTransitionMs`). */
+function buildFullscreen(
+  webApp: TelegramWebApp,
+  timeoutMs: number,
+): { feature: FullscreenFeature; dispose: () => void } {
   const canListen = typeof webApp.onEvent === 'function' && typeof webApp.offEvent === 'function'
   const read = (): FullscreenSnapshot | undefined =>
     typeof webApp.isFullscreen === 'boolean' ? { fullscreen: webApp.isFullscreen, scope: 'host-shell' } : undefined
@@ -331,6 +335,7 @@ function buildFullscreen(webApp: TelegramWebApp): { feature: FullscreenFeature; 
       reject = rejectPromise
     })
     let settled = false
+    let timer: ReturnType<typeof setTimeout> | undefined
     const cleanup = () => {
       if (!canListen) return
       webApp.offEvent('fullscreenChanged', onChanged)
@@ -339,6 +344,7 @@ function buildFullscreen(webApp: TelegramWebApp): { feature: FullscreenFeature; 
     const finish = (cause?: UnibridgeError) => {
       if (settled) return
       settled = true
+      clearTimeout(timer)
       cleanup()
       if (pending?.promise === promise) pending = undefined
       if (cause) reject(cause)
@@ -374,6 +380,14 @@ function buildFullscreen(webApp: TelegramWebApp): { feature: FullscreenFeature; 
       webApp.onEvent('fullscreenChanged', onChanged)
       webApp.onEvent('fullscreenFailed', onFailed)
       command()
+      if (!settled) {
+        // A host may answer a command with neither event; release the slot instead of stalling.
+        timer = setTimeout(
+          () =>
+            finish(new UnibridgeError('request_failed', 'Telegram did not confirm the fullscreen transition in time')),
+          timeoutMs,
+        )
+      }
     } catch (cause) {
       finish(
         cause instanceof UnibridgeError
@@ -501,6 +515,7 @@ function buildDrivers(webApp: TelegramWebApp): ControlDrivers | undefined {
 function buildFeatures(
   webApp: TelegramWebApp,
   env: Environment,
+  fullscreenTransitionMs: number,
 ): { features: Partial<FeatureMap>; dispose: () => void } {
   let colors: ThemeColors | undefined = mapTelegramThemeParams(webApp.themeParams)
   const themeHandlers = new Set<(scheme: 'light' | 'dark') => void>()
@@ -512,7 +527,7 @@ function buildFeatures(
   }
   if (canListenEvents) webApp.onEvent('themeChanged', onThemeChanged)
   const viewport = buildViewport(webApp, env)
-  const fullscreen = webApp.isVersionAtLeast('8.0') ? buildFullscreen(webApp) : undefined
+  const fullscreen = webApp.isVersionAtLeast('8.0') ? buildFullscreen(webApp, fullscreenTransitionMs) : undefined
   // `window.Telegram.WebApp` is a page-global singleton: release the listeners so
   // createBridge/dispose cycles do not accumulate handlers.
   const dispose = () => {
@@ -611,10 +626,16 @@ function readStartParam(webApp: TelegramWebApp, env: Environment): string | unde
 
 export const telegramAdapter: PlatformAdapter<TelegramWebApp> = {
   id: 'telegram',
-  async connect({ env, sdkUrls }): Promise<AdapterSession<TelegramWebApp>> {
-    const webApp = await ensureSdk(env, sdkUrls.telegram ?? TELEGRAM_SDK_URL, getWebApp, 'window.Telegram.WebApp')
+  async connect({ env, sdkUrls, timeouts }): Promise<AdapterSession<TelegramWebApp>> {
+    const webApp = await ensureSdk(
+      env,
+      sdkUrls.telegram ?? TELEGRAM_SDK_URL,
+      getWebApp,
+      'window.Telegram.WebApp',
+      timeouts.sdkLoadMs,
+    )
     const chat = readChatExtras(webApp.initDataUnsafe)
-    const { features, dispose } = buildFeatures(webApp, env)
+    const { features, dispose } = buildFeatures(webApp, env, timeouts.fullscreenTransitionMs)
     const launch: LaunchInfo = {
       platform: 'telegram',
       os: mapOs(webApp.platform),

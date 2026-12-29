@@ -209,8 +209,14 @@ function buildFeatures(webApp: MaxWebApp, env: Environment, os: OperatingSystem)
 
 export const maxAdapter: PlatformAdapter<MaxWebApp> = {
   id: 'max',
-  async connect({ env, sdkUrls }): Promise<AdapterSession<MaxWebApp>> {
-    const webApp = await ensureSdk(env, sdkUrls.max ?? MAX_SDK_URL, getWebApp, 'window.WebApp (MAX Bridge)')
+  async connect({ env, sdkUrls, timeouts }): Promise<AdapterSession<MaxWebApp>> {
+    const webApp = await ensureSdk(
+      env,
+      sdkUrls.max ?? MAX_SDK_URL,
+      getWebApp,
+      'window.WebApp (MAX Bridge)',
+      timeouts.sdkLoadMs,
+    )
     const os = mapOs(webApp.platform)
     const chat = readChatExtras(webApp.initDataUnsafe)
     const launch: LaunchInfo = {

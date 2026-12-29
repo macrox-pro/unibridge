@@ -364,6 +364,9 @@ export type FullscreenSnapshot = Readonly<{
  * configured control can still reject when the active source cannot perform it.
  * Matching concurrent commands share an outcome; opposite commands reject while
  * a transition is pending. Disposed sessions reject pending and future commands.
+ * Host implementations settle without a host answer: Telegram rejects with `request_failed`
+ * after `timeouts.fullscreenTransitionMs` (default 10 s) without `fullscreenChanged` or
+ * `fullscreenFailed`.
  */
 export interface FullscreenFeature {
   get(): FullscreenSnapshot | undefined
@@ -464,9 +467,29 @@ export interface SdkUrls {
   max?: string | false
 }
 
+/**
+ * Upper bounds, in milliseconds, for waits that depend on the mini-app host. Each value must
+ * be a finite number above 0 and at most 2147483647 (larger delays overflow browser timers);
+ * anything else fails `createBridge` with `invalid_argument`. Omitted fields use the defaults.
+ */
+export interface BridgeTimeouts {
+  /**
+   * Loading a platform SDK script that fires neither `load` nor `error`. `connect()` then
+   * rejects with `sdk_load_failed`. Default `15000`.
+   */
+  sdkLoadMs?: number
+  /**
+   * A Telegram `fullscreen.request()` / `exit()` command waiting for `fullscreenChanged` or
+   * `fullscreenFailed`. The command then rejects with `request_failed`. Default `10000`.
+   */
+  fullscreenTransitionMs?: number
+}
+
 export interface AdapterContext {
   env: Environment
   sdkUrls: SdkUrls
+  /** `BridgeTimeouts` with defaults applied, so adapters always read numbers. */
+  timeouts: Required<BridgeTimeouts>
 }
 
 export type ControlMode = 'pending' | 'native' | 'fallback'

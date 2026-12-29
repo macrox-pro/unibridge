@@ -2,11 +2,33 @@
 import { createHmac } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 
+import type { SignedPayload } from './index'
 import { verifySignedPayload } from './index'
 
 const NO_AGE = { now: 2_000_000_000, maxAgeSeconds: 0 }
 
 describe('S01 scaffold', () => {
+  it('returns malformed for payloads of the wrong shape instead of throwing', () => {
+    // The backend receives this object from the client; TypeScript types do not exist there.
+    const shapes: unknown[] = [
+      undefined,
+      null,
+      5,
+      'query_id=1&hash=abc',
+      {},
+      { kind: 'telegram-init-data' },
+      { kind: 'telegram-init-data', raw: 123 },
+      { kind: 'max-init-data', raw: { nested: true } },
+      { kind: 'vk-launch-params', raw: {} },
+    ]
+    for (const shape of shapes) {
+      expect(verifySignedPayload(shape as SignedPayload, 'secret', NO_AGE)).toEqual({
+        ok: false,
+        reason: 'malformed',
+      })
+    }
+  })
+
   it('rejects unknown kind and empty raw', () => {
     expect(verifySignedPayload({ kind: 'other', raw: 'a=1&hash=x' }, 'secret', NO_AGE)).toEqual({
       ok: false,

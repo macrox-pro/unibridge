@@ -31,6 +31,9 @@ if (!result.ok) {
 // For vk-launch-params it holds only the signed vk_* parameters.
 ```
 
+The payload reaches the backend as client JSON. Anything that is not an object with a non-empty
+string `raw` is `malformed`; the function never throws for a payload of the wrong shape.
+
 Recommended `maxAgeSeconds`: `86400` for Telegram, `3600` for MAX. For VK, check `vk_ts`
 only when it is present. `maxAgeSeconds: 0` skips the age check and is for tests only.
 

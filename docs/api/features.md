@@ -186,7 +186,10 @@ Use `exit()` the same way when your app no longer needs fullscreen.
 Call browser `request()` directly from a user gesture, such as a button click. Do not put an
 `await` or timer before the call. A missing operation or a read-only active source rejects with
 `unsupported_feature`. If the host or browser refuses the change, the Promise rejects with
-`request_failed`; Telegram's `fullscreenFailed` event uses the same error. While a transition is
+`request_failed`; Telegram's `fullscreenFailed` event uses the same error. A Telegram command
+also rejects with `request_failed` when the host confirms with neither event within
+`timeouts.fullscreenTransitionMs` (default 10 seconds), so one unanswered command does not block
+later ones. While a transition is
 running, repeated calls in the same direction share one Promise and an opposite call rejects.
 After `bridge.dispose()`, pending and retained commands reject with `not_connected`. Disposal
 cannot cancel a command already sent to the host or browser.

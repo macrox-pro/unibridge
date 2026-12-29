@@ -3,8 +3,12 @@ import type { BackButtonFeature, ColorScheme, Environment, ThemeFeature, Unibrid
 
 const scriptCache = new WeakMap<object, Map<string, Promise<void>>>()
 
-/** Injects a script once per window and resolves when it has loaded. */
-export function loadScript(env: Environment, url: string): Promise<void> {
+/**
+ * Injects a script once per window and resolves when it has loaded. Rejects with
+ * `sdk_load_failed` on error or when `timeoutMs` passes without `load` or `error`; a rejected
+ * URL loads again.
+ */
+export function loadScript(env: Environment, url: string, timeoutMs: number): Promise<void> {
   const win = env.window
   if (!win) {
     return Promise.reject(new UnibridgeError('sdk_load_failed', `Cannot load ${url} without a window`))
@@ -18,13 +22,25 @@ export function loadScript(env: Environment, url: string): Promise<void> {
   if (cached) return cached
   const promise = new Promise<void>((resolve, reject) => {
     const script = win.document.createElement('script')
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const onLoad = () => {
+      clearTimeout(timer)
+      resolve()
+    }
+    const fail = (message: string) => {
+      clearTimeout(timer)
+      // After a timeout the element may still fire; a retry owns the cache entry now.
+      script.removeEventListener('load', onLoad)
+      script.removeEventListener('error', onError)
+      perWindow.delete(url)
+      reject(new UnibridgeError('sdk_load_failed', message))
+    }
+    const onError = () => fail(`Failed to load platform SDK: ${url}`)
     script.src = url
     script.async = true
-    script.addEventListener('load', () => resolve())
-    script.addEventListener('error', () => {
-      perWindow.delete(url)
-      reject(new UnibridgeError('sdk_load_failed', `Failed to load platform SDK: ${url}`))
-    })
+    script.addEventListener('load', onLoad)
+    script.addEventListener('error', onError)
+    timer = setTimeout(() => fail(`Timed out loading platform SDK: ${url}`), timeoutMs)
     win.document.head.appendChild(script)
   })
   perWindow.set(url, promise)
@@ -37,10 +53,11 @@ export async function ensureSdk<T>(
   sdkUrl: string | false,
   read: (env: Environment) => T | undefined,
   label: string,
+  timeoutMs: number,
 ): Promise<T> {
   let sdk = read(env)
   if (!sdk && sdkUrl !== false) {
-    await loadScript(env, sdkUrl)
+    await loadScript(env, sdkUrl, timeoutMs)
     sdk = read(env)
   }
   if (!sdk) throw new UnibridgeError('sdk_load_failed', `${label} is not available`)

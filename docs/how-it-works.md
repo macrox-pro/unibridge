@@ -10,7 +10,7 @@ const bridge = createBridge(options)
 
 await bridge.connect() // async, once
 // adapter = await definition.load()                       (dynamic import)
-// session = await adapter.connect({ env, sdkUrls })       (load SDK, read launch, build features)
+// session = await adapter.connect({ env, sdkUrls, timeouts }) (load SDK, read launch, build features)
 // state: idle -> connecting -> ready | error
 ```
 
