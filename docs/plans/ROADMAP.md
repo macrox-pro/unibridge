@@ -99,6 +99,24 @@ Ordered backlog. The human reorders; the planner turns the top item into a task 
 - Docs: ADR 0008 (runtime footprint), canonical [API reference](../../docs/api.md), agent-doc
   gate lists include e2e.
 
+## Done (viewport contract, 2026-12-29)
+
+- `FeatureMap.viewport`: synchronous `get()` / `subscribe()` snapshots of
+  `{ width, height } | undefined` in CSS pixels (complete valid positive pair only).
+  Telegram `viewportHeight` + `viewportChanged` (runtime-validated, stable/expanded fields stay
+  on `nativeOf`); MAX one async `getViewportSize()` string snapshot (no documented resize
+  event; late results ignored after dispose); VK `VKWebAppGetConfig` +
+  `VKWebAppUpdateConfig` web dimensions with per-axis browser fallback; browser/PWA
+  `visualViewport` else `innerWidth`/`innerHeight` with observed resize and SSR safety.
+- `resolveViewport({ override, host, browser })` + `readBrowserViewport(win?)`; React/Vue
+  `useViewport` with provider/plugin `viewport` override, value-stable snapshots, SSR and
+  cleanup; mock deterministic fixture (`390×844`, `publish` helper, omit via `features`).
+- Keyboard visibility deferred: no universal keyboard `FeatureMap` entry in this slice
+  (`safeArea` is layout-only; Telegram `hideKeyboard()` is a command). Fullscreen stays
+  Telegram-only on `nativeOf` (ADR 0009).
+- Real-client viewport checks (Telegram resize/expand timing, MAX snapshot/rotation, VK/OK
+  web config, browser/PWA resize) remain in [manual-verification.md](../platforms/manual-verification.md).
+
 ## Next
 
 _(empty — pick from Later or a new slice)_

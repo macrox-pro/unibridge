@@ -1,6 +1,6 @@
 export { ControlSlot } from './control-slot'
 export type { ControlSlotProps } from './control-slot'
-export { BridgeContext, ControlsContext, SafeAreaInsetsContext } from './context'
+export { BridgeContext, ControlsContext, SafeAreaInsetsContext, ViewportOverrideContext } from './context'
 export {
   useBackButton,
   useBridge,
@@ -14,6 +14,7 @@ export {
   useSafeArea,
   useSecondaryButton,
   useThemeColors,
+  useViewport,
 } from './hooks'
 export { UnibridgeProvider } from './provider'
 export type {

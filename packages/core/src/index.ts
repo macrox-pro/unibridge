@@ -12,6 +12,8 @@ export { createStorage } from './storage'
 export type { StorageBackend } from './storage'
 export { clampVkInsets, readCssSafeArea, resolveSafeArea, syncSafeAreaCss, ZERO_INSETS } from './safe-area'
 export type { ResolveSafeAreaInput } from './safe-area'
+export { readBrowserViewport, resolveViewport } from './viewport'
+export type { ResolveViewportInput } from './viewport'
 export {
   mapTelegramThemeParams,
   resolveThemeCssNames,

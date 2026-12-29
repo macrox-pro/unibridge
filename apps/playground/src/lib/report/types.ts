@@ -27,6 +27,7 @@ const ALL_FEATURES: Record<FeatureName, true> = {
   share: true,
   location: true,
   safeArea: true,
+  viewport: true,
 }
 
 export const FEATURE_NAMES = Object.keys(ALL_FEATURES) as FeatureName[]

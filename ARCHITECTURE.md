@@ -14,6 +14,7 @@ packages/
       utils.ts           Script loader, media-query theme helper
       theme.ts           Telegram themeParams slots, syncThemeCss, CSS name resolution
       safe-area.ts       Layered safe-area resolver + CSS sync
+      viewport.ts        Viewport validation, per-axis resolver, browser reader, snapshot store
       storage.ts         Storage validation shared by device/cloud/secure storage
       dialog.ts          Dialog request validation
       share.ts           Share request validation
@@ -61,10 +62,17 @@ rejects `not_connected`, a session arriving late is disposed), and keeps subscri
   synchronous and cheap; `load` returns the adapter lazily.
 - `PlatformAdapter { id, connect(ctx) }` resolves to
   `AdapterSession { launch, features, drivers?, native, dispose? }`. Adapters that register
-  host listeners (Telegram `themeChanged`, VK theme/insets) release them in `dispose()`.
+  host listeners (Telegram `themeChanged` / `viewportChanged`, VK theme/insets/config events,
+  browser viewport resize) release them in `dispose()`.
 - `FeatureMap`: lifecycle, links, haptics, backButton, closingConfirmation, theme, storage,
-  cloudStorage, secureStorage, phone, dialog, qr, share, location, safeArea. Adapters fill only the
+  cloudStorage, secureStorage, phone, dialog, qr, share, location, safeArea, viewport. Adapters fill only the
   features the live client supports (version gates are applied there).
+- `viewport`: framework-free `{ width, height } | undefined` CSS-pixel snapshots via
+  `get()`/`subscribe()`. Adapters supply valid host dimensions (Telegram height, MAX async
+  snapshot, VK web config, browser source); React/Vue `useViewport` and provider/plugin
+  `viewport` overrides resolve each axis override → host → browser. `viewport.ts` is shared
+  core-only logic (no adapter imports), so single-platform bundle isolation is unchanged.
+  Keyboard visibility and fullscreen are not universal features (ADR 0009).
 - `createControls(bridge)`: framework-free host-control stores (`backButton`, `mainButton`,
   `secondaryButton`, `dialog`) with `'pending' | 'native' | 'fallback'` modes. Telegram attaches
   `MainButton` / `SecondaryButton` drivers on `AdapterSession.drivers` inside its lazy adapter.

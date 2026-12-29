@@ -97,5 +97,42 @@ report closure, so `scan` stays pending until a code is read.
 ## `safeArea`
 
 `get()`, `subscribe(handler)`. Layer host insets with CSS `env()` through `resolveSafeArea`.
+Safe area is a layout inset signal, not keyboard visibility.
+
+[Try in the playground](https://macrox-pro.github.io/unibridge/playground/?mock=telegram).
+
+## `viewport`
+
+`get()` returns a `ViewportSnapshot` (`{ width, height }`) or `undefined`;
+`subscribe(handler)` notifies on resolved changes, including late host data, and returns an
+unsubscribe. Both dimensions are CSS pixels of the currently visible app viewport; a complete
+pair of finite positive numbers is required, so missing or invalid data is `undefined` rather
+than zeros. Equal resolved snapshots are suppressed.
+
+Resolution precedence per axis: provider/plugin viewport override → latest valid host value →
+browser fallback. Framework bindings (`useViewport`) apply that chain and expose a `viewport`
+override option; consumers never detect the platform.
+
+- Telegram: `viewportHeight` supplies `height`; the missing width comes from browser
+  fallback. `viewportChanged` notifies for intermediate and final changes. The JS docs list no
+  minimum version for these fields/events, so the adapter validates runtime values instead of
+  inventing a gate. `viewportStableHeight`, `isStateStable` and `isExpanded` stay
+  platform-specific on `bridge.nativeOf('telegram')`.
+- MAX: one async `getViewportSize()` call per session returns string dimensions that are
+  parsed as CSS pixels; `get()` is `undefined` before a valid result arrives and rejections or
+  invalid pairs leave it `undefined`. The primary Bridge docs do not document a resize event,
+  so unibridge makes no live-update claim; results settling after `dispose()` are ignored.
+- VK: `VKWebAppGetConfig` supplies initial web config dimensions and `VKWebAppUpdateConfig`
+  supplies updates (`viewport_width` / `viewport_height`); valid values are retained per axis
+  and missing/invalid axes fall back to browser data (including native/OK contexts without
+  documented dimensions). A stale initial response cannot overwrite newer event values.
+- Browser/PWA: observes `visualViewport` resize when it exposes valid dimensions, otherwise
+  `window` resize with `innerWidth` / `innerHeight`; listeners are removed on `dispose()`.
+  SSR/no-window reads return `undefined` without touching DOM globals.
+
+Keyboard visibility is deferred: there is no universal keyboard feature in this slice, and no
+portable host visibility signal is documented. Telegram `hideKeyboard()` is a command, not a
+state read. Fullscreen likewise has no universal entry (Telegram Bot API 8.0+ only; see ADR
+0009, `docs/decisions/0009-fullscreen-host-shell.md`).
 
 [Try in the playground](https://macrox-pro.github.io/unibridge/playground/?mock=telegram).

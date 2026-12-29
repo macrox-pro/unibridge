@@ -1,7 +1,8 @@
 import { createControls } from '../controls/create-controls'
+import type { ViewportSnapshot } from '../types'
 import { describe, expect, it } from 'vitest'
 
-import { createMockBridge, MOCK_HOST_MARKER } from './index'
+import { createMockBridge, MOCK_HOST_MARKER, type MockViewportFeature } from './index'
 
 describe('createMockBridge', () => {
   it('exposes the bundle marker on native', async () => {
@@ -79,5 +80,38 @@ describe('createMockBridge', () => {
     expect(controls.mainButton.getSnapshot().mode).toBe('fallback')
     controls.dispose()
     bridge.dispose()
+  })
+
+  it('viewport: deterministic fixture and event helper on every mock platform', async () => {
+    for (const platform of ['telegram', 'max', 'vk', 'browser'] as const) {
+      const bridge = createMockBridge({ platform })
+      await bridge.connect()
+      expect(bridge.supports('viewport')).toBe(true)
+      const feature = bridge.require('viewport') as MockViewportFeature
+      expect(feature.get()).toEqual({ width: 390, height: 844 })
+      const seen: Array<ViewportSnapshot | undefined> = []
+      const off = feature.subscribe((value) => seen.push(value))
+      feature.publish({ width: 400, height: 800 })
+      feature.publish({ width: 400, height: 800 })
+      expect(seen).toEqual([{ width: 400, height: 800 }])
+      off()
+      feature.publish({ width: 320, height: 640 })
+      expect(seen).toHaveLength(1)
+      expect(feature.get()).toEqual({ width: 320, height: 640 })
+      bridge.dispose()
+    }
+  })
+
+  it('viewport: accepts an explicit fixture and can be omitted through feature overrides', async () => {
+    const custom = createMockBridge({ platform: 'max', viewport: { width: 320, height: 480 } })
+    await custom.connect()
+    expect(custom.require('viewport').get()).toEqual({ width: 320, height: 480 })
+    custom.dispose()
+
+    const omitted = createMockBridge({ platform: 'browser', features: { viewport: undefined } })
+    await omitted.connect()
+    expect(omitted.supports('viewport')).toBe(false)
+    expect(omitted.feature('viewport')).toBeUndefined()
+    omitted.dispose()
   })
 })

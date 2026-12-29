@@ -18,6 +18,7 @@ describe('MAX adapter', () => {
       ready: vi.fn(),
       close: vi.fn(),
       openLink: vi.fn(),
+      getViewportSize: vi.fn(async (): Promise<{ width: string; height: string }> => ({ width: '390', height: '700' })),
       enableClosingConfirmation: vi.fn(),
       disableClosingConfirmation: vi.fn(),
       requestContact: vi.fn(async () => ({ phone: '+7000', hash: 'h', auth_date: 5 })),
@@ -126,5 +127,112 @@ describe('MAX adapter', () => {
     WebApp.openCodeReader.mockClear()
     await expect(bridge.require('qr').scan({ max: { fileSelect: false } })).resolves.toBe('qr')
     expect(WebApp.openCodeReader).toHaveBeenCalledWith(false)
+  })
+
+  it('exposes viewport as an asynchronous string snapshot without blocking connect', async () => {
+    const { env, WebApp } = maxEnv('ios')
+    let resolveSize!: (value: { width: string; height: string }) => void
+    const pending = new Promise<{ width: string; height: string }>((resolve) => {
+      resolveSize = resolve
+    })
+    WebApp.getViewportSize.mockReturnValueOnce(pending)
+    const bridge = createBridge({ env })
+    await bridge.connect()
+    expect(bridge.supports('viewport')).toBe(true)
+    const viewport = bridge.require('viewport')
+    expect(viewport.get()).toBeUndefined()
+    expect(WebApp.getViewportSize).toHaveBeenCalledTimes(1)
+
+    const seen: unknown[] = []
+    const off = viewport.subscribe((value) => seen.push(value))
+    resolveSize({ width: '390.5', height: '700' })
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(viewport.get()).toEqual({ width: 390.5, height: 700 })
+    expect(seen).toEqual([{ width: 390.5, height: 700 }])
+    expect(WebApp.getViewportSize).toHaveBeenCalledTimes(1)
+    off()
+    bridge.dispose()
+  })
+
+  it('ignores invalid or incomplete getViewportSize payloads', async () => {
+    const invalidPayloads: Array<{ width?: string; height?: string }> = [
+      { width: '0', height: '700' },
+      { width: '-1', height: '700' },
+      { width: 'abc', height: '700' },
+      { width: '', height: '700' },
+      { width: 'NaN', height: '700' },
+      { width: '390' },
+      { height: '700' },
+    ]
+    for (const payload of invalidPayloads) {
+      const { env, WebApp } = maxEnv('android')
+      WebApp.getViewportSize.mockResolvedValueOnce(payload as { width: string; height: string })
+      const bridge = createBridge({ env })
+      await bridge.connect()
+      const seen: unknown[] = []
+      bridge.require('viewport').subscribe((value) => seen.push(value))
+      await Promise.resolve()
+      await Promise.resolve()
+      expect(bridge.require('viewport').get()).toBeUndefined()
+      expect(seen).toEqual([])
+      bridge.dispose()
+    }
+  })
+
+  it('ignores rejected or throwing getViewportSize and omits the feature when the method is unavailable', async () => {
+    const rejected = maxEnv('ios')
+    rejected.WebApp.getViewportSize.mockRejectedValueOnce(new Error('bridge failure'))
+    const failedBridge = createBridge({ env: rejected.env })
+    await failedBridge.connect()
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(failedBridge.supports('viewport')).toBe(true)
+    expect(failedBridge.require('viewport').get()).toBeUndefined()
+    failedBridge.dispose()
+
+    const throwing = maxEnv('ios')
+    throwing.WebApp.getViewportSize.mockImplementationOnce(() => {
+      throw new Error('sync failure')
+    })
+    const thrownBridge = createBridge({ env: throwing.env })
+    await thrownBridge.connect()
+    expect(thrownBridge.require('viewport').get()).toBeUndefined()
+    thrownBridge.dispose()
+
+    const unavailable = maxEnv('ios')
+    delete (unavailable.WebApp as { getViewportSize?: unknown }).getViewportSize
+    const bridge = createBridge({ env: unavailable.env })
+    await bridge.connect()
+    expect(bridge.supports('viewport')).toBe(false)
+    expect(bridge.feature('viewport')).toBeUndefined()
+    bridge.dispose()
+  })
+
+  it('ignores a getViewportSize result that settles after dispose and restarts on reconnect', async () => {
+    const { env, WebApp } = maxEnv('ios')
+    let resolveLate!: (value: { width: string; height: string }) => void
+    const late = new Promise<{ width: string; height: string }>((resolve) => {
+      resolveLate = resolve
+    })
+    WebApp.getViewportSize.mockReturnValueOnce(late)
+    const bridge = createBridge({ env })
+    await bridge.connect()
+    const firstFeature = bridge.require('viewport')
+    const seen: unknown[] = []
+    firstFeature.subscribe((value) => seen.push(value))
+    bridge.dispose()
+    resolveLate({ width: '500', height: '900' })
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(seen).toEqual([])
+    expect(firstFeature.get()).toBeUndefined()
+
+    await bridge.connect()
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(WebApp.getViewportSize).toHaveBeenCalledTimes(2)
+    expect(bridge.require('viewport').get()).toEqual({ width: 390, height: 700 })
+    bridge.dispose()
   })
 })

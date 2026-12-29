@@ -82,6 +82,16 @@ with `request_failed`; `attach()` / `detach()` manage the bridge subscription (S
 - `mapTelegramThemeParams(params)` maps a Telegram `themeParams` object onto the universal
   slots; `TELEGRAM_THEME_PARAM_SLOTS` and `THEME_COLOR_SLOTS` list the slot names.
 
+## Viewport helpers
+
+- `resolveViewport({ override, host, browser })` resolves each axis independently with
+  precedence override → host → browser and returns a complete `ViewportSnapshot`
+  (`{ width, height }`, CSS pixels) or `undefined`; only finite positive dimensions are
+  accepted.
+- `readBrowserViewport(win?)` reads `window.visualViewport` when both dimensions are usable,
+  otherwise `window.innerWidth` / `window.innerHeight`; it returns `undefined` without a
+  window or valid pair. Source: `packages/core/src/viewport.ts`.
+
 ## Storage helpers
 
 `createStorage(limits, backend)` wraps a raw backend. It validates key/value shape
@@ -100,9 +110,13 @@ platforms.
 
 ## `@unibridge/core/mock`
 
-`createMockBridge({ platform, host?, launch?, colorScheme?, themeColors?, safeArea?, features?, bridge? })`
+`createMockBridge({ platform, host?, launch?, colorScheme?, themeColors?, safeArea?, viewport?, features?, bridge? })`
 builds a bridge for any platform, including an OK host (`host: 'ok'`). `features` merges
-into the mock `FeatureMap`. `bridge` is forwarded to `createBridge` (`env`, `sdkUrls`). There
+into the mock `FeatureMap`; passing `{ viewport: undefined }` omits the mock viewport feature.
+`viewport` sets a deterministic `{ width, height }` fixture (default `{ width: 390, height: 844 }`);
+the mock never reads ambient browser dimensions. The returned mock viewport feature also has a
+`publish(value)` helper (`MockViewportFeature`) for deterministic updates in tests and previews.
+`bridge` is forwarded to `createBridge` (`env`, `sdkUrls`). There
 is no `query` option. The playground host switcher and `?mock=` URL flag are playground UI,
 not a `createMockBridge` option (`apps/playground/src/main.tsx`). Mock `browser` has no
 mini-app user. Telegram mock includes `phone` (`request()` resolves `{}`) and `qr`

@@ -36,7 +36,7 @@ describe('docs API coverage', () => {
     expect(doc).toContain('resolveThemeCssNames(platform, options?)')
     expect(doc).toContain('readCssSafeArea(win?)')
     expect(doc).toContain(
-      'createMockBridge({ platform, host?, launch?, colorScheme?, themeColors?, safeArea?, features?, bridge? })',
+      'createMockBridge({ platform, host?, launch?, colorScheme?, themeColors?, safeArea?, viewport?, features?, bridge? })',
     )
     expect(doc).not.toContain('resolveThemeCssNames(slot')
     expect(doc).not.toContain('readCssSafeArea(element')
@@ -49,5 +49,12 @@ describe('docs API coverage', () => {
     expect(doc).toContain('OpenLinkOptions')
     expect(doc).toContain('assertDialog')
     expect(doc).toContain('does not throw')
+    expect(doc).toContain('readBrowserViewport(win?)')
+    expect(doc).toContain('resolveViewport({ override, host, browser })')
+    expect(doc).toContain('ViewportSnapshot')
+    expect(doc).toContain('useViewport')
+    expect(doc).toContain('viewport?')
+    expect(doc).toContain('keyboard')
+    expect(doc).toContain('fullscreen')
   })
 })

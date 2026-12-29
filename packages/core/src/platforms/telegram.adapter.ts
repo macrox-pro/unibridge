@@ -23,9 +23,11 @@ import type {
   SafeAreaLayers,
   ThemeColors,
   ThemeFeature,
+  ViewportFeature,
 } from '../types'
 import { ensureSdk, mapWebAppUser, readChatExtras, wrapBackButton } from '../utils'
 import type { RawWebAppUser } from '../utils'
+import { createViewportStore, isValidViewportDimension, readBrowserViewport, resolveViewport } from '../viewport'
 
 export const TELEGRAM_SDK_URL = 'https://telegram.org/js/telegram-web-app.js'
 
@@ -42,6 +44,9 @@ export interface TelegramWebApp {
   platform: string
   colorScheme: 'light' | 'dark'
   themeParams: TelegramThemeParams
+  viewportHeight?: number
+  viewportStableHeight?: number
+  isExpanded?: boolean
   safeAreaInset: Insets
   contentSafeAreaInset: Insets
   isVersionAtLeast(version: string): boolean
@@ -261,6 +266,34 @@ function buildSafeArea(webApp: TelegramWebApp): SafeAreaFeature {
   }
 }
 
+function buildViewport(
+  webApp: TelegramWebApp,
+  env: Environment,
+): { feature: ViewportFeature | undefined; dispose: () => void } {
+  const canListen = typeof webApp.onEvent === 'function' && typeof webApp.offEvent === 'function'
+  if (!isValidViewportDimension(webApp.viewportHeight) && !canListen) {
+    return { feature: undefined, dispose: () => {} }
+  }
+  const read = () =>
+    resolveViewport({
+      host: { height: webApp.viewportHeight },
+      browser: readBrowserViewport(env.window),
+    })
+  const store = createViewportStore(read())
+  let listener: (() => void) | undefined
+  if (canListen) {
+    listener = () => store.set(read())
+    webApp.onEvent('viewportChanged', listener)
+  }
+  return {
+    feature: store.feature,
+    dispose() {
+      if (listener) webApp.offEvent('viewportChanged', listener)
+      store.clear()
+    },
+  }
+}
+
 function buildLocation(manager: TelegramLocationManager): LocationFeature {
   let initTask: Promise<void> | undefined
   const ensureInited = () => {
@@ -355,20 +388,26 @@ function buildDrivers(webApp: TelegramWebApp): ControlDrivers | undefined {
   return drivers.mainButton || drivers.secondaryButton ? drivers : undefined
 }
 
-function buildFeatures(webApp: TelegramWebApp): { features: Partial<FeatureMap>; dispose: () => void } {
+function buildFeatures(
+  webApp: TelegramWebApp,
+  env: Environment,
+): { features: Partial<FeatureMap>; dispose: () => void } {
   let colors: ThemeColors | undefined = mapTelegramThemeParams(webApp.themeParams)
   const themeHandlers = new Set<(scheme: 'light' | 'dark') => void>()
+  const canListenEvents = typeof webApp.onEvent === 'function' && typeof webApp.offEvent === 'function'
   const onThemeChanged = () => {
     colors = mapTelegramThemeParams(webApp.themeParams)
     const scheme = webApp.colorScheme
     for (const handler of themeHandlers) handler(scheme)
   }
-  webApp.onEvent('themeChanged', onThemeChanged)
-  // `window.Telegram.WebApp` is a page-global singleton: release the listener so
+  if (canListenEvents) webApp.onEvent('themeChanged', onThemeChanged)
+  const viewport = buildViewport(webApp, env)
+  // `window.Telegram.WebApp` is a page-global singleton: release the listeners so
   // createBridge/dispose cycles do not accumulate handlers.
   const dispose = () => {
-    webApp.offEvent('themeChanged', onThemeChanged)
+    if (canListenEvents) webApp.offEvent('themeChanged', onThemeChanged)
     themeHandlers.clear()
+    viewport.dispose()
   }
   const theme: ThemeFeature = {
     colorScheme: () => webApp.colorScheme,
@@ -392,6 +431,7 @@ function buildFeatures(webApp: TelegramWebApp): { features: Partial<FeatureMap>;
     },
     theme,
   }
+  if (viewport.feature) features.viewport = viewport.feature
 
   if (webApp.isVersionAtLeast('6.1')) {
     features.haptics = {
@@ -461,7 +501,7 @@ export const telegramAdapter: PlatformAdapter<TelegramWebApp> = {
   async connect({ env, sdkUrls }): Promise<AdapterSession<TelegramWebApp>> {
     const webApp = await ensureSdk(env, sdkUrls.telegram ?? TELEGRAM_SDK_URL, getWebApp, 'window.Telegram.WebApp')
     const chat = readChatExtras(webApp.initDataUnsafe)
-    const { features, dispose } = buildFeatures(webApp)
+    const { features, dispose } = buildFeatures(webApp, env)
     const launch: LaunchInfo = {
       platform: 'telegram',
       os: mapOs(webApp.platform),

@@ -21,6 +21,7 @@ import {
   wrapBackButton,
 } from '../utils'
 import type { RawWebAppUser } from '../utils'
+import { createViewportStore, isValidViewportDimension } from '../viewport'
 
 export const MAX_SDK_URL = 'https://st.max.ru/js/max-web-app.js'
 
@@ -38,6 +39,7 @@ export interface MaxWebApp {
   ready(): void
   close(): void
   openLink(url: string): void
+  getViewportSize?(): Promise<{ width: string; height: string }>
   enableClosingConfirmation(): void
   disableClosingConfirmation(): void
   requestContact(): Promise<Record<string, unknown>>
@@ -103,6 +105,43 @@ function buildQr(webApp: MaxWebApp): QrFeature {
       } catch (error) {
         throw maxFailure(error, 'The user closed the QR scanner', 'MAX openCodeReader failed')
       }
+    },
+  }
+}
+
+/** MAX returns string-valued dimensions; parse them strictly into positive CSS pixels. */
+function parseMaxViewportDimension(value: unknown): number | undefined {
+  if (typeof value !== 'string') return undefined
+  const parsed = Number(value)
+  return isValidViewportDimension(parsed) ? parsed : undefined
+}
+
+function buildViewport(webApp: MaxWebApp): { feature: FeatureMap['viewport']; dispose: () => void } | undefined {
+  const getViewportSize = webApp.getViewportSize
+  if (typeof getViewportSize !== 'function') return undefined
+  const store = createViewportStore()
+  let disposed = false
+
+  try {
+    void Promise.resolve(getViewportSize.call(webApp)).then(
+      (size: { width?: unknown; height?: unknown } | null | undefined) => {
+        if (disposed || !size) return
+        const width = parseMaxViewportDimension(size.width)
+        const height = parseMaxViewportDimension(size.height)
+        if (width === undefined || height === undefined) return
+        store.set({ width, height })
+      },
+      () => {},
+    )
+  } catch {
+    // A synchronous failure leaves the snapshot pending, same as a rejected request.
+  }
+
+  return {
+    feature: store.feature,
+    dispose() {
+      disposed = true
+      store.clear()
     },
   }
 }
@@ -184,6 +223,9 @@ export const maxAdapter: PlatformAdapter<MaxWebApp> = {
       signedPayload: webApp.initData ? { kind: 'max-init-data', raw: webApp.initData } : undefined,
       extras: chat ? { max: chat } : undefined,
     }
-    return { launch, features: buildFeatures(webApp, env, os), native: webApp }
+    const features = buildFeatures(webApp, env, os)
+    const viewport = buildViewport(webApp)
+    if (viewport) features.viewport = viewport.feature
+    return { launch, features, native: webApp, dispose: viewport?.dispose }
   },
 }

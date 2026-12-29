@@ -1,21 +1,35 @@
-import { createBridge, definePlatform } from '@unibridge/core'
+import { createBridge, definePlatform, readBrowserViewport } from '@unibridge/core'
 import { createMockBridge } from '@unibridge/core/mock'
-import type { Bridge, ColorScheme, SafeAreaLayers, ThemeColors } from '@unibridge/core'
+import type { Bridge, ColorScheme, SafeAreaLayers, ThemeColors, ViewportSnapshot } from '@unibridge/core'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import { StrictMode } from 'react'
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 
-import { useBackButton, useBridgeState, useColorScheme, useFeature, useSafeArea, useThemeColors } from './hooks'
+import {
+  useBackButton,
+  useBridgeState,
+  useColorScheme,
+  useFeature,
+  useSafeArea,
+  useThemeColors,
+  useViewport,
+} from './hooks'
 import { UnibridgeProvider } from './provider'
 
-function makeBridge(options?: { withCloud?: boolean; withSafeArea?: boolean }): {
+function makeBridge(options?: { withCloud?: boolean; withSafeArea?: boolean; withViewport?: boolean }): {
   bridge: Bridge
   backButton: { show: ReturnType<typeof vi.fn>; hide: ReturnType<typeof vi.fn>; press?: () => void }
   cloudStorage: { get: ReturnType<typeof vi.fn>; set: ReturnType<typeof vi.fn>; remove: ReturnType<typeof vi.fn> }
   safeArea: {
     get: ReturnType<typeof vi.fn>
     publish: (value: SafeAreaLayers | undefined) => void
+  }
+  viewport: {
+    get: ReturnType<typeof vi.fn>
+    subscribe: ReturnType<typeof vi.fn>
+    publish: (value: ViewportSnapshot | undefined) => void
+    handlers: Set<(value: ViewportSnapshot | undefined) => void>
   }
 } {
   const backButton = { show: vi.fn(), hide: vi.fn(), press: undefined as undefined | (() => void) }
@@ -36,6 +50,22 @@ function makeBridge(options?: { withCloud?: boolean; withSafeArea?: boolean }): 
       layers = value
       for (const handler of handlers) handler(value)
     },
+  }
+  let snapshot: ViewportSnapshot | undefined = { width: 390, height: 700 }
+  const viewportHandlers = new Set<(value: ViewportSnapshot | undefined) => void>()
+  const viewport = {
+    get: vi.fn(() => snapshot),
+    subscribe: vi.fn((handler: (value: ViewportSnapshot | undefined) => void) => {
+      viewportHandlers.add(handler)
+      return () => {
+        viewportHandlers.delete(handler)
+      }
+    }),
+    publish(value: ViewportSnapshot | undefined) {
+      snapshot = value
+      for (const handler of viewportHandlers) handler(value)
+    },
+    handlers: viewportHandlers,
   }
   const demo = definePlatform({
     id: 'demo',
@@ -67,12 +97,20 @@ function makeBridge(options?: { withCloud?: boolean; withSafeArea?: boolean }): 
                 },
               }
             : {}),
+          ...(options?.withViewport
+            ? {
+                viewport: {
+                  get: viewport.get,
+                  subscribe: viewport.subscribe,
+                },
+              }
+            : {}),
         },
         native: {},
       }),
     }),
   })
-  return { bridge: createBridge({ platforms: [demo] }), backButton, cloudStorage, safeArea }
+  return { bridge: createBridge({ platforms: [demo] }), backButton, cloudStorage, safeArea, viewport }
 }
 
 function Status() {
@@ -476,5 +514,173 @@ describe('UnibridgeProvider and hooks', () => {
     view.unmount()
     expect(document.documentElement.style.getPropertyValue('--tg-background')).toBe('')
     expect(document.documentElement.style.getPropertyValue('--tg-button')).toBe('')
+  })
+
+  it('useViewport uses browser fallback before ready, host snapshots after ready and cleans up on unmount', async () => {
+    let release!: () => void
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const handlers = new Set<(value: ViewportSnapshot | undefined) => void>()
+    let snapshot: ViewportSnapshot | undefined = { width: 390, height: 700 }
+    const demo = definePlatform({
+      id: 'demo',
+      detect: () => true,
+      load: async () => ({
+        id: 'demo',
+        connect: async () => {
+          await gate
+          return {
+            launch: { platform: 'demo', os: 'web' as const },
+            features: {
+              viewport: {
+                get: () => snapshot,
+                subscribe(handler: (value: ViewportSnapshot | undefined) => void) {
+                  handlers.add(handler)
+                  return () => handlers.delete(handler)
+                },
+              },
+            },
+            native: {},
+          }
+        },
+      }),
+    })
+    const bridge = createBridge({ platforms: [demo] })
+    function View() {
+      const value = useViewport()
+      return <p>{value ? `${value.width}x${value.height}` : 'none'}</p>
+    }
+    const view = render(
+      <UnibridgeProvider bridge={bridge}>
+        <View />
+      </UnibridgeProvider>,
+    )
+    const fallback = readBrowserViewport(window)
+    expect(fallback).toBeDefined()
+    expect(screen.getByText(`${fallback!.width}x${fallback!.height}`)).toBeTruthy()
+
+    act(() => release())
+    await waitFor(() => expect(screen.getByText('390x700')).toBeTruthy())
+    expect(handlers.size).toBe(1)
+    act(() => {
+      snapshot = { width: 400, height: 800 }
+      for (const handler of handlers) handler(snapshot)
+    })
+    expect(screen.getByText('400x800')).toBeTruthy()
+
+    view.unmount()
+    expect(handlers.size).toBe(0)
+  })
+
+  it('useViewport keeps a stable snapshot for equal host dimensions and updates on real changes', async () => {
+    const { bridge, viewport } = makeBridge({ withViewport: true })
+    const seen: Array<ViewportSnapshot | undefined> = []
+    function View() {
+      const value = useViewport()
+      seen.push(value)
+      return <p>{value ? `${value.width}x${value.height}` : 'none'}</p>
+    }
+    const view = render(
+      <UnibridgeProvider bridge={bridge}>
+        <View />
+      </UnibridgeProvider>,
+    )
+    await waitFor(() => expect(screen.getByText('390x700')).toBeTruthy())
+    const stable = seen.at(-1)
+    const renders = seen.length
+    act(() => viewport.publish({ width: 390, height: 700 }))
+    expect(seen.at(-1)).toBe(stable)
+    expect(seen.length).toBe(renders)
+
+    act(() => viewport.publish({ width: 400, height: 700 }))
+    expect(seen.at(-1)).not.toBe(stable)
+    expect(screen.getByText('400x700')).toBeTruthy()
+    view.unmount()
+    expect(viewport.handlers.size).toBe(0)
+  })
+
+  it('useViewport resolves override → host → browser per axis and ignores invalid overrides', async () => {
+    const { bridge, viewport } = makeBridge({ withViewport: true })
+    function View() {
+      const value = useViewport()
+      return <p>{value ? `${value.width}x${value.height}` : 'none'}</p>
+    }
+    const view = render(
+      <UnibridgeProvider bridge={bridge} viewport={{ width: 320 }}>
+        <View />
+      </UnibridgeProvider>,
+    )
+    await waitFor(() => expect(screen.getByText('320x700')).toBeTruthy())
+    expect(bridge.require('viewport').get()).toEqual({ width: 390, height: 700 })
+
+    act(() => viewport.publish({ width: 300, height: 200 }))
+    expect(screen.getByText('320x200')).toBeTruthy()
+
+    view.rerender(
+      <UnibridgeProvider bridge={bridge} viewport={{ width: 0, height: 500 }}>
+        <View />
+      </UnibridgeProvider>,
+    )
+    expect(screen.getByText('300x500')).toBeTruthy()
+    view.unmount()
+  })
+
+  it('useViewport server snapshot uses provider override only and never reads window', () => {
+    const { bridge } = makeBridge({ withViewport: true })
+    function View() {
+      const value = useViewport()
+      return <p>{value ? `${value.width}x${value.height}` : 'none'}</p>
+    }
+    const plain = renderToString(
+      <UnibridgeProvider bridge={bridge} autoConnect={false}>
+        <View />
+      </UnibridgeProvider>,
+    ).replaceAll('<!-- -->', '')
+    expect(plain).toContain('none')
+
+    const withOverride = renderToString(
+      <UnibridgeProvider bridge={bridge} autoConnect={false} viewport={{ width: 320, height: 480 }}>
+        <View />
+      </UnibridgeProvider>,
+    ).replaceAll('<!-- -->', '')
+    expect(withOverride).toContain('320x480')
+  })
+
+  it('useViewport falls back to browser dimensions when the host lacks the feature and stays undefined without usable sizes', async () => {
+    const { bridge } = makeBridge()
+    const expected = readBrowserViewport(window)
+    expect(expected).toBeDefined()
+    function View() {
+      const value = useViewport()
+      return <p>{value ? `${value.width}x${value.height}` : 'none'}</p>
+    }
+    const view = render(
+      <UnibridgeProvider bridge={bridge}>
+        <View />
+      </UnibridgeProvider>,
+    )
+    await waitFor(() => expect(screen.getByText(`${expected!.width}x${expected!.height}`)).toBeTruthy())
+    view.unmount()
+
+    const widthDescriptor = Object.getOwnPropertyDescriptor(window, 'innerWidth')
+    const heightDescriptor = Object.getOwnPropertyDescriptor(window, 'innerHeight')
+    const visualDescriptor = Object.getOwnPropertyDescriptor(window, 'visualViewport')
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 0 })
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 0 })
+    Object.defineProperty(window, 'visualViewport', { configurable: true, value: undefined })
+    try {
+      const blocked = render(
+        <UnibridgeProvider bridge={bridge}>
+          <View />
+        </UnibridgeProvider>,
+      )
+      await waitFor(() => expect(screen.getByText('none')).toBeTruthy())
+      blocked.unmount()
+    } finally {
+      if (widthDescriptor) Object.defineProperty(window, 'innerWidth', widthDescriptor)
+      if (heightDescriptor) Object.defineProperty(window, 'innerHeight', heightDescriptor)
+      if (visualDescriptor) Object.defineProperty(window, 'visualViewport', visualDescriptor)
+    }
   })
 })

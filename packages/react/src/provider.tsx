@@ -9,11 +9,12 @@ import type {
   DialogState,
   Insets,
   ThemeCssOptions,
+  ViewportSnapshot,
 } from '@unibridge/core'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { ComponentType, ReactNode } from 'react'
 
-import { BridgeContext, ControlsContext, SafeAreaInsetsContext } from './context'
+import { BridgeContext, ControlsContext, SafeAreaInsetsContext, ViewportOverrideContext } from './context'
 
 export interface ControlFallbacks {
   backButton?: ComponentType<BackState>
@@ -46,6 +47,8 @@ export interface UnibridgeProviderProps {
   autoConnect?: boolean
   /** Layered safe-area options (overrides + optional CSS custom properties). */
   safeArea?: UnibridgeSafeAreaOptions
+  /** Per-dimension viewport overrides for `useViewport`; host and browser data fill missing axes. */
+  viewport?: Partial<ViewportSnapshot>
   /** Optional host theme color → CSS custom property binding. */
   theme?: UnibridgeThemeOptions
   /** Options forwarded to `createControls(bridge, controls)`. */
@@ -126,6 +129,7 @@ export function UnibridgeProvider({
   options,
   autoConnect = true,
   safeArea,
+  viewport,
   theme,
   controls: controlsOptions,
   fallbacks,
@@ -176,8 +180,10 @@ export function UnibridgeProvider({
     <BridgeContext value={instance}>
       <ControlsContext value={controls}>
         <SafeAreaInsetsContext value={safeArea?.insets}>
-          {children}
-          {fallbacks ? <ProviderFallbackOutlet controls={controls} fallbacks={fallbacks} /> : null}
+          <ViewportOverrideContext value={viewport}>
+            {children}
+            {fallbacks ? <ProviderFallbackOutlet controls={controls} fallbacks={fallbacks} /> : null}
+          </ViewportOverrideContext>
         </SafeAreaInsetsContext>
       </ControlsContext>
     </BridgeContext>

@@ -12,9 +12,16 @@ Framework-free core of [unibridge](../../README.md): one typed API over Telegram
   (`getState` / `subscribe`, shaped for `useSyncExternalStore`).
 - Universal features through `bridge.feature(name)`: `lifecycle`, `links`, `haptics`,
   `backButton`, `closingConfirmation`, `theme`, `storage`, `cloudStorage`, `secureStorage`,
-  `phone`, `dialog`, `qr`, `share`, `location`, `safeArea`.
+  `phone`, `dialog`, `qr`, `share`, `location`, `safeArea`, `viewport`.
+  `viewport` exposes synchronous `get()` / `subscribe()` snapshots of the visible app area in
+  CSS pixels (`{ width, height } | undefined`; a valid complete pair is required, never
+  fabricated zeros). Each axis resolves override → host → browser fallback (`visualViewport`
+  else `innerWidth` / `innerHeight`); host facts are Telegram `viewportHeight` +
+  `viewportChanged`, MAX's async string snapshot (no live-resize claim), and VK web config
+  events. See [Features](../../docs/api/features.md#viewport).
 - `createControls(bridge)`: headless host-control stores with app-owned fallbacks.
-- Safe-area and theme helpers: `resolveSafeArea`, `syncSafeAreaCss`, `syncThemeCss`.
+- Safe-area, theme, and viewport helpers: `resolveSafeArea`, `syncSafeAreaCss`, `syncThemeCss`,
+  `resolveViewport`, `readBrowserViewport`.
 - `@unibridge/core/vite`: Vite plugin for single-platform bundles.
 - `UnibridgeError` with stable `code` values and `isUnibridgeError`.
 

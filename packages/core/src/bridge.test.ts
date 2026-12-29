@@ -1,10 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { createBridge, definePlatform } from './bridge'
+import { createEnvironment } from './environment'
 import { isUnibridgeError, UnibridgeError } from './errors'
 import { getBuiltinPlatforms } from './platforms/index'
 import { fakeEnv } from './test-utils'
-import type { PlatformAdapter } from './types'
+import type { PlatformAdapter, ViewportSnapshot } from './types'
+import { readBrowserViewport } from './viewport'
 
 const VK_QUERY = '?vk_app_id=1&vk_user_id=7&vk_platform=mobile_android&vk_language=ru&sign=abc'
 
@@ -317,3 +319,187 @@ async function flushMicrotasks(): Promise<void> {
   await Promise.resolve()
   await Promise.resolve()
 }
+
+describe('viewport feature', () => {
+  const custom = definePlatform({
+    id: 'custom',
+    detect: () => true,
+    load: async () => ({
+      id: 'custom',
+      connect: async () => ({ launch: { platform: 'custom', os: 'web' }, features: {}, native: {} }),
+    }),
+  })
+
+  function browserViewportEnv(options: {
+    width?: number
+    height?: number
+    visual?: { width?: number; height?: number }
+  }) {
+    const windowListeners = new Map<string, Set<() => void>>()
+    const visualListeners = new Map<string, Set<() => void>>()
+    const listen = (map: Map<string, Set<() => void>>, type: string, listener: () => void) => {
+      const set = map.get(type) ?? new Set<() => void>()
+      set.add(listener)
+      map.set(type, set)
+    }
+    const unlisten = (map: Map<string, Set<() => void>>, type: string, listener: () => void) => {
+      map.get(type)?.delete(listener)
+    }
+    const visual = options.visual
+      ? {
+          width: options.visual.width,
+          height: options.visual.height,
+          addEventListener: (type: string, listener: () => void) => listen(visualListeners, type, listener),
+          removeEventListener: (type: string, listener: () => void) => unlisten(visualListeners, type, listener),
+        }
+      : undefined
+    const globals: Record<string, unknown> = {
+      innerWidth: options.width,
+      innerHeight: options.height,
+      addEventListener: (type: string, listener: () => void) => listen(windowListeners, type, listener),
+      removeEventListener: (type: string, listener: () => void) => unlisten(windowListeners, type, listener),
+    }
+    if (visual) globals.visualViewport = visual
+    const env = fakeEnv({ globals })
+    const win = env.window as unknown as {
+      innerWidth?: number
+      innerHeight?: number
+    }
+    return {
+      env,
+      resizeWindow(width: number, height: number) {
+        win.innerWidth = width
+        win.innerHeight = height
+        for (const listener of windowListeners.get('resize') ?? []) listener()
+      },
+      resizeVisual(width: number, height: number) {
+        if (!visual) throw new Error('no visualViewport in this fake window')
+        visual.width = width
+        visual.height = height
+        for (const listener of visualListeners.get('resize') ?? []) listener()
+      },
+      windowResizeListeners: () => windowListeners.get('resize')?.size ?? 0,
+      visualResizeListeners: () => visualListeners.get('resize')?.size ?? 0,
+    }
+  }
+
+  it('is absent before connect, on sessions without it, and after dispose or failed connect', async () => {
+    const bridge = createBridge({ env: fakeEnv(), platforms: [custom] })
+    expect(bridge.supports('viewport')).toBe(false)
+    expect(bridge.feature('viewport')).toBeUndefined()
+    expect(() => bridge.require('viewport')).toThrow(expect.objectContaining({ code: 'not_connected' }))
+    await bridge.connect()
+    expect(bridge.supports('viewport')).toBe(false)
+    expect(bridge.feature('viewport')).toBeUndefined()
+    expect(() => bridge.require('viewport')).toThrow(expect.objectContaining({ code: 'unsupported_feature' }))
+    bridge.dispose()
+    expect(bridge.feature('viewport')).toBeUndefined()
+
+    const broken = definePlatform({
+      id: 'broken',
+      detect: () => true,
+      load: async () => ({
+        id: 'broken',
+        connect: async () => {
+          throw new Error('boom')
+        },
+      }),
+    })
+    const failed = createBridge({ env: fakeEnv(), platforms: [broken], fallback: false })
+    await expect(failed.connect()).rejects.toMatchObject({ code: 'platform_unavailable' })
+    expect(failed.supports('viewport')).toBe(false)
+    expect(failed.feature('viewport')).toBeUndefined()
+  })
+
+  it('browser: exposes window dimensions, notifies on resize, suppresses equal values and cleans up', async () => {
+    const vp = browserViewportEnv({ width: 390, height: 844 })
+    const bridge = createBridge({ env: vp.env })
+    await bridge.connect()
+    expect(bridge.supports('viewport')).toBe(true)
+    const viewport = bridge.require('viewport')
+    expect(viewport.get()).toEqual({ width: 390, height: 844 })
+    expect(vp.windowResizeListeners()).toBe(1)
+
+    const seen: Array<ViewportSnapshot | undefined> = []
+    const off = viewport.subscribe((value) => seen.push(value))
+    vp.resizeWindow(390, 700)
+    expect(viewport.get()).toEqual({ width: 390, height: 700 })
+    expect(seen).toEqual([{ width: 390, height: 700 }])
+    vp.resizeWindow(390, 700)
+    expect(seen).toHaveLength(1)
+
+    off()
+    vp.resizeWindow(400, 700)
+    expect(seen).toHaveLength(1)
+    expect(viewport.get()).toEqual({ width: 400, height: 700 })
+
+    bridge.dispose()
+    expect(vp.windowResizeListeners()).toBe(0)
+    expect(bridge.feature('viewport')).toBeUndefined()
+  })
+
+  it('browser: prefers visualViewport and observes both sources until dispose', async () => {
+    const vp = browserViewportEnv({ width: 400, height: 800, visual: { width: 390, height: 700 } })
+    const bridge = createBridge({ env: vp.env })
+    await bridge.connect()
+    const viewport = bridge.require('viewport')
+    expect(viewport.get()).toEqual({ width: 390, height: 700 })
+    expect(vp.windowResizeListeners()).toBe(1)
+    expect(vp.visualResizeListeners()).toBe(1)
+
+    const seen: Array<ViewportSnapshot | undefined> = []
+    viewport.subscribe((value) => seen.push(value))
+    vp.resizeWindow(410, 810)
+    expect(seen).toEqual([])
+    vp.resizeVisual(380, 650)
+    expect(viewport.get()).toEqual({ width: 380, height: 650 })
+    expect(seen).toEqual([{ width: 380, height: 650 }])
+
+    bridge.dispose()
+    expect(vp.windowResizeListeners()).toBe(0)
+    expect(vp.visualResizeListeners()).toBe(0)
+  })
+
+  it('browser: falls back from invalid visualViewport sizes and handles invalid or missing sources safely', async () => {
+    const fallback = browserViewportEnv({ width: 320, height: 480, visual: { width: 0, height: 480 } })
+    const withInvalidVisual = createBridge({ env: fallback.env })
+    await withInvalidVisual.connect()
+    expect(withInvalidVisual.require('viewport').get()).toEqual({ width: 320, height: 480 })
+
+    const invalid = browserViewportEnv({ width: 0, height: Number.NaN })
+    const bridge = createBridge({ env: invalid.env })
+    await bridge.connect()
+    expect(bridge.supports('viewport')).toBe(true)
+    const viewport = bridge.require('viewport')
+    expect(viewport.get()).toBeUndefined()
+    const seen: Array<ViewportSnapshot | undefined> = []
+    viewport.subscribe((value) => seen.push(value))
+    invalid.resizeWindow(320, 480)
+    expect(viewport.get()).toEqual({ width: 320, height: 480 })
+    expect(seen).toEqual([{ width: 320, height: 480 }])
+    invalid.resizeWindow(-1, 480)
+    expect(viewport.get()).toBeUndefined()
+    expect(seen).toEqual([{ width: 320, height: 480 }, undefined])
+
+    const env = { ...fakeEnv(), window: undefined }
+    const headless = createBridge({ env })
+    await headless.connect()
+    expect(headless.supports('viewport')).toBe(true)
+    expect(headless.require('viewport').get()).toBeUndefined()
+    const off = headless.require('viewport').subscribe(() => {})
+    expect(typeof off).toBe('function')
+    off()
+    headless.dispose()
+  })
+
+  it('browser: environment creation and viewport reading are SSR-safe without a window', () => {
+    vi.stubGlobal('window', undefined)
+    try {
+      const env = createEnvironment()
+      expect(env.window).toBeUndefined()
+      expect(readBrowserViewport(env.window)).toBeUndefined()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})

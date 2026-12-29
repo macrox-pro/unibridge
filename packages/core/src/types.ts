@@ -332,6 +332,22 @@ export interface SafeAreaFeature {
   subscribe(handler: (value: SafeAreaLayers | undefined) => void): Unsubscribe
 }
 
+/** Visible app viewport in CSS pixels. Both dimensions are finite and greater than zero. */
+export interface ViewportSnapshot {
+  width: number
+  height: number
+}
+
+/**
+ * Visible app viewport snapshot. `get()` returns `undefined` until a complete
+ * valid pair is available; `subscribe` notifies on resolved changes, including
+ * late host data.
+ */
+export interface ViewportFeature {
+  get(): ViewportSnapshot | undefined
+  subscribe(handler: (value: ViewportSnapshot | undefined) => void): Unsubscribe
+}
+
 /**
  * Universal feature surface. Extend it with module augmentation to add custom
  * features for your own platforms:
@@ -367,6 +383,7 @@ export interface FeatureMap {
   share: ShareFeature
   location: LocationFeature
   safeArea: SafeAreaFeature
+  viewport: ViewportFeature
 }
 
 export type FeatureName = keyof FeatureMap

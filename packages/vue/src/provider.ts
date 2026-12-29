@@ -6,6 +6,7 @@ import type {
   ControlStateMap,
   ControlsOptions,
   CreateBridgeOptions,
+  ViewportSnapshot,
 } from '@unibridge/core'
 import {
   defineComponent,
@@ -23,7 +24,7 @@ import {
 
 import { shouldRenderFallback } from './control-slot'
 import { sameControlState } from './control-snapshot'
-import { BRIDGE_KEY, CONTROLS_KEY, SAFE_AREA_INSETS_KEY } from './keys'
+import { BRIDGE_KEY, CONTROLS_KEY, SAFE_AREA_INSETS_KEY, VIEWPORT_OVERRIDE_KEY } from './keys'
 import type { UnibridgeSafeAreaOptions, UnibridgeThemeOptions } from './plugin'
 
 export interface ControlFallbacks {
@@ -40,6 +41,8 @@ export interface UnibridgeProviderProps {
   options?: CreateBridgeOptions
   autoConnect?: boolean
   safeArea?: UnibridgeSafeAreaOptions
+  /** Per-dimension viewport overrides for `useViewport`; host and browser data fill missing axes. */
+  viewport?: Partial<ViewportSnapshot>
   theme?: UnibridgeThemeOptions
   controls?: ControlsOptions
   fallbacks?: ControlFallbacks
@@ -79,6 +82,7 @@ export const UnibridgeProvider = defineComponent({
     options: { type: Object as PropType<CreateBridgeOptions>, required: false },
     autoConnect: { type: Boolean, default: true },
     safeArea: { type: Object as PropType<UnibridgeSafeAreaOptions>, required: false },
+    viewport: { type: Object as PropType<Partial<ViewportSnapshot>>, required: false },
     theme: { type: Object as PropType<UnibridgeThemeOptions>, required: false },
     controls: { type: Object as PropType<ControlsOptions>, required: false },
     fallbacks: { type: Object as PropType<ControlFallbacks>, required: false },
@@ -93,6 +97,7 @@ export const UnibridgeProvider = defineComponent({
     provide(BRIDGE_KEY, bridge)
     provide(CONTROLS_KEY, controlsStore)
     provide(SAFE_AREA_INSETS_KEY, props.safeArea?.insets)
+    provide(VIEWPORT_OVERRIDE_KEY, props.viewport)
 
     const back = useOutletState(controlsStore, 'backButton')
     const main = useOutletState(controlsStore, 'mainButton')

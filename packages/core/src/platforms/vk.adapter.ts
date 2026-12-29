@@ -9,6 +9,7 @@ import { createStorage } from '../storage'
 import type {
   AdapterSession,
   ColorScheme,
+  Environment,
   FeatureMap,
   Insets,
   LaunchInfo,
@@ -18,8 +19,11 @@ import type {
   SafeAreaLayers,
   ThemeFeature,
   UnibridgeUser,
+  ViewportFeature,
+  ViewportSnapshot,
 } from '../types'
 import { createMediaQueryTheme } from '../utils'
+import { createViewportStore, isValidViewportDimension, readBrowserViewport, resolveViewport } from '../viewport'
 import { isOkLaunch, readVkLaunch } from './vk-launch'
 
 export type VkBridge = typeof bridge
@@ -130,6 +134,53 @@ function createVkSafeArea(): { feature: SafeAreaFeature; dispose: () => void } {
   }
 }
 
+function createVkViewport(env: Environment): {
+  feature: ViewportFeature
+  apply(data: unknown, source: 'initial' | 'event'): void
+  dispose: () => void
+} {
+  const host: Partial<ViewportSnapshot> = {}
+  const updatedByEvent = { width: false, height: false }
+  let disposed = false
+  const store = createViewportStore(resolveViewport({ host, browser: readBrowserViewport(env.window) }))
+
+  const apply = (data: unknown, source: 'initial' | 'event'): void => {
+    if (disposed) return
+    const config = (data ?? {}) as { viewport_width?: unknown; viewport_height?: unknown }
+    const width = isValidViewportDimension(config.viewport_width) ? config.viewport_width : undefined
+    const height = isValidViewportDimension(config.viewport_height) ? config.viewport_height : undefined
+    if (source === 'event') {
+      if (width !== undefined) updatedByEvent.width = true
+      if (height !== undefined) updatedByEvent.height = true
+    }
+    let touched = false
+    if (width !== undefined && !(source === 'initial' && updatedByEvent.width)) {
+      host.width = width
+      touched = true
+    }
+    if (height !== undefined && !(source === 'initial' && updatedByEvent.height)) {
+      host.height = height
+      touched = true
+    }
+    if (touched) store.set(resolveViewport({ host, browser: readBrowserViewport(env.window) }))
+  }
+
+  const listener: VKBridgeSubscribeHandler = (event) => {
+    if (event.detail.type !== 'VKWebAppUpdateConfig') return
+    apply(event.detail.data, 'event')
+  }
+  bridge.subscribe(listener)
+  return {
+    feature: store.feature,
+    apply,
+    dispose() {
+      disposed = true
+      bridge.unsubscribe(listener)
+      store.clear()
+    },
+  }
+}
+
 function readExtras(params: URLSearchParams, client: 'vk' | 'ok'): LaunchInfo['extras'] {
   const ref = params.get('vk_ref') || undefined
   const appId = params.get('vk_app_id') || undefined
@@ -182,6 +233,13 @@ export const vkAdapter: PlatformAdapter<VkBridge> = {
     }
 
     const disposers: Array<() => void> = []
+    const viewport = createVkViewport(env)
+    features.viewport = viewport.feature
+    disposers.push(viewport.dispose)
+    void bridge.send('VKWebAppGetConfig').then(
+      (data) => viewport.apply(data, 'initial'),
+      () => {},
+    )
     if (client === 'vk') {
       const vkTheme = createVkTheme(env)
       features.theme = vkTheme.theme

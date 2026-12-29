@@ -31,6 +31,9 @@ describe('Telegram adapter', () => {
       version,
       platform: 'ios',
       colorScheme: 'dark',
+      viewportHeight: 700,
+      viewportStableHeight: 700,
+      isExpanded: false,
       themeParams: {
         bg_color: '#17212b',
         text_color: '#f5f5f5',
@@ -125,7 +128,7 @@ describe('Telegram adapter', () => {
       },
     }
     const hash = extra?.hash ?? '#tgWebAppData=x&tgWebAppPlatform=ios'
-    const env = fakeEnv({ hash, globals: { Telegram: { WebApp } } })
+    const env = fakeEnv({ hash, globals: { Telegram: { WebApp }, innerWidth: 390, innerHeight: 844 } })
     return { env, WebApp }
   }
 
@@ -642,6 +645,109 @@ describe('Telegram adapter', () => {
     expect(controls.mainButton.getSnapshot().mode).toBe('native')
     expect(controls.secondaryButton.getSnapshot().mode).toBe('fallback')
     controls.dispose()
+    bridge.dispose()
+  })
+
+  it('exposes viewportHeight as height and notifies on intermediate and stable viewportChanged events', async () => {
+    const { env, WebApp } = telegramEnv('9.1')
+    const handlers = new Map<string, Array<(...args: unknown[]) => void>>()
+    WebApp.onEvent.mockImplementation((event: string, handler: (...args: unknown[]) => void) => {
+      const list = handlers.get(event) ?? []
+      list.push(handler)
+      handlers.set(event, list)
+    })
+    WebApp.offEvent.mockImplementation((event: string, handler: (...args: unknown[]) => void) => {
+      handlers.set(
+        event,
+        (handlers.get(event) ?? []).filter((item) => item !== handler),
+      )
+    })
+    const bridge = createBridge({ env })
+    await bridge.connect()
+    expect(bridge.supports('viewport')).toBe(true)
+    const viewport = bridge.require('viewport')
+    expect(viewport.get()).toEqual({ width: 390, height: 700 })
+    const native = bridge.nativeOf('telegram') as {
+      viewportStableHeight: number
+      isExpanded: boolean
+    }
+    expect(native.viewportStableHeight).toBe(700)
+    expect(native.isExpanded).toBe(false)
+
+    const seen: unknown[] = []
+    const off = viewport.subscribe((value) => seen.push(value))
+    expect(handlers.get('viewportChanged')?.length).toBe(1)
+    const listener = handlers.get('viewportChanged')?.[0]
+
+    WebApp.viewportHeight = 620
+    for (const handler of handlers.get('viewportChanged') ?? []) handler({ isStateStable: false })
+    expect(viewport.get()).toEqual({ width: 390, height: 620 })
+
+    WebApp.viewportHeight = 600
+    for (const handler of handlers.get('viewportChanged') ?? []) handler({ isStateStable: true })
+    expect(viewport.get()).toEqual({ width: 390, height: 600 })
+    expect(seen).toEqual([
+      { width: 390, height: 620 },
+      { width: 390, height: 600 },
+    ])
+
+    for (const handler of handlers.get('viewportChanged') ?? []) handler({ isStateStable: true })
+    expect(seen).toHaveLength(2)
+
+    off()
+    WebApp.viewportHeight = 580
+    for (const handler of handlers.get('viewportChanged') ?? []) handler({ isStateStable: true })
+    expect(seen).toHaveLength(2)
+    expect(viewport.get()).toEqual({ width: 390, height: 580 })
+
+    bridge.dispose()
+    expect(listener).toBeDefined()
+    expect(WebApp.offEvent).toHaveBeenCalledWith('viewportChanged', listener)
+    expect(handlers.get('viewportChanged')).toEqual([])
+  })
+
+  it('falls back to browser height for invalid viewportHeight values', async () => {
+    for (const invalid of [0, -10, Number.NaN, Number.POSITIVE_INFINITY]) {
+      const { env, WebApp } = telegramEnv('9.1')
+      WebApp.viewportHeight = invalid
+      const bridge = createBridge({ env })
+      await bridge.connect()
+      expect(bridge.require('viewport').get()).toEqual({ width: 390, height: 844 })
+      bridge.dispose()
+    }
+  })
+
+  it('returns undefined when neither host nor browser viewport dimensions are usable', async () => {
+    const { env, WebApp } = telegramEnv('9.1')
+    WebApp.viewportHeight = Number.NaN
+    const win = env.window as unknown as { innerWidth?: number; innerHeight?: number }
+    win.innerWidth = 0
+    win.innerHeight = 0
+    const bridge = createBridge({ env })
+    await bridge.connect()
+    expect(bridge.supports('viewport')).toBe(true)
+    expect(bridge.require('viewport').get()).toBeUndefined()
+    bridge.dispose()
+  })
+
+  it('handles missing Telegram viewport fields and listener APIs without failing connect', async () => {
+    const missingFields = telegramEnv('9.1')
+    delete (missingFields.WebApp as { viewportHeight?: unknown }).viewportHeight
+    const fieldsBridge = createBridge({ env: missingFields.env })
+    await fieldsBridge.connect()
+    expect(fieldsBridge.supports('viewport')).toBe(true)
+    // Listener API is still available, so the feature can resolve browser fallback data.
+    expect(fieldsBridge.require('viewport').get()).toEqual({ width: 390, height: 844 })
+    fieldsBridge.dispose()
+
+    const noListeners = telegramEnv('9.1')
+    delete (noListeners.WebApp as { viewportHeight?: unknown }).viewportHeight
+    ;(noListeners.WebApp as { onEvent?: unknown }).onEvent = undefined
+    ;(noListeners.WebApp as { offEvent?: unknown }).offEvent = undefined
+    const bridge = createBridge({ env: noListeners.env })
+    await bridge.connect()
+    expect(bridge.supports('viewport')).toBe(false)
+    expect(bridge.feature('viewport')).toBeUndefined()
     bridge.dispose()
   })
 })

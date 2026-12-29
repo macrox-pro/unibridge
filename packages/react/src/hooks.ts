@@ -1,4 +1,10 @@
-import { readCssSafeArea, resolveSafeArea, THEME_COLOR_SLOTS } from '@unibridge/core'
+import {
+  readBrowserViewport,
+  readCssSafeArea,
+  resolveSafeArea,
+  resolveViewport,
+  THEME_COLOR_SLOTS,
+} from '@unibridge/core'
 import type {
   Bridge,
   BridgeState,
@@ -11,10 +17,11 @@ import type {
   FeatureName,
   SafeArea,
   ThemeColors,
+  ViewportSnapshot,
 } from '@unibridge/core'
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 
-import { BridgeContext, ControlsContext, SafeAreaInsetsContext } from './context'
+import { BridgeContext, ControlsContext, SafeAreaInsetsContext, ViewportOverrideContext } from './context'
 import { pendingControlState, sameButtonConfig, sameControlState } from './control-snapshot'
 
 /** Commit-phase callbacks; on the server there is no paint, so fall back to a passive effect. */
@@ -137,6 +144,57 @@ export function useSafeArea(): SafeArea {
     const cached = cacheRef.current
     if (cached && cached.key === key && sameSafeArea(cached.value, next)) return cached.value
     cacheRef.current = { key, value: next }
+    return next
+  }, [override])
+
+  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)
+}
+
+function sameViewport(a: ViewportSnapshot | undefined, b: ViewportSnapshot | undefined): boolean {
+  if (a === b) return true
+  return a !== undefined && b !== undefined && a.width === b.width && a.height === b.height
+}
+
+/**
+ * Visible app viewport snapshot in CSS pixels (override → host → browser per axis).
+ * `undefined` until both dimensions are valid. Browser fallback is read only after
+ * hydration so the first client snapshot matches the server snapshot.
+ */
+export function useViewport(): ViewportSnapshot | undefined {
+  const bridge = useBridge()
+  const override = useContext(ViewportOverrideContext)
+  const feature = useFeature('viewport')
+  // false during SSR/hydration, true on the client after hydration switches snapshots
+  const allowBrowser = useSyncExternalStore(subscribeClient, clientTrue, clientFalse)
+  const cacheRef = useRef<ViewportSnapshot | undefined>(undefined)
+
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      const offBridge = bridge.subscribe(onChange)
+      const offFeature = feature?.subscribe(() => onChange())
+      return () => {
+        offBridge()
+        offFeature?.()
+      }
+    },
+    [bridge, feature],
+  )
+
+  const getSnapshot = useCallback(() => {
+    const host = feature?.get()
+    const browser = allowBrowser ? readBrowserViewport(typeof window === 'undefined' ? undefined : window) : undefined
+    const next = resolveViewport({ override, host, browser })
+    const cached = cacheRef.current
+    if (sameViewport(cached, next)) return cached
+    cacheRef.current = next
+    return next
+  }, [feature, override, allowBrowser])
+
+  const getServerSnapshot = useCallback(() => {
+    const next = resolveViewport({ override })
+    const cached = cacheRef.current
+    if (sameViewport(cached, next)) return cached
+    cacheRef.current = next
     return next
   }, [override])
 

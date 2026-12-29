@@ -1,6 +1,8 @@
 import {
+  readBrowserViewport,
   readCssSafeArea,
   resolveSafeArea,
+  resolveViewport,
   type Bridge,
   type BridgeState,
   type ButtonConfig,
@@ -13,6 +15,7 @@ import {
   type LaunchInfo,
   type SafeArea,
   type ThemeColors,
+  type ViewportSnapshot,
 } from '@unibridge/core'
 import {
   computed,
@@ -29,7 +32,7 @@ import {
   type ShallowRef,
 } from 'vue'
 
-import { BRIDGE_KEY, CONTROLS_KEY, SAFE_AREA_INSETS_KEY } from './keys'
+import { BRIDGE_KEY, CONTROLS_KEY, SAFE_AREA_INSETS_KEY, VIEWPORT_OVERRIDE_KEY } from './keys'
 import { pendingControlState, sameButtonConfig, sameControlState } from './control-snapshot'
 
 export function useBridge(): Bridge {
@@ -168,6 +171,51 @@ export function useSafeArea(): Readonly<ShallowRef<SafeArea>> {
   })
 
   return area
+}
+
+function sameViewport(a: ViewportSnapshot | undefined, b: ViewportSnapshot | undefined): boolean {
+  if (a === b) return true
+  return a !== undefined && b !== undefined && a.width === b.width && a.height === b.height
+}
+
+/**
+ * Visible app viewport snapshot in CSS pixels (override → host → browser per axis).
+ * `undefined` until both dimensions are valid. Browser fallback applies after mount so
+ * server rendering matches hydration.
+ */
+export function useViewport(): Readonly<ShallowRef<ViewportSnapshot | undefined>> {
+  const bridge = useBridge()
+  const override = inject(VIEWPORT_OVERRIDE_KEY, undefined)
+  const feature = useFeature('viewport')
+  const allowBrowser = shallowRef(false)
+  const snapshot = shallowRef<ViewportSnapshot | undefined>(resolveViewport({ override }))
+
+  function refresh(): void {
+    const host = feature.value?.get()
+    const browser = allowBrowser.value
+      ? readBrowserViewport(typeof window === 'undefined' ? undefined : window)
+      : undefined
+    const next = resolveViewport({ override, host, browser })
+    if (!sameViewport(snapshot.value, next)) snapshot.value = next
+  }
+
+  onMounted(() => {
+    allowBrowser.value = true
+  })
+
+  watchEffect((onCleanup) => {
+    void feature.value
+    void allowBrowser.value
+    refresh()
+    const offBridge = bridge.subscribe(refresh)
+    const offFeature = feature.value?.subscribe(refresh)
+    onCleanup(() => {
+      offBridge()
+      offFeature?.()
+    })
+  })
+
+  return snapshot
 }
 
 /** Live snapshot of a host control store (`backButton`, `mainButton`, `secondaryButton`, `dialog`). */

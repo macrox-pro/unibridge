@@ -4,7 +4,8 @@ OK uses this same bridge. The platform id stays `vk`. `launch.extras.vk.client` 
 `vk_client=ok` or `vk_platform` ends with `_ok`. On that host, `cloudStorage` and `phone` are
 absent, the theme follows the system scheme, and haptics exist on iOS only.
 
-Each `RequestPropsMap` method has exactly one label.
+Each `RequestPropsMap` method has exactly one label. Keyboard visibility is not a universal
+feature in this slice; `viewport` is size-only.
 
 - `VKWebAppInit` — universal — lifecycle (sent on connect; ready is a no-op)
 - `VKWebAppAddToCommunity` — not wrapped — no shared cross-platform concept in this slice
@@ -25,7 +26,7 @@ Each `RequestPropsMap` method has exactly one label.
 - `VKWebAppFlashSetLevel` — not wrapped — no shared cross-platform concept in this slice
 - `VKWebAppGetClientVersion` — not wrapped — no shared cross-platform concept in this slice
 - `VKWebAppGetCommunityToken` — not wrapped — no shared cross-platform concept in this slice
-- `VKWebAppGetConfig` — not wrapped — no shared cross-platform concept in this slice
+- `VKWebAppGetConfig` — universal — initial `viewport` dimensions from web config (`viewport_width` / `viewport_height`); native/OK configs without those fields fall back to browser data per axis; late initial responses cannot overwrite newer events
 - `VKWebAppGetLaunchParams` — not wrapped — no shared cross-platform concept in this slice
 - `VKWebAppAudioPause` — not wrapped — no shared cross-platform concept in this slice
 - `VKWebAppGetEmail` — not wrapped — no shared cross-platform concept in this slice
@@ -105,7 +106,7 @@ Each `RequestPropsMap` method has exactly one label.
 
 ## Events (ReceiveDataMap)
 
-- `VKWebAppUpdateConfig` — universal — theme (`appearance`); `insets` (iOS native) → safeArea
+- `VKWebAppUpdateConfig` — universal — theme (`appearance`); `insets` (iOS native) → safeArea; `viewport_width` / `viewport_height` (web configs) → `viewport` updates, retained per valid axis and falling back to browser data for missing/invalid axes
 - `VKWebAppUpdateInsets` — universal — safeArea (`{ top, left, right, bottom }` on iOS; bottom > 150 clamped to 0)
 
 Source: [`@vkontakte/vk-bridge` 3.1](https://www.npmjs.com/package/@vkontakte/vk-bridge) `RequestPropsMap` and `ReceiveDataMap` typings ([GitHub](https://github.com/VKCOM/vk-bridge)). Overview: [VK Bridge](https://dev.vk.ru/ru/mini-apps/bridge).

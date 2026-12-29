@@ -14,7 +14,10 @@ import type {
   SafeAreaLayers,
   ThemeColors,
   Unsubscribe,
+  ViewportFeature,
+  ViewportSnapshot,
 } from '../types'
+import { createViewportStore } from '../viewport'
 
 /**
  * Bundle-check marker. Playground production builds include it so the host preview
@@ -35,6 +38,8 @@ export interface MockBridgeOptions {
   /** Optional host palette for theme.colors(); omit for hosts without colors. */
   themeColors?: ThemeColors
   safeArea?: SafeAreaLayers
+  /** Deterministic initial viewport fixture; defaults to `{ width: 390, height: 844 }`. */
+  viewport?: ViewportSnapshot
   /** Extra / override feature entries merged into the mock FeatureMap. */
   features?: Partial<FeatureMap>
   /** Forwarded to `createBridge` (env, sdkUrls). */
@@ -115,6 +120,22 @@ function safeAreaFeature(layers: SafeAreaLayers): FeatureMap['safeArea'] {
   }
 }
 
+export interface MockViewportFeature extends ViewportFeature {
+  /** Deterministic test/preview event: publishes a new snapshot to subscribers. */
+  publish(value: ViewportSnapshot | undefined): void
+}
+
+function viewportFeature(initial: ViewportSnapshot): MockViewportFeature {
+  const store = createViewportStore(initial)
+  return {
+    get: store.feature.get,
+    subscribe: store.feature.subscribe,
+    publish(value) {
+      store.set(value)
+    },
+  }
+}
+
 function baseLifecycle(): FeatureMap['lifecycle'] {
   return { ready: () => {}, close: () => {} }
 }
@@ -153,6 +174,7 @@ function buildSession(options: MockBridgeOptions): AdapterSession {
     lifecycle: baseLifecycle(),
     links: baseLinks(),
     theme: themeFeature(options.colorScheme ?? 'light', options.themeColors),
+    viewport: viewportFeature(options.viewport ?? { width: 390, height: 844 }),
   }
 
   const drivers: ControlDrivers = {}

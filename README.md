@@ -72,8 +72,10 @@ bridge.feature('haptics')?.impact('light')
 ## Supported features
 
 `lifecycle`, `links`, `haptics`, `backButton`, `closingConfirmation`, `theme`, `storage`,
-`cloudStorage`, `secureStorage`, `phone`, `dialog`, `qr`, `share`, `location`, `safeArea`.
-Which host provides which feature (and from which client version) is listed in
+`cloudStorage`, `secureStorage`, `phone`, `dialog`, `qr`, `share`, `location`, `safeArea`,
+`viewport` (the visible app area as CSS-pixel `{ width, height }`, or `undefined` until a
+valid pair exists — see [Viewport](docs/api/features.md#viewport)). Which host provides which
+feature (and from which client version) is listed in
 [docs/platforms/mapping.md](docs/platforms/mapping.md).
 
 ## Single-platform builds

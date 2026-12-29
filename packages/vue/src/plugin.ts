@@ -1,8 +1,15 @@
 import { createBridge, createControls, syncSafeAreaCss, syncThemeCss } from '@unibridge/core'
-import type { Bridge, ControlsOptions, CreateBridgeOptions, Insets, ThemeCssOptions } from '@unibridge/core'
+import type {
+  Bridge,
+  ControlsOptions,
+  CreateBridgeOptions,
+  Insets,
+  ThemeCssOptions,
+  ViewportSnapshot,
+} from '@unibridge/core'
 import type { App, Plugin } from 'vue'
 
-import { BRIDGE_KEY, CONTROLS_KEY, SAFE_AREA_INSETS_KEY } from './keys'
+import { BRIDGE_KEY, CONTROLS_KEY, SAFE_AREA_INSETS_KEY, VIEWPORT_OVERRIDE_KEY } from './keys'
 
 export interface UnibridgeSafeAreaOptions {
   /** Sync `--ub-safe-*` CSS custom properties onto `document.documentElement`. Default `false`. */
@@ -28,6 +35,8 @@ export interface CreateUnibridgeOptions {
   autoConnect?: boolean
   /** Layered safe-area options (overrides + optional CSS custom properties). */
   safeArea?: UnibridgeSafeAreaOptions
+  /** Per-dimension viewport overrides for `useViewport`; host and browser data fill missing axes. */
+  viewport?: Partial<ViewportSnapshot>
   /** Optional host theme color → CSS custom property binding. */
   theme?: UnibridgeThemeOptions
   /** Options forwarded to `createControls(bridge, controls)`. */
@@ -48,6 +57,7 @@ export function createUnibridge(pluginOptions: CreateUnibridgeOptions = {}): Plu
       app.provide(BRIDGE_KEY, bridge)
       app.provide(CONTROLS_KEY, controls)
       app.provide(SAFE_AREA_INSETS_KEY, pluginOptions.safeArea?.insets)
+      app.provide(VIEWPORT_OVERRIDE_KEY, pluginOptions.viewport)
 
       // Connecting touches the host SDK: never during SSR (no window, no adapter side effects).
       if (typeof window !== 'undefined' && pluginOptions.autoConnect !== false) {

@@ -2,6 +2,26 @@
 
 Important project milestones only. Newest first.
 
+## 2026-12-29: Viewport contract (U1) and fullscreen decision (U4)
+
+Done: `FeatureMap.viewport` with synchronous `get()` / `subscribe()` snapshots of
+`{ width, height } | undefined` in CSS pixels (complete positive pair only) and shared
+`resolveViewport` / `readBrowserViewport` helpers. Browser/PWA observes `visualViewport`
+else `innerWidth`/`innerHeight` and cleans up on dispose; Telegram uses runtime-validated
+`viewportHeight` + `viewportChanged` (stable/expanded fields stay on `nativeOf`); MAX parses
+one async `getViewportSize()` string snapshot with a late-result disposal guard and no resize
+claim; VK uses `VKWebAppGetConfig` / `VKWebAppUpdateConfig` per-axis values with browser
+fallback for native/OK. React/Vue `useViewport` resolves provider/plugin `viewport` override →
+host → browser per axis with value-stable snapshots, SSR server snapshots and cleanup. Mock
+defaults to a deterministic `390×844` viewport fixture with `publish` helper and `viewport`
+option; playground capability report lists `viewport`. Keyboard visibility is deferred (no
+universal keyboard feature). U4 records Telegram Bot API 8.0+ fullscreen evidence and adds no
+universal entry in `docs/decisions/0009-fullscreen-host-shell.md`. Docs updated across API,
+platform mapping/inventories, manual verification (automated/mock vs real-client checks),
+ROADMAP and ARCHITECTURE. Verified: focused tests red then green per slice; `yarn format` and
+`yarn verify` exit 0 (270 unit tests, 24 e2e, zero warnings). Pending real-client checks:
+Telegram resize/expand timing, MAX snapshot/rotation, VK/OK web config, browser/PWA resize.
+
 ## 2026-12-28: Minis integration audit review
 
 Reviewed and revised `01-unibridge-audit.md` against current source, repository docs, and primary

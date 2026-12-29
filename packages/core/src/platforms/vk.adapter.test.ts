@@ -66,15 +66,14 @@ describe('VK and OK adapter', () => {
     expect(launch.startParam).toBe('promo')
   })
 
-  it('unsubscribes theme and safeArea listeners when disposed', async () => {
+  it('unsubscribes theme, safeArea and viewport listeners when disposed', async () => {
     const bridge = createBridge({ env: fakeEnv({ search: query }) })
     await bridge.connect()
-    expect(sdk.subscribe).toHaveBeenCalledTimes(2)
+    expect(sdk.subscribe).toHaveBeenCalledTimes(3)
     const listeners = sdk.subscribe.mock.calls.map((call) => call[0])
     bridge.dispose()
-    expect(sdk.unsubscribe).toHaveBeenCalledTimes(2)
-    expect(sdk.unsubscribe).toHaveBeenCalledWith(listeners[0])
-    expect(sdk.unsubscribe).toHaveBeenCalledWith(listeners[1])
+    expect(sdk.unsubscribe).toHaveBeenCalledTimes(3)
+    for (const listener of listeners) expect(sdk.unsubscribe).toHaveBeenCalledWith(listener)
   })
 
   it('exposes cloud storage and reads an empty value as null', async () => {
@@ -187,6 +186,7 @@ describe('VK and OK adapter', () => {
 
   it('exposes safeArea on iOS only and publishes clamped insets from both events', async () => {
     const bridge = createBridge({ env: fakeEnv({ search: query }) })
+    // Other tests cover viewport; safeArea assertions below read listeners by event type.
     await bridge.connect()
     expect(bridge.supports('safeArea')).toBe(true)
     expect(bridge.require('safeArea').get()).toBeUndefined()
@@ -233,5 +233,154 @@ describe('VK and OK adapter', () => {
     await ok.connect()
     expect(ok.supports('safeArea')).toBe(true)
     expect(ok.require('safeArea').get()).toBeUndefined()
+  })
+
+  it('applies viewport dimensions from VKWebAppGetConfig and VKWebAppUpdateConfig', async () => {
+    let resolveConfig!: (value: unknown) => void
+    const pendingConfig = new Promise((resolve) => {
+      resolveConfig = resolve
+    })
+    sdk.send.mockImplementation(async (method: string) => {
+      if (method === 'VKWebAppGetUserInfo') return { first_name: 'Ivan' }
+      if (method === 'VKWebAppGetConfig') return pendingConfig
+      return { result: true }
+    })
+    const env = fakeEnv({ search: query, globals: { innerWidth: 390, innerHeight: 844 } })
+    const bridge = createBridge({ env })
+    await bridge.connect()
+    expect(sdk.send).toHaveBeenCalledWith('VKWebAppGetConfig')
+    const viewport = bridge.require('viewport')
+    expect(viewport.get()).toEqual({ width: 390, height: 844 })
+    const seen: unknown[] = []
+    const off = viewport.subscribe((value) => seen.push(value))
+
+    resolveConfig({ viewport_width: 400, viewport_height: 700 })
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(viewport.get()).toEqual({ width: 400, height: 700 })
+    expect(seen).toEqual([{ width: 400, height: 700 }])
+
+    const listeners = sdk.subscribe.mock.calls.map((call) => call[0] as (event: unknown) => void)
+    const emit = (data: unknown) => {
+      for (const listener of listeners) {
+        listener({ detail: { type: 'VKWebAppUpdateConfig', data } })
+      }
+    }
+    emit({ appearance: 'dark' })
+    expect(viewport.get()).toEqual({ width: 400, height: 700 })
+    emit({ viewport_width: 420 })
+    expect(viewport.get()).toEqual({ width: 420, height: 700 })
+    emit({ viewport_width: 0, viewport_height: -5 })
+    expect(viewport.get()).toEqual({ width: 420, height: 700 })
+    emit({ viewport_width: '500' })
+    expect(viewport.get()).toEqual({ width: 420, height: 700 })
+    emit({ viewport_height: 650 })
+    expect(viewport.get()).toEqual({ width: 420, height: 650 })
+    expect(seen).toEqual([
+      { width: 400, height: 700 },
+      { width: 420, height: 700 },
+      { width: 420, height: 650 },
+    ])
+    off()
+    bridge.dispose()
+  })
+
+  it('falls back per axis to browser dimensions on native/OK contexts and when config is unavailable', async () => {
+    sdk.send.mockImplementation(async (method: string) => {
+      if (method === 'VKWebAppGetUserInfo') return { first_name: 'Ivan' }
+      if (method === 'VKWebAppGetConfig') return { app_id: '1', appearance: 'light' }
+      return { result: true }
+    })
+    const env = fakeEnv({
+      search: `${query}&vk_client=ok`,
+      globals: { innerWidth: 390, innerHeight: 844 },
+    })
+    const bridge = createBridge({ env })
+    await bridge.connect()
+    const viewport = bridge.require('viewport')
+    expect(viewport.get()).toEqual({ width: 390, height: 844 })
+
+    const listeners = sdk.subscribe.mock.calls.map((call) => call[0] as (event: unknown) => void)
+    for (const listener of listeners) {
+      listener({ detail: { type: 'VKWebAppUpdateConfig', data: { viewport_width: 410 } } })
+    }
+    expect(viewport.get()).toEqual({ width: 410, height: 844 })
+    bridge.dispose()
+
+    sdk.send.mockImplementation(async (method: string) => {
+      if (method === 'VKWebAppGetUserInfo') return { first_name: 'Ivan' }
+      if (method === 'VKWebAppGetConfig') throw new Error('config failed')
+      return { result: true }
+    })
+    const rejected = createBridge({
+      env: fakeEnv({ search: query, globals: { innerWidth: 390, innerHeight: 844 } }),
+    })
+    await rejected.connect()
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(rejected.supports('viewport')).toBe(true)
+    expect(rejected.require('viewport').get()).toEqual({ width: 390, height: 844 })
+    rejected.dispose()
+  })
+
+  it('does not let a late VKWebAppGetConfig response overwrite a newer UpdateConfig event', async () => {
+    let resolveConfig!: (value: unknown) => void
+    const pendingConfig = new Promise((resolve) => {
+      resolveConfig = resolve
+    })
+    sdk.send.mockImplementation(async (method: string) => {
+      if (method === 'VKWebAppGetUserInfo') return { first_name: 'Ivan' }
+      if (method === 'VKWebAppGetConfig') return pendingConfig
+      return { result: true }
+    })
+    const bridge = createBridge({
+      env: fakeEnv({ search: query, globals: { innerWidth: 390, innerHeight: 844 } }),
+    })
+    await bridge.connect()
+    const viewport = bridge.require('viewport')
+    const listeners = sdk.subscribe.mock.calls.map((call) => call[0] as (event: unknown) => void)
+    for (const listener of listeners) {
+      listener({
+        detail: {
+          type: 'VKWebAppUpdateConfig',
+          data: { viewport_width: 500, viewport_height: 800 },
+        },
+      })
+    }
+    expect(viewport.get()).toEqual({ width: 500, height: 800 })
+    resolveConfig({ viewport_width: 300, viewport_height: 600 })
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(viewport.get()).toEqual({ width: 500, height: 800 })
+    bridge.dispose()
+  })
+
+  it('ignores a late VKWebAppGetConfig response and viewport events after dispose', async () => {
+    let resolveConfig!: (value: unknown) => void
+    const pendingConfig = new Promise((resolve) => {
+      resolveConfig = resolve
+    })
+    sdk.send.mockImplementation(async (method: string) => {
+      if (method === 'VKWebAppGetUserInfo') return { first_name: 'Ivan' }
+      if (method === 'VKWebAppGetConfig') return pendingConfig
+      return { result: true }
+    })
+    const bridge = createBridge({
+      env: fakeEnv({ search: query, globals: { innerWidth: 390, innerHeight: 844 } }),
+    })
+    await bridge.connect()
+    const viewport = bridge.require('viewport')
+    const viewportListener = sdk.subscribe.mock.calls.map((call) => call[0] as (event: unknown) => void).at(-1)
+    const seen: unknown[] = []
+    viewport.subscribe((value) => seen.push(value))
+    bridge.dispose()
+    resolveConfig({ viewport_width: 500, viewport_height: 800 })
+    await Promise.resolve()
+    await Promise.resolve()
+    viewportListener?.({
+      detail: { type: 'VKWebAppUpdateConfig', data: { viewport_width: 520, viewport_height: 820 } },
+    })
+    expect(seen).toEqual([])
+    expect(viewport.get()).toEqual({ width: 390, height: 844 })
   })
 })

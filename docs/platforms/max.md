@@ -9,7 +9,7 @@ Labels: `universal`, `nativeOf`, `not wrapped`. Methods refer to `window.WebApp`
 - `openLink` — universal — links.openLink
 - `openMaxLink` — nativeOf
 - `getLaunchContext` — nativeOf
-- `getViewportSize` — nativeOf
+- `getViewportSize()` — universal — `viewport`: one async snapshot per session; string `width` / `height` parsed to CSS pixels; `get()` is `undefined` until a valid pair arrives; invalid/rejected/missing method results stay `undefined`; late results after `dispose()` are ignored. The primary Bridge reference does not document a resize event, so no live host-resize update is claimed
 - Geolocation — absent — MAX Bridge has no WebApp location API (`request_geo_location` is a bot keyboard button only)
 - `requestScreenMaxBrightness` / `restoreScreenBrightness` — nativeOf
 - `enableVerticalSwipes` / `disableVerticalSwipes` — nativeOf
@@ -45,5 +45,6 @@ Labels: `universal`, `nativeOf`, `not wrapped`. Methods refer to `window.WebApp`
 
 - `initData` / `initDataUnsafe` — universal — launch.user, startParam, signedPayload, extras.max
 - `platform` / `version` — used for feature gates (haptics/storage only on mobile)
+- Keyboard visibility — absent — no portable signal in this slice; `viewport` is size-only and `safeArea` is not a keyboard state
 
 Source: https://dev.max.ru/docs/webapps/bridge and `https://st.max.ru/js/max-web-app.js`.
