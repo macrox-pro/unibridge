@@ -37,7 +37,10 @@ export function Shell(props: {
         </div>
       }
       footer={
-        <div className="sticky bottom-0 z-40 border-t border-mist-200 bg-white/95 px-4 py-3 backdrop-blur md:hidden dark:border-mist-800 dark:bg-mist-950/95">
+        <div
+          data-testid="mobile-report-footer"
+          className="sticky bottom-0 z-40 border-t border-mist-200 bg-white/95 px-4 py-3 backdrop-blur md:hidden dark:border-mist-800 dark:bg-mist-950/95"
+        >
           <div className={cn('mx-auto flex max-w-7xl flex-col', controlGap)}>
             {props.summary ? <SummaryBadges summary={props.summary} /> : null}
             {props.hasReport ? (
@@ -72,20 +75,23 @@ export function Shell(props: {
         </div>
       }
     >
-      <div className={cn('flex flex-col', stackGap)}>
-        <div className={cn('grid grid-cols-1 md:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] md:items-start', stackGap)}>
-          <div className={cn('flex min-w-0 flex-col', stackGap)}>
-            {props.session}
-            {props.capabilities}
-          </div>
-          <div className={cn('flex min-w-0 flex-col', stackGap)}>
-            {props.hostControls}
-            {props.actions}
-          </div>
+      <div
+        className={cn(
+          'grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-start',
+          'lg:grid-cols-[minmax(0,29rem)_minmax(0,1fr)]',
+          stackGap,
+        )}
+      >
+        <div data-testid="playground-sidebar" className={cn('flex min-w-0 flex-col', stackGap)}>
+          {props.session}
+          {props.capabilities}
         </div>
-
-        <div className="min-w-0">{props.resultLog}</div>
-        <div className="min-w-0">{props.report}</div>
+        <div data-testid="playground-content" className={cn('flex min-w-0 flex-col', stackGap)}>
+          {props.hostControls}
+          {props.actions}
+          <div className="min-w-0">{props.resultLog}</div>
+          <div className="min-w-0">{props.report}</div>
+        </div>
       </div>
     </PageFrame>
   )

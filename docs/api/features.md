@@ -134,7 +134,14 @@ Keyboard visibility is deferred: there is no universal keyboard feature in this 
 portable host visibility signal is documented. Telegram `hideKeyboard()` is a command, not a
 state read.
 
-[Try in the playground](https://macrox-pro.github.io/unibridge/playground/?mock=telegram).
+In the playground, the read-only
+[Viewport & fullscreen panel](https://macrox-pro.github.io/unibridge/playground/#viewport-fullscreen)
+shows the resolved width and height in CSS pixels. Resize the browser preview to watch live
+updates, or compare the deterministic `390 × 844` CSS px fixture in the
+[Telegram mock](https://macrox-pro.github.io/unibridge/playground/?mock=telegram#viewport-fullscreen)
+and [VK mock](https://macrox-pro.github.io/unibridge/playground/?mock=vk#viewport-fullscreen).
+`Unknown` means the feature exists but no complete width and height pair is available;
+`Unsupported` means no viewport source is exposed.
 
 ## `fullscreen`
 
@@ -183,4 +190,14 @@ React and Vue `useFullscreen` bindings expose the same state only. See ADR 0010
 (`docs/decisions/0010-scoped-fullscreen-state.md`), which supersedes ADR 0009
 (`docs/decisions/0009-fullscreen-host-shell.md`).
 
-[Try in the playground](https://macrox-pro.github.io/unibridge/playground/?mock=telegram).
+In the playground, the read-only
+[Viewport & fullscreen panel](https://macrox-pro.github.io/unibridge/playground/#viewport-fullscreen)
+shows an explicit `true` or `false` plus its scope (`host-shell`, `host-placement`, or
+`document-target`). `Unknown` means the feature exists but the active source has no reading;
+`Unsupported` means no source is available, and scope is omitted in both cases. Compare the
+[Telegram mock](https://macrox-pro.github.io/unibridge/playground/?mock=telegram#viewport-fullscreen)
+(`host-shell`), the
+[VK mock](https://macrox-pro.github.io/unibridge/playground/?mock=vk#viewport-fullscreen)
+(`host-placement`), and the
+[browser preview](https://macrox-pro.github.io/unibridge/playground/#viewport-fullscreen)
+(`document-target`, following `fullscreenchange`).
