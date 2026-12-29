@@ -235,4 +235,60 @@ describe('MAX adapter', () => {
     expect(bridge.require('viewport').get()).toEqual({ width: 390, height: 700 })
     bridge.dispose()
   })
+
+  it('has no host fullscreen reading and uses the browser fallback only when available and allowed', async () => {
+    const headless = createBridge({ env: maxEnv('ios').env })
+    await headless.connect()
+    expect(headless.supports('fullscreen')).toBe(false)
+    expect(headless.feature('fullscreen')).toBeUndefined()
+    headless.dispose()
+
+    const listeners = new Set<() => void>()
+    const documentElement = { nodeName: 'HTML' }
+    const other = { nodeName: 'OTHER' }
+    const doc = {
+      documentElement,
+      fullscreenEnabled: true,
+      fullscreenElement: null as Element | null,
+      addEventListener(type: string, listener: () => void) {
+        if (type === 'fullscreenchange') listeners.add(listener)
+      },
+      removeEventListener(type: string, listener: () => void) {
+        if (type === 'fullscreenchange') listeners.delete(listener)
+      },
+    }
+    const setFullscreen = (element: Element | null) => {
+      doc.fullscreenElement = element
+      for (const listener of listeners) listener()
+    }
+    const { env } = maxEnv('ios')
+    ;(env.window as unknown as { document?: unknown }).document = doc
+    const bridge = createBridge({ env })
+    await bridge.connect()
+    expect(bridge.supports('fullscreen')).toBe(true)
+    const feature = bridge.require('fullscreen')
+    expect(feature.get()).toEqual({ fullscreen: false, scope: 'document-target' })
+    setFullscreen(documentElement as Element)
+    expect(feature.get()).toEqual({ fullscreen: true, scope: 'document-target' })
+    setFullscreen(other as Element)
+    expect(feature.get()).toEqual({ fullscreen: false, scope: 'document-target' })
+    bridge.dispose()
+    expect(listeners.size).toBe(0)
+
+    const hostOnlyEnv = maxEnv('android').env
+    ;(hostOnlyEnv.window as unknown as { document?: unknown }).document = doc
+    const hostOnly = createBridge({ env: hostOnlyEnv, fullscreen: { policy: 'host-only' } })
+    await hostOnly.connect()
+    expect(hostOnly.supports('fullscreen')).toBe(false)
+    expect(hostOnly.feature('fullscreen')).toBeUndefined()
+    hostOnly.dispose()
+
+    const disabledEnv = maxEnv('android').env
+    ;(disabledEnv.window as unknown as { document?: unknown }).document = doc
+    const disabled = createBridge({ env: disabledEnv, fullscreen: false })
+    await disabled.connect()
+    expect(disabled.supports('fullscreen')).toBe(false)
+    expect(listeners.size).toBe(0)
+    disabled.dispose()
+  })
 })

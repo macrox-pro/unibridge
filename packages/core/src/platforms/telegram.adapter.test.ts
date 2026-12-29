@@ -750,4 +750,80 @@ describe('Telegram adapter', () => {
     expect(bridge.feature('viewport')).toBeUndefined()
     bridge.dispose()
   })
+
+  it('ignores the default isFullscreen false below Bot API 8.0 and uses browser fallback', async () => {
+    const { env, WebApp } = telegramEnv('7.10')
+    ;(WebApp as { isFullscreen?: boolean }).isFullscreen = false
+    const handlers = new Map<string, Array<(...args: unknown[]) => void>>()
+    WebApp.onEvent.mockImplementation((event: string, handler: (...args: unknown[]) => void) => {
+      const list = handlers.get(event) ?? []
+      list.push(handler)
+      handlers.set(event, list)
+    })
+    const documentElement = { nodeName: 'HTML' }
+    const doc = {
+      documentElement,
+      fullscreenEnabled: true,
+      fullscreenElement: documentElement,
+      addEventListener() {},
+      removeEventListener() {},
+    }
+    ;(env.window as unknown as { document?: unknown }).document = doc
+    const bridge = createBridge({ env })
+    await bridge.connect()
+    expect(handlers.get('fullscreenChanged')).toBeUndefined()
+    expect(bridge.require('fullscreen').get()).toEqual({ fullscreen: true, scope: 'document-target' })
+    bridge.dispose()
+  })
+
+  it('exposes host-shell fullscreen on Bot API >= 8.0 with runtime validation, events and cleanup', async () => {
+    const { env, WebApp } = telegramEnv('8.0')
+    const web = WebApp as { isFullscreen?: unknown }
+    web.isFullscreen = false
+    const handlers = new Map<string, Array<(...args: unknown[]) => void>>()
+    WebApp.onEvent.mockImplementation((event: string, handler: (...args: unknown[]) => void) => {
+      const list = handlers.get(event) ?? []
+      list.push(handler)
+      handlers.set(event, list)
+    })
+    WebApp.offEvent.mockImplementation((event: string, handler: (...args: unknown[]) => void) => {
+      handlers.set(
+        event,
+        (handlers.get(event) ?? []).filter((item) => item !== handler),
+      )
+    })
+    const bridge = createBridge({ env })
+    await bridge.connect()
+    expect(bridge.supports('fullscreen')).toBe(true)
+    const feature = bridge.require('fullscreen')
+    expect(feature.get()).toEqual({ fullscreen: false, scope: 'host-shell' })
+    expect(handlers.get('fullscreenChanged')?.length).toBe(1)
+    const seen: unknown[] = []
+    feature.subscribe((value) => seen.push(value))
+
+    web.isFullscreen = true
+    for (const handler of handlers.get('fullscreenChanged') ?? []) handler()
+    expect(feature.get()).toEqual({ fullscreen: true, scope: 'host-shell' })
+    for (const handler of handlers.get('fullscreenChanged') ?? []) handler()
+    expect(seen).toEqual([{ fullscreen: true, scope: 'host-shell' }])
+
+    web.isFullscreen = 'yes'
+    for (const handler of handlers.get('fullscreenChanged') ?? []) handler()
+    expect(feature.get()).toBeUndefined()
+    expect(seen).toEqual([{ fullscreen: true, scope: 'host-shell' }, undefined])
+
+    delete web.isFullscreen
+    for (const handler of handlers.get('fullscreenChanged') ?? []) handler()
+    expect(seen).toHaveLength(2)
+
+    web.isFullscreen = false
+    for (const handler of handlers.get('fullscreenChanged') ?? []) handler()
+    expect(seen).toHaveLength(3)
+    expect(seen[2]).toEqual({ fullscreen: false, scope: 'host-shell' })
+
+    const listener = handlers.get('fullscreenChanged')?.[0]
+    bridge.dispose()
+    expect(handlers.get('fullscreenChanged')).toEqual([])
+    expect(WebApp.offEvent).toHaveBeenCalledWith('fullscreenChanged', listener)
+  })
 })

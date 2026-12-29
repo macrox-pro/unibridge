@@ -1,16 +1,24 @@
 import { createBridge, definePlatform, readBrowserViewport } from '@unibridge/core'
 import { createMockBridge } from '@unibridge/core/mock'
-import type { Bridge, SafeAreaLayers, ViewportSnapshot } from '@unibridge/core'
+import type { Bridge, FullscreenSnapshot, SafeAreaLayers, ViewportSnapshot } from '@unibridge/core'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createSSRApp, defineComponent, h, nextTick } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { describe, expect, it, vi } from 'vitest'
 
-import { useBridge, useBridgeState, useFeature, useSafeArea, useThemeColors, useViewport } from './composables'
+import {
+  useBridge,
+  useBridgeState,
+  useFeature,
+  useFullscreen,
+  useSafeArea,
+  useThemeColors,
+  useViewport,
+} from './composables'
 import { createUnibridge } from './plugin'
 import { UnibridgeProvider } from './provider'
 
-function makeBridge(options?: { withSafeArea?: boolean; withViewport?: boolean }): {
+function makeBridge(options?: { withSafeArea?: boolean; withViewport?: boolean; withFullscreen?: boolean }): {
   bridge: Bridge
   safeArea: {
     get: ReturnType<typeof vi.fn>
@@ -21,6 +29,12 @@ function makeBridge(options?: { withSafeArea?: boolean; withViewport?: boolean }
     subscribe: ReturnType<typeof vi.fn>
     publish: (value: ViewportSnapshot | undefined) => void
     handlers: Set<(value: ViewportSnapshot | undefined) => void>
+  }
+  fullscreen: {
+    get: ReturnType<typeof vi.fn>
+    subscribe: ReturnType<typeof vi.fn>
+    publish: (value: FullscreenSnapshot | undefined) => void
+    handlers: Set<(value: FullscreenSnapshot | undefined) => void>
   }
 } {
   let layers: SafeAreaLayers | undefined = {
@@ -51,6 +65,22 @@ function makeBridge(options?: { withSafeArea?: boolean; withViewport?: boolean }
     },
     handlers: viewportHandlers,
   }
+  let fullscreenSnapshot: FullscreenSnapshot | undefined = { fullscreen: false, scope: 'host-shell' }
+  const fullscreenHandlers = new Set<(value: FullscreenSnapshot | undefined) => void>()
+  const fullscreen = {
+    get: vi.fn(() => fullscreenSnapshot),
+    subscribe: vi.fn((handler: (value: FullscreenSnapshot | undefined) => void) => {
+      fullscreenHandlers.add(handler)
+      return () => {
+        fullscreenHandlers.delete(handler)
+      }
+    }),
+    publish(value: FullscreenSnapshot | undefined) {
+      fullscreenSnapshot = value
+      for (const handler of fullscreenHandlers) handler(value)
+    },
+    handlers: fullscreenHandlers,
+  }
   const demo = definePlatform({
     id: 'demo',
     detect: () => true,
@@ -78,12 +108,20 @@ function makeBridge(options?: { withSafeArea?: boolean; withViewport?: boolean }
                 },
               }
             : {}),
+          ...(options?.withFullscreen
+            ? {
+                fullscreen: {
+                  get: fullscreen.get,
+                  subscribe: fullscreen.subscribe,
+                },
+              }
+            : {}),
         },
         native: {},
       }),
     }),
   })
-  return { bridge: createBridge({ platforms: [demo] }), safeArea, viewport }
+  return { bridge: createBridge({ platforms: [demo] }), safeArea, viewport, fullscreen }
 }
 
 describe('Vue state composables', () => {
@@ -488,5 +526,247 @@ describe('Vue state composables', () => {
       if (heightDescriptor) Object.defineProperty(window, 'innerHeight', heightDescriptor)
       if (visualDescriptor) Object.defineProperty(window, 'visualViewport', visualDescriptor)
     }
+  })
+})
+
+describe('useFullscreen', () => {
+  it('subscribes on mount, stays stable for equal snapshots, updates on scope changes and cleans up', async () => {
+    const { bridge, fullscreen } = makeBridge({ withFullscreen: true })
+    await bridge.connect()
+    const feature = bridge.require('fullscreen')
+    const originalSubscribe = feature.subscribe
+    const unsubscribed = vi.fn()
+    vi.spyOn(feature, 'subscribe').mockImplementation((handler) => {
+      const off = originalSubscribe(handler)
+      return () => {
+        unsubscribed()
+        off()
+      }
+    })
+    const seen: Array<FullscreenSnapshot | undefined> = []
+    const Screen = defineComponent({
+      setup() {
+        const value = useFullscreen()
+        return () => {
+          seen.push(value.value)
+          return h('p', value.value ? `${value.value.fullscreen}:${value.value.scope}` : 'none')
+        }
+      },
+    })
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          return () => h(UnibridgeProvider, { bridge, autoConnect: false }, () => h(Screen))
+        },
+      }),
+    )
+    expect(seen[0]).toBeUndefined()
+    await flushPromises()
+    await vi.waitFor(() => expect(wrapper.text()).toBe('false:host-shell'))
+    expect(fullscreen.handlers.size).toBe(1)
+    const first = seen.at(-1)
+    const renders = seen.length
+
+    fullscreen.publish({ fullscreen: false, scope: 'host-shell' })
+    await nextTick()
+    expect(seen.at(-1)).toBe(first)
+    expect(seen.length).toBe(renders)
+
+    fullscreen.publish({ fullscreen: false, scope: 'host-placement' })
+    await nextTick()
+    expect(wrapper.text()).toBe('false:host-placement')
+    expect(seen.at(-1)).not.toBe(first)
+    const second = seen.at(-1)
+
+    fullscreen.publish({ fullscreen: true, scope: 'host-placement' })
+    await nextTick()
+    expect(wrapper.text()).toBe('true:host-placement')
+    expect(seen.at(-1)).not.toBe(second)
+
+    wrapper.unmount()
+    expect(unsubscribed).toHaveBeenCalledTimes(1)
+    bridge.dispose()
+    expect(fullscreen.handlers.size).toBe(0)
+  })
+
+  it('renders undefined during SSR and initial hydration even when the supplied bridge is ready', async () => {
+    const { bridge, fullscreen } = makeBridge({ withFullscreen: true })
+    await bridge.connect()
+    const seen: Array<FullscreenSnapshot | undefined> = []
+    const Screen = defineComponent({
+      setup() {
+        const value = useFullscreen()
+        return () => {
+          seen.push(value.value)
+          return h('p', value.value ? `${value.value.fullscreen}:${value.value.scope}` : 'none')
+        }
+      },
+    })
+    const serverApp = createSSRApp(Screen)
+    serverApp.use(createUnibridge({ bridge, autoConnect: false }))
+    const html = await renderToString(serverApp)
+    expect(html).toContain('none')
+    expect(seen).toEqual([undefined])
+
+    seen.length = 0
+    const container = document.createElement('div')
+    container.innerHTML = html
+    document.body.appendChild(container)
+    const clientApp = createSSRApp(Screen)
+    clientApp.use(createUnibridge({ bridge, autoConnect: false }))
+    clientApp.mount(container)
+    expect(seen[0]).toBeUndefined()
+    expect(container.textContent).toContain('none')
+    await flushPromises()
+    await vi.waitFor(() => expect(container.textContent).toContain('false:host-shell'))
+    expect(seen.at(-1)).toEqual({ fullscreen: false, scope: 'host-shell' })
+    clientApp.unmount()
+    container.remove()
+    bridge.dispose()
+    expect(fullscreen.handlers.size).toBe(0)
+  })
+
+  it('resubscribes on reconnect and releases the previous feature subscription', async () => {
+    const handlersSets: Array<Set<(value: FullscreenSnapshot | undefined) => void>> = []
+    const snapshots: Array<FullscreenSnapshot | undefined> = []
+    let connections = 0
+    const demo = definePlatform({
+      id: 'fullscreen-demo',
+      detect: () => true,
+      load: async () => ({
+        id: 'fullscreen-demo',
+        connect: async () => {
+          const index = connections
+          connections += 1
+          snapshots[index] = { fullscreen: false, scope: 'host-shell' }
+          const handlers = new Set<(value: FullscreenSnapshot | undefined) => void>()
+          handlersSets[index] = handlers
+          return {
+            launch: { platform: 'fullscreen-demo', os: 'web' as const },
+            features: {
+              fullscreen: {
+                get: () => snapshots[index],
+                subscribe(handler: (value: FullscreenSnapshot | undefined) => void) {
+                  handlers.add(handler)
+                  return () => {
+                    handlers.delete(handler)
+                  }
+                },
+              },
+            },
+            native: {},
+          }
+        },
+      }),
+    })
+    const bridge = createBridge({ platforms: [demo] })
+    await bridge.connect()
+    const firstFeature = bridge.require('fullscreen')
+    const originalSubscribe = firstFeature.subscribe
+    const firstUnsubscribed = vi.fn()
+    vi.spyOn(firstFeature, 'subscribe').mockImplementation((handler) => {
+      const off = originalSubscribe(handler)
+      return () => {
+        firstUnsubscribed()
+        off()
+      }
+    })
+    const Screen = defineComponent({
+      setup() {
+        const value = useFullscreen()
+        return () => h('p', value.value ? `${value.value.fullscreen}:${value.value.scope}` : 'none')
+      },
+    })
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          return () => h(UnibridgeProvider, { bridge, autoConnect: false }, () => h(Screen))
+        },
+      }),
+    )
+    await flushPromises()
+    await vi.waitFor(() => expect(wrapper.text()).toBe('false:host-shell'))
+    expect(handlersSets[0]!.size).toBe(1)
+
+    bridge.dispose()
+    await flushPromises()
+    await vi.waitFor(() => expect(wrapper.text()).toBe('none'))
+    expect(firstUnsubscribed).toHaveBeenCalledTimes(1)
+    expect(handlersSets[0]!.size).toBe(0)
+
+    await bridge.connect()
+    await flushPromises()
+    await vi.waitFor(() => expect(wrapper.text()).toBe('false:host-shell'))
+    expect(handlersSets[1]!.size).toBe(1)
+    snapshots[1] = { fullscreen: true, scope: 'host-placement' }
+    for (const handler of handlersSets[1]!) handler(snapshots[1])
+    await nextTick()
+    expect(wrapper.text()).toBe('true:host-placement')
+
+    wrapper.unmount()
+    bridge.dispose()
+    expect(handlersSets[1]!.size).toBe(0)
+  })
+
+  it('forwards plugin and provider options.fullscreen to internally created bridges', async () => {
+    let connections = 0
+    const hostSnapshot: FullscreenSnapshot = { fullscreen: false, scope: 'host-shell' }
+    const platform = definePlatform({
+      id: 'options-fullscreen',
+      detect: () => true,
+      load: async () => ({
+        id: 'options-fullscreen',
+        connect: async () => {
+          connections += 1
+          return {
+            launch: { platform: 'options-fullscreen', os: 'web' as const },
+            features: {
+              fullscreen: {
+                get: () => hostSnapshot,
+                subscribe: () => () => {},
+              },
+            },
+            native: {},
+          }
+        },
+      }),
+    })
+    const Screen = defineComponent({
+      setup() {
+        const value = useFullscreen()
+        return () => h('p', value.value ? `${value.value.fullscreen}:${value.value.scope}` : 'none')
+      },
+    })
+    const positive = mount(Screen, {
+      global: { plugins: [createUnibridge({ options: { platforms: [platform] } })] },
+    })
+    await vi.waitFor(() => expect(positive.text()).toBe('false:host-shell'))
+    expect(connections).toBe(1)
+    positive.unmount()
+
+    const disabled = mount(Screen, {
+      global: {
+        plugins: [createUnibridge({ options: { platforms: [platform], fullscreen: false } })],
+      },
+    })
+    await vi.waitFor(() => expect(connections).toBe(2))
+    await flushPromises()
+    expect(disabled.text()).toBe('none')
+    disabled.unmount()
+
+    const provider = mount(
+      defineComponent({
+        setup() {
+          return () =>
+            h(UnibridgeProvider, { options: { platforms: [platform], fullscreen: { policy: 'browser-only' } } }, () =>
+              h(Screen),
+            )
+        },
+      }),
+    )
+    await vi.waitFor(() => expect(connections).toBe(3))
+    await flushPromises()
+    expect(provider.text()).toBe('none')
+    provider.unmount()
   })
 })

@@ -1,8 +1,9 @@
 import { createControls } from '../controls/create-controls'
-import type { ViewportSnapshot } from '../types'
+import { fakeEnv } from '../test-utils'
+import type { FullscreenSnapshot, ViewportSnapshot } from '../types'
 import { describe, expect, it } from 'vitest'
 
-import { createMockBridge, MOCK_HOST_MARKER, type MockViewportFeature } from './index'
+import { createMockBridge, MOCK_HOST_MARKER, type MockNative, type MockViewportFeature } from './index'
 
 describe('createMockBridge', () => {
   it('exposes the bundle marker on native', async () => {
@@ -113,5 +114,120 @@ describe('createMockBridge', () => {
     expect(omitted.supports('viewport')).toBe(false)
     expect(omitted.feature('viewport')).toBeUndefined()
     omitted.dispose()
+  })
+
+  it('fullscreen: telegram and vk expose scoped fixtures and a typed publish path including unknown', async () => {
+    for (const [platform, scope] of [
+      ['telegram', 'host-shell'],
+      ['vk', 'host-placement'],
+    ] as const) {
+      const bridge = createMockBridge({ platform })
+      await bridge.connect()
+      expect(bridge.supports('fullscreen')).toBe(true)
+      const feature = bridge.require('fullscreen')
+      expect(feature.get()).toEqual({ fullscreen: false, scope })
+      const publish = bridge.native<MockNative>().publishFullscreen
+      expect(typeof publish).toBe('function')
+      const seen: Array<FullscreenSnapshot | undefined> = []
+      const off = feature.subscribe((value) => seen.push(value))
+      publish?.({ fullscreen: true, scope })
+      publish?.({ fullscreen: true, scope })
+      publish?.({ fullscreen: false, scope })
+      publish?.(undefined)
+      expect(seen).toEqual([{ fullscreen: true, scope }, { fullscreen: false, scope }, undefined])
+      off()
+      publish?.({ fullscreen: true, scope })
+      expect(seen).toHaveLength(3)
+      expect(feature.get()).toEqual({ fullscreen: true, scope })
+      bridge.dispose()
+    }
+  })
+
+  it('fullscreen: accepts an explicit scoped fixture and respects feature omission', async () => {
+    const custom = createMockBridge({
+      platform: 'telegram',
+      fullscreen: { fullscreen: true, scope: 'host-shell' },
+    })
+    await custom.connect()
+    expect(custom.require('fullscreen').get()).toEqual({ fullscreen: true, scope: 'host-shell' })
+    custom.dispose()
+
+    const omitted = createMockBridge({ platform: 'vk', features: { fullscreen: undefined } })
+    await omitted.connect()
+    expect(omitted.supports('fullscreen')).toBe(false)
+    expect(omitted.feature('fullscreen')).toBeUndefined()
+    omitted.dispose()
+  })
+
+  it('fullscreen: max, ok and browser never fabricate a host reading and use browser fallback only', async () => {
+    for (const options of [
+      { platform: 'max' as const },
+      { platform: 'vk' as const, host: 'ok' as const },
+      { platform: 'browser' as const },
+    ]) {
+      const headless = createMockBridge(options)
+      await headless.connect()
+      expect(headless.supports('fullscreen')).toBe(false)
+      expect(headless.feature('fullscreen')).toBeUndefined()
+      expect(headless.native<MockNative>().publishFullscreen).toBeUndefined()
+      headless.dispose()
+
+      const documentElement = { nodeName: 'HTML' }
+      const doc = {
+        documentElement,
+        fullscreenEnabled: true,
+        fullscreenElement: documentElement,
+        addEventListener() {},
+        removeEventListener() {},
+      }
+      const env = fakeEnv({ globals: { document: doc } })
+      const fallback = createMockBridge({ ...options, bridge: { env } })
+      await fallback.connect()
+      expect(fallback.require('fullscreen').get()).toEqual({ fullscreen: true, scope: 'document-target' })
+      expect(fallback.native<MockNative>().publishFullscreen).toBeUndefined()
+      fallback.dispose()
+    }
+  })
+
+  it('fullscreen: applies bridge configuration policies to the mock host reading', async () => {
+    const documentElement = { nodeName: 'HTML' }
+    const doc = {
+      documentElement,
+      fullscreenEnabled: true,
+      fullscreenElement: documentElement,
+      addEventListener() {},
+      removeEventListener() {},
+    }
+    const env = fakeEnv({ globals: { document: doc } })
+
+    const hostFirst = createMockBridge({ platform: 'telegram', bridge: { env } })
+    await hostFirst.connect()
+    expect(hostFirst.require('fullscreen').get()).toEqual({ fullscreen: false, scope: 'host-shell' })
+    hostFirst.dispose()
+
+    const hostOnly = createMockBridge({
+      platform: 'telegram',
+      bridge: { env, fullscreen: { policy: 'host-only' } },
+    })
+    await hostOnly.connect()
+    expect(hostOnly.require('fullscreen').get()).toEqual({ fullscreen: false, scope: 'host-shell' })
+    hostOnly.dispose()
+
+    const browserOnly = createMockBridge({
+      platform: 'telegram',
+      bridge: { env, fullscreen: { policy: 'browser-only' } },
+    })
+    await browserOnly.connect()
+    const browserFeature = browserOnly.require('fullscreen')
+    expect(browserFeature.get()).toEqual({ fullscreen: true, scope: 'document-target' })
+    browserOnly.native<MockNative>().publishFullscreen?.({ fullscreen: false, scope: 'host-shell' })
+    expect(browserFeature.get()).toEqual({ fullscreen: true, scope: 'document-target' })
+    browserOnly.dispose()
+
+    const disabled = createMockBridge({ platform: 'telegram', bridge: { env, fullscreen: false } })
+    await disabled.connect()
+    expect(disabled.supports('fullscreen')).toBe(false)
+    expect(disabled.feature('fullscreen')).toBeUndefined()
+    disabled.dispose()
   })
 })

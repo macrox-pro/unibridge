@@ -2,6 +2,32 @@
 
 Important project milestones only. Newest first.
 
+## 2026-12-29: Scoped fullscreen state (supersedes U4 deferral)
+
+Done: `FeatureMap.fullscreen` with read-only `FullscreenSnapshot` (`fullscreen` + `scope`:
+`host-shell` | `host-placement` | `document-target`) and `FullscreenFeature.get/subscribe`;
+`CreateBridgeOptions.fullscreen` supports `false`, `host-first` (default), `host-only`,
+`browser-only` and `resolveBrowserTarget` (default `documentElement`). Core `fullscreen.ts`
+composes host/browser sources with stable snapshots, duplicate suppression, scope/knownness
+notifications, explicit host `false` authority and session-dispose cleanup. Telegram maps Bot
+API 8.0+ `isFullscreen` + `fullscreenChanged` (runtime boolean, `host-shell`; default false
+below 8.0 ignored) with cleanup; VK maps `VKWebAppGetConfig`/`VKWebAppUpdateConfig`
+`integration` (`fullscreen`/`popup_fullscreen` true, `content`/`popup` false, missing/unrecognized
+unknown, `host-placement`) with a pre-init subscription, stale-initial guard and partial-update
+preservation; OK and MAX have no host source and use browser fallback only. Browser compares
+`document.fullscreenElement` by identity with the configured target, listens to
+`fullscreenchange`, and treats missing/blocked APIs or unresolved targets as unknown (not PWA
+display-mode). React/Vue `useFullscreen` expose SSR/hydration-safe stable state with
+provider/plugin `options.fullscreen` pass-through and cleanup; mock provides scoped fixtures,
+`fullscreen` option and `MockNative.publishFullscreen(value)`; playground report includes
+`fullscreen`. ADR 0010 (`docs/decisions/0010-scoped-fullscreen-state.md`) supersedes ADR 0009;
+AGENTS.md adds the source-aware cross-platform design rule; API/platform/manual docs and
+ROADMAP updated. Verified: focused tests red then green per slice; `yarn test` 299 unit tests;
+`yarn format` and `yarn verify` exit 0 with zero warnings. Pending real-client checks:
+Telegram old/new fullscreen behavior and events, VK placement/integration events, MAX/OK
+permission-dependent browser fallback, browser default/custom target and blocked iframe, PWA
+display-mode independence.
+
 ## 2026-12-29: Viewport contract (U1) and fullscreen decision (U4)
 
 Done: `FeatureMap.viewport` with synchronous `get()` / `subscribe()` snapshots of

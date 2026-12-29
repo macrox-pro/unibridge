@@ -27,9 +27,16 @@ Cross-platform matrix: [mapping.md](mapping.md).
 - `viewport` is universal: `get()` / `subscribe()` exposes a `{ width, height }` CSS-pixel
   snapshot (or `undefined` until a valid pair exists). Framework bindings add a
   provider/plugin override and browser fallback per axis; no consumer detects the platform.
+- `fullscreen` is universal read-only state: `get()` / `subscribe()` exposes a source-scoped
+  snapshot (`host-shell`, `host-placement` or `document-target`) or `undefined`. Host-first
+  precedence, host-only/browser-only policies and browser fallback are configured in
+  `createBridge({ fullscreen })`; consumers inspect `scope` instead of detecting platforms.
 - Keyboard visibility stays off the universal surface: no portable host contract is documented
   for this slice, so there is no keyboard `FeatureMap` entry.
 - Telegram-only viewport state (`viewportStableHeight`, `isExpanded`, `isStateStable`),
-  keyboard commands (`hideKeyboard`) and Bot API 8.0+ fullscreen state/transitions stay on
-  `nativeOf`; see [telegram.md](telegram.md) and ADR 0009
+  keyboard commands (`hideKeyboard`), and fullscreen enter/exit commands or failure events
+  (`requestFullscreen`, `exitFullscreen`, `fullscreenFailed`) stay on `nativeOf`; the read-only
+  Telegram `isFullscreen` + `fullscreenChanged` state is mapped by the adapter to
+  `FeatureMap.fullscreen` (`host-shell`, Bot API >= 8.0). See [telegram.md](telegram.md) and
+  ADR 0010 (`docs/decisions/0010-scoped-fullscreen-state.md`), which supersedes ADR 0009
   (`docs/decisions/0009-fullscreen-host-shell.md`).

@@ -2,6 +2,7 @@ import bridge from '@vkontakte/vk-bridge'
 import type { VKBridgeSubscribeHandler } from '@vkontakte/vk-bridge'
 
 import { UnibridgeError } from '../errors'
+import { createFullscreenStore } from '../fullscreen'
 import { toLocation } from '../location'
 import { clampVkInsets } from '../safe-area'
 import { normalizeShare } from '../share'
@@ -11,6 +12,8 @@ import type {
   ColorScheme,
   Environment,
   FeatureMap,
+  FullscreenFeature,
+  FullscreenSnapshot,
   Insets,
   LaunchInfo,
   OperatingSystem,
@@ -134,6 +137,47 @@ function createVkSafeArea(): { feature: SafeAreaFeature; dispose: () => void } {
   }
 }
 
+function createVkFullscreen(): {
+  feature: FullscreenFeature
+  apply(data: unknown, source: 'initial' | 'event'): void
+  dispose: () => void
+} {
+  const store = createFullscreenStore()
+  let disposed = false
+  let eventIntegrationSeen = false
+
+  const apply = (data: unknown, source: 'initial' | 'event'): void => {
+    if (disposed) return
+    if (typeof data !== 'object' || data === null) return
+    if (!Object.prototype.hasOwnProperty.call(data, 'integration')) return
+    if (source === 'event') eventIntegrationSeen = true
+    else if (eventIntegrationSeen) return
+    const integration = (data as { integration?: unknown }).integration
+    let snapshot: FullscreenSnapshot | undefined
+    if (integration === 'fullscreen' || integration === 'popup_fullscreen') {
+      snapshot = { fullscreen: true, scope: 'host-placement' }
+    } else if (integration === 'content' || integration === 'popup') {
+      snapshot = { fullscreen: false, scope: 'host-placement' }
+    }
+    store.set(snapshot)
+  }
+
+  const listener: VKBridgeSubscribeHandler = (event) => {
+    if (disposed || event.detail.type !== 'VKWebAppUpdateConfig') return
+    apply(event.detail.data, 'event')
+  }
+  bridge.subscribe(listener)
+  return {
+    feature: store.feature,
+    apply,
+    dispose() {
+      disposed = true
+      bridge.unsubscribe(listener)
+      store.clear()
+    },
+  }
+}
+
 function createVkViewport(env: Environment): {
   feature: ViewportFeature
   apply(data: unknown, source: 'initial' | 'event'): void
@@ -205,10 +249,12 @@ export const vkAdapter: PlatformAdapter<VkBridge> = {
     }
     const { params, raw } = launchParams
     const client = isOkLaunch(launchParams) ? 'ok' : 'vk'
+    const fullscreen = client === 'vk' ? createVkFullscreen() : undefined
 
     try {
       await bridge.send('VKWebAppInit')
     } catch (cause) {
+      fullscreen?.dispose()
       throw wrapFailure('vk VKWebAppInit failed', cause)
     }
 
@@ -233,11 +279,18 @@ export const vkAdapter: PlatformAdapter<VkBridge> = {
     }
 
     const disposers: Array<() => void> = []
+    if (fullscreen) {
+      features.fullscreen = fullscreen.feature
+      disposers.push(fullscreen.dispose)
+    }
     const viewport = createVkViewport(env)
     features.viewport = viewport.feature
     disposers.push(viewport.dispose)
     void bridge.send('VKWebAppGetConfig').then(
-      (data) => viewport.apply(data, 'initial'),
+      (data) => {
+        viewport.apply(data, 'initial')
+        fullscreen?.apply(data, 'initial')
+      },
       () => {},
     )
     if (client === 'vk') {

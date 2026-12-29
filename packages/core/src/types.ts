@@ -348,6 +348,40 @@ export interface ViewportFeature {
   subscribe(handler: (value: ViewportSnapshot | undefined) => void): Unsubscribe
 }
 
+/** Which surface reports the fullscreen presentation state. */
+export type FullscreenScope = 'host-shell' | 'host-placement' | 'document-target'
+
+/** Source-scoped fullscreen presentation state. */
+export type FullscreenSnapshot = Readonly<{
+  fullscreen: boolean
+  scope: FullscreenScope
+}>
+
+/**
+ * Read-only fullscreen state. `get()` returns `undefined` while the active
+ * source is unknown; `subscribe` notifies on boolean or scope changes.
+ */
+export interface FullscreenFeature {
+  get(): FullscreenSnapshot | undefined
+  subscribe(handler: (value: FullscreenSnapshot | undefined) => void): Unsubscribe
+}
+
+export type FullscreenPolicy = 'host-first' | 'host-only' | 'browser-only'
+
+export interface FullscreenOptions {
+  /**
+   * Source precedence. Default `'host-first'`: an explicit host reading wins,
+   * unknown host data may use the browser target, and `'browser-only'` ignores
+   * host readings while `'host-only'` never reads the DOM.
+   */
+  policy?: FullscreenPolicy
+  /**
+   * Application element compared by identity with `document.fullscreenElement`.
+   * Defaults to `document.documentElement`; returning `null` means unresolved.
+   */
+  resolveBrowserTarget?: (document: Document) => Element | null
+}
+
 /**
  * Universal feature surface. Extend it with module augmentation to add custom
  * features for your own platforms:
@@ -384,6 +418,7 @@ export interface FeatureMap {
   location: LocationFeature
   safeArea: SafeAreaFeature
   viewport: ViewportFeature
+  fullscreen: FullscreenFeature
 }
 
 export type FeatureName = keyof FeatureMap

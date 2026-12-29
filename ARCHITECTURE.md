@@ -15,6 +15,7 @@ packages/
       theme.ts           Telegram themeParams slots, syncThemeCss, CSS name resolution
       safe-area.ts       Layered safe-area resolver + CSS sync
       viewport.ts        Viewport validation, per-axis resolver, browser reader, snapshot store
+      fullscreen.ts      Source-scoped fullscreen store, browser target reader, session composition
       storage.ts         Storage validation shared by device/cloud/secure storage
       dialog.ts          Dialog request validation
       share.ts           Share request validation
@@ -62,17 +63,28 @@ rejects `not_connected`, a session arriving late is disposed), and keeps subscri
   synchronous and cheap; `load` returns the adapter lazily.
 - `PlatformAdapter { id, connect(ctx) }` resolves to
   `AdapterSession { launch, features, drivers?, native, dispose? }`. Adapters that register
-  host listeners (Telegram `themeChanged` / `viewportChanged`, VK theme/insets/config events,
-  browser viewport resize) release them in `dispose()`.
+  host listeners (Telegram `themeChanged` / `viewportChanged` / `fullscreenChanged`, VK
+  theme/insets/config events, browser viewport resize) release them in `dispose()`; core's
+  fullscreen composition releases host subscriptions and the document `fullscreenchange`
+  listener when the session disposes.
 - `FeatureMap`: lifecycle, links, haptics, backButton, closingConfirmation, theme, storage,
-  cloudStorage, secureStorage, phone, dialog, qr, share, location, safeArea, viewport. Adapters fill only the
-  features the live client supports (version gates are applied there).
+  cloudStorage, secureStorage, phone, dialog, qr, share, location, safeArea, viewport,
+  fullscreen. Adapters fill only the features the live client supports (version gates are
+  applied there).
 - `viewport`: framework-free `{ width, height } | undefined` CSS-pixel snapshots via
   `get()`/`subscribe()`. Adapters supply valid host dimensions (Telegram height, MAX async
   snapshot, VK web config, browser source); React/Vue `useViewport` and provider/plugin
   `viewport` overrides resolve each axis override → host → browser. `viewport.ts` is shared
   core-only logic (no adapter imports), so single-platform bundle isolation is unchanged.
-  Keyboard visibility and fullscreen are not universal features (ADR 0009).
+- `fullscreen`: read-only source-scoped `{ fullscreen, scope } | undefined` snapshots via
+  `get()`/`subscribe()` (`host-shell`, `host-placement`, `document-target`). Host adapters own
+  their scope and reading (Telegram 8.0+ runtime boolean gated by version; VK config
+  `integration` with pre-init subscription and stale-response guard; MAX/OK have no host
+  source). Core `fullscreen.ts` composes host-first/host-only/browser-only policies and the
+  browser target against `document.fullscreenElement` with stable snapshots and listener
+  cleanup; React/Vue `useFullscreen` bind SSR/hydration-safe state only. Enter/exit commands
+  stay native/direct (ADR 0010, superseding ADR 0009). Keyboard visibility is not a universal
+  feature.
 - `createControls(bridge)`: framework-free host-control stores (`backButton`, `mainButton`,
   `secondaryButton`, `dialog`) with `'pending' | 'native' | 'fallback'` modes. Telegram attaches
   `MainButton` / `SecondaryButton` drivers on `AdapterSession.drivers` inside its lazy adapter.

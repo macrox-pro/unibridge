@@ -5,7 +5,8 @@ OK uses this same bridge. The platform id stays `vk`. `launch.extras.vk.client` 
 absent, the theme follows the system scheme, and haptics exist on iOS only.
 
 Each `RequestPropsMap` method has exactly one label. Keyboard visibility is not a universal
-feature in this slice; `viewport` is size-only.
+feature in this slice; `viewport` is size-only. Fullscreen host state on VK is read-only
+`host-placement`; an OK host has no host fullscreen reading and uses only the browser fallback.
 
 - `VKWebAppInit` — universal — lifecycle (sent on connect; ready is a no-op)
 - `VKWebAppAddToCommunity` — not wrapped — no shared cross-platform concept in this slice
@@ -26,7 +27,7 @@ feature in this slice; `viewport` is size-only.
 - `VKWebAppFlashSetLevel` — not wrapped — no shared cross-platform concept in this slice
 - `VKWebAppGetClientVersion` — not wrapped — no shared cross-platform concept in this slice
 - `VKWebAppGetCommunityToken` — not wrapped — no shared cross-platform concept in this slice
-- `VKWebAppGetConfig` — universal — initial `viewport` dimensions from web config (`viewport_width` / `viewport_height`); native/OK configs without those fields fall back to browser data per axis; late initial responses cannot overwrite newer events
+- `VKWebAppGetConfig` — universal — initial `viewport` dimensions from web config (`viewport_width` / `viewport_height`) and initial `integration` for fullscreen (`fullscreen` / `popup_fullscreen` → true, `content` / `popup` → false, missing/unrecognized → unknown; scope `host-placement`); native/OK configs without viewport fields fall back to browser data per axis; late initial responses cannot overwrite newer events and an explicit integration event blocks a stale initial integration reading
 - `VKWebAppGetLaunchParams` — not wrapped — no shared cross-platform concept in this slice
 - `VKWebAppAudioPause` — not wrapped — no shared cross-platform concept in this slice
 - `VKWebAppGetEmail` — not wrapped — no shared cross-platform concept in this slice
@@ -106,7 +107,7 @@ feature in this slice; `viewport` is size-only.
 
 ## Events (ReceiveDataMap)
 
-- `VKWebAppUpdateConfig` — universal — theme (`appearance`); `insets` (iOS native) → safeArea; `viewport_width` / `viewport_height` (web configs) → `viewport` updates, retained per valid axis and falling back to browser data for missing/invalid axes
+- `VKWebAppUpdateConfig` — universal — theme (`appearance`); `insets` (iOS native) → safeArea; `viewport_width` / `viewport_height` (web configs) → `viewport` updates, retained per valid axis and falling back to browser data for missing/invalid axes; `integration` → `fullscreen` (`host-placement`) using the same mapping, subscribed before `VKWebAppInit`; updates omitting `integration` preserve the last reading and do not outrank a pending initial integration reading; explicit unrecognized values yield unknown; OK ignores host fullscreen integration events
 - `VKWebAppUpdateInsets` — universal — safeArea (`{ top, left, right, bottom }` on iOS; bottom > 150 clamped to 0)
 
 Source: [`@vkontakte/vk-bridge` 3.1](https://www.npmjs.com/package/@vkontakte/vk-bridge) `RequestPropsMap` and `ReceiveDataMap` typings ([GitHub](https://github.com/VKCOM/vk-bridge)). Overview: [VK Bridge](https://dev.vk.ru/ru/mini-apps/bridge).

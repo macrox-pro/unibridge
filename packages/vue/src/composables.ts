@@ -12,6 +12,7 @@ import {
   type DialogFeature,
   type FeatureMap,
   type FeatureName,
+  type FullscreenSnapshot,
   type LaunchInfo,
   type SafeArea,
   type ThemeColors,
@@ -213,6 +214,50 @@ export function useViewport(): Readonly<ShallowRef<ViewportSnapshot | undefined>
       offBridge()
       offFeature?.()
     })
+  })
+
+  return snapshot
+}
+
+/**
+ * Source-scoped fullscreen presentation state. `undefined` during SSR, initial
+ * hydration and while the active source is unknown. The client subscription
+ * starts at mount, follows feature replacement and releases with the scope.
+ */
+export function useFullscreen(): Readonly<ShallowRef<FullscreenSnapshot | undefined>> {
+  const feature = useFeature('fullscreen')
+  const mounted = shallowRef(false)
+  const snapshot = shallowRef<FullscreenSnapshot | undefined>(undefined)
+  let current: FullscreenSnapshot | undefined
+
+  function refresh(): void {
+    const next = feature.value?.get()
+    if (next === current) return
+    if (
+      current !== undefined &&
+      next !== undefined &&
+      current.fullscreen === next.fullscreen &&
+      current.scope === next.scope
+    ) {
+      return
+    }
+    current = next
+    snapshot.value = next
+  }
+
+  onMounted(() => {
+    mounted.value = true
+  })
+
+  watchEffect((onCleanup) => {
+    if (!mounted.value) {
+      current = undefined
+      snapshot.value = undefined
+      return
+    }
+    refresh()
+    const off = feature.value?.subscribe(refresh)
+    onCleanup(() => off?.())
   })
 
   return snapshot

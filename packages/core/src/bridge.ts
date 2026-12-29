@@ -1,5 +1,6 @@
 import { createEnvironment } from './environment'
 import { UnibridgeError } from './errors'
+import { composeFullscreenSession } from './fullscreen'
 import { browserAdapter } from './platforms/browser'
 import { getBuiltinPlatforms } from './platforms/index'
 import type {
@@ -10,6 +11,7 @@ import type {
   Environment,
   FeatureMap,
   FeatureName,
+  FullscreenOptions,
   LaunchInfo,
   NativeMap,
   PlatformAdapter,
@@ -51,6 +53,11 @@ export interface CreateBridgeOptions {
   force?: AnyPlatformId
   /** Override SDK script URLs; `false` means the page already loads the SDK. */
   sdkUrls?: SdkUrls
+  /**
+   * Fullscreen state sources. Omit for host-first with browser fallback;
+   * `false` removes the `fullscreen` feature.
+   */
+  fullscreen?: false | FullscreenOptions
   /** Custom environment, mainly for tests. */
   env?: Environment
 }
@@ -149,7 +156,7 @@ export function createBridge(options: CreateBridgeOptions = {}): Bridge {
         next.dispose?.()
         throw new UnibridgeError('not_connected', DISPOSED)
       }
-      session = next
+      session = composeFullscreenSession(next, env, options.fullscreen)
       setState({ status: 'ready', launch: session.launch, platform: session.launch.platform })
       return session.launch
     } catch (cause) {

@@ -99,6 +99,31 @@ Ordered backlog. The human reorders; the planner turns the top item into a task 
 - Docs: ADR 0008 (runtime footprint), canonical [API reference](../../docs/api.md), agent-doc
   gate lists include e2e.
 
+## Done (scoped fullscreen state, 2026-12-29)
+
+- `FeatureMap.fullscreen`: read-only source-scoped `{ fullscreen, scope } | undefined` snapshots
+  with stable identity and boolean/scope/knownness change notifications (`host-shell`,
+  `host-placement`, `document-target`), plus `CreateBridgeOptions.fullscreen` (`false`, or
+  `host-first` default / `host-only` / `browser-only` policies and `resolveBrowserTarget`).
+- Telegram maps Bot API 8.0+ runtime-boolean `isFullscreen` + `fullscreenChanged` to
+  `host-shell` (default false below 8.0 is not a host reading); VK maps
+  `VKWebAppGetConfig`/`VKWebAppUpdateConfig` `integration` (`fullscreen`/`popup_fullscreen` →
+  true, `content`/`popup` → false, missing/unrecognized unknown) to `host-placement` with a
+  pre-init subscription, stale-initial protection and partial-update preservation; OK and MAX
+  have no host source. Browser compares `document.fullscreenElement` by identity with the
+  configured target (default `documentElement`), listens to `fullscreenchange`, and treats
+  missing/blocked APIs or unresolved targets as unknown (not PWA display-mode).
+- Core composes sources without platform-ID branching and cleans up host/document listeners;
+  React/Vue `useFullscreen` (provider/plugin `options.fullscreen` pass-through) expose stable
+  SSR/hydration-safe `undefined` state with updates and cleanup. Mock fixtures/events use
+  `native.publishFullscreen(value)` on host identities only; playground capability report
+  lists `fullscreen`.
+- ADR 0010 supersedes ADR 0009; AGENTS.md records the cross-platform source-aware design rule.
+- Real-client fullscreen checks (Telegram old/new behavior and events, VK placement/events,
+  MAX/OK permission-dependent browser fallback, browser target/blocked iframe, PWA
+  display-mode independence) remain pending in
+  [manual-verification.md](../platforms/manual-verification.md).
+
 ## Done (viewport contract, 2026-12-29)
 
 - `FeatureMap.viewport`: synchronous `get()` / `subscribe()` snapshots of
@@ -112,8 +137,8 @@ Ordered backlog. The human reorders; the planner turns the top item into a task 
   `useViewport` with provider/plugin `viewport` override, value-stable snapshots, SSR and
   cleanup; mock deterministic fixture (`390×844`, `publish` helper, omit via `features`).
 - Keyboard visibility deferred: no universal keyboard `FeatureMap` entry in this slice
-  (`safeArea` is layout-only; Telegram `hideKeyboard()` is a command). Fullscreen stays
-  Telegram-only on `nativeOf` (ADR 0009).
+  (`safeArea` is layout-only; Telegram `hideKeyboard()` is a command). The earlier fullscreen
+  deferral (ADR 0009) is superseded by ADR 0010 and the scoped fullscreen state section above.
 - Real-client viewport checks (Telegram resize/expand timing, MAX snapshot/rotation, VK/OK
   web config, browser/PWA resize) remain in [manual-verification.md](../platforms/manual-verification.md).
 

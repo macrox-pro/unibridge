@@ -66,13 +66,13 @@ describe('VK and OK adapter', () => {
     expect(launch.startParam).toBe('promo')
   })
 
-  it('unsubscribes theme, safeArea and viewport listeners when disposed', async () => {
+  it('unsubscribes theme, safeArea, viewport and fullscreen listeners when disposed', async () => {
     const bridge = createBridge({ env: fakeEnv({ search: query }) })
     await bridge.connect()
-    expect(sdk.subscribe).toHaveBeenCalledTimes(3)
+    expect(sdk.subscribe).toHaveBeenCalledTimes(4)
     const listeners = sdk.subscribe.mock.calls.map((call) => call[0])
     bridge.dispose()
-    expect(sdk.unsubscribe).toHaveBeenCalledTimes(3)
+    expect(sdk.unsubscribe).toHaveBeenCalledTimes(4)
     for (const listener of listeners) expect(sdk.unsubscribe).toHaveBeenCalledWith(listener)
   })
 
@@ -370,17 +370,248 @@ describe('VK and OK adapter', () => {
     })
     await bridge.connect()
     const viewport = bridge.require('viewport')
-    const viewportListener = sdk.subscribe.mock.calls.map((call) => call[0] as (event: unknown) => void).at(-1)
+    const listeners = sdk.subscribe.mock.calls.map((call) => call[0] as (event: unknown) => void)
     const seen: unknown[] = []
     viewport.subscribe((value) => seen.push(value))
     bridge.dispose()
     resolveConfig({ viewport_width: 500, viewport_height: 800 })
     await Promise.resolve()
     await Promise.resolve()
-    viewportListener?.({
-      detail: { type: 'VKWebAppUpdateConfig', data: { viewport_width: 520, viewport_height: 820 } },
-    })
+    for (const listener of listeners) {
+      listener({
+        detail: { type: 'VKWebAppUpdateConfig', data: { viewport_width: 520, viewport_height: 820 } },
+      })
+    }
     expect(seen).toEqual([])
     expect(viewport.get()).toEqual({ width: 390, height: 844 })
+  })
+
+  function subscribedListeners(): Array<(event: unknown) => void> {
+    return sdk.subscribe.mock.calls.map((call) => call[0] as (event: unknown) => void)
+  }
+
+  function emitConfig(data: unknown): void {
+    for (const listener of subscribedListeners()) {
+      listener({ detail: { type: 'VKWebAppUpdateConfig', data } })
+    }
+  }
+
+  it('maps VK integration values to host-placement fullscreen state and treats missing or unknown values as unknown', async () => {
+    const readInitial = async (config: Record<string, unknown>) => {
+      sdk.send.mockImplementation(async (method: string) => {
+        if (method === 'VKWebAppGetUserInfo') return { first_name: 'Ivan' }
+        if (method === 'VKWebAppGetConfig') return config
+        return { result: true }
+      })
+      const bridge = createBridge({ env: fakeEnv({ search: query }) })
+      await bridge.connect()
+      await Promise.resolve()
+      await Promise.resolve()
+      const value = bridge.require('fullscreen').get()
+      bridge.dispose()
+      return value
+    }
+    expect(await readInitial({ integration: 'fullscreen' })).toEqual({ fullscreen: true, scope: 'host-placement' })
+    expect(await readInitial({ integration: 'popup_fullscreen' })).toEqual({
+      fullscreen: true,
+      scope: 'host-placement',
+    })
+    expect(await readInitial({ integration: 'content' })).toEqual({ fullscreen: false, scope: 'host-placement' })
+    expect(await readInitial({ integration: 'popup' })).toEqual({ fullscreen: false, scope: 'host-placement' })
+    expect(await readInitial({ integration: 'embedded' })).toBeUndefined()
+    expect(await readInitial({ integration: 42 })).toBeUndefined()
+    expect(await readInitial({})).toBeUndefined()
+
+    sdk.send.mockImplementation(async (method: string) => {
+      if (method === 'VKWebAppGetUserInfo') return { first_name: 'Ivan' }
+      if (method === 'VKWebAppGetConfig') return { integration: 'fullscreen' }
+      return { result: true }
+    })
+    const bridge = createBridge({ env: fakeEnv({ search: query }) })
+    await bridge.connect()
+    await Promise.resolve()
+    await Promise.resolve()
+    const feature = bridge.require('fullscreen')
+    expect(feature.get()).toEqual({ fullscreen: true, scope: 'host-placement' })
+    const seen: unknown[] = []
+    feature.subscribe((value) => seen.push(value))
+    emitConfig({ appearance: 'dark' })
+    emitConfig({ viewport_width: 400 })
+    expect(feature.get()).toEqual({ fullscreen: true, scope: 'host-placement' })
+    expect(seen).toEqual([])
+    emitConfig({ integration: 'content' })
+    expect(feature.get()).toEqual({ fullscreen: false, scope: 'host-placement' })
+    emitConfig({ integration: 'unknown-mode' })
+    expect(feature.get()).toBeUndefined()
+    emitConfig({ integration: 'popup_fullscreen' })
+    expect(feature.get()).toEqual({ fullscreen: true, scope: 'host-placement' })
+    expect(seen).toEqual([
+      { fullscreen: false, scope: 'host-placement' },
+      undefined,
+      { fullscreen: true, scope: 'host-placement' },
+    ])
+    bridge.dispose()
+  })
+
+  it('subscribes before VKWebAppInit, applies early events and ignores stale initial config', async () => {
+    let resolveInit!: () => void
+    const pendingInit = new Promise<void>((resolve) => {
+      resolveInit = resolve
+    })
+    let resolveConfig!: (value: unknown) => void
+    const pendingConfig = new Promise((resolve) => {
+      resolveConfig = resolve
+    })
+    sdk.send.mockImplementation(async (method: string) => {
+      if (method === 'VKWebAppInit') return pendingInit
+      if (method === 'VKWebAppGetUserInfo') return { first_name: 'Ivan' }
+      if (method === 'VKWebAppGetConfig') return pendingConfig
+      return { result: true }
+    })
+    const bridge = createBridge({ env: fakeEnv({ search: query }) })
+    const connecting = bridge.connect()
+    await vi.waitFor(() => expect(sdk.send).toHaveBeenCalledWith('VKWebAppInit'))
+    expect(sdk.send).not.toHaveBeenCalledWith('VKWebAppGetConfig')
+    expect(subscribedListeners()).toHaveLength(1)
+    emitConfig({ integration: 'fullscreen' })
+    resolveInit()
+    await connecting
+    expect(sdk.send).toHaveBeenCalledWith('VKWebAppGetConfig')
+    const feature = bridge.require('fullscreen')
+    expect(feature.get()).toEqual({ fullscreen: true, scope: 'host-placement' })
+
+    resolveConfig({ integration: 'content' })
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(feature.get()).toEqual({ fullscreen: true, scope: 'host-placement' })
+    emitConfig({ appearance: 'light' })
+    expect(feature.get()).toEqual({ fullscreen: true, scope: 'host-placement' })
+    bridge.dispose()
+  })
+
+  it('lets initial integration apply after a partial update but not after an explicit event', async () => {
+    const connectWith = async (eventBeforeInit: unknown) => {
+      let resolveInit!: () => void
+      const pendingInit = new Promise<void>((resolve) => {
+        resolveInit = resolve
+      })
+      let resolveConfig!: (value: unknown) => void
+      const pendingConfig = new Promise((resolve) => {
+        resolveConfig = resolve
+      })
+      sdk.send.mockReset()
+      sdk.subscribe.mockReset()
+      sdk.unsubscribe.mockReset()
+      sdk.send.mockImplementation(async (method: string) => {
+        if (method === 'VKWebAppInit') return pendingInit
+        if (method === 'VKWebAppGetUserInfo') return { first_name: 'Ivan' }
+        if (method === 'VKWebAppGetConfig') return pendingConfig
+        return { result: true }
+      })
+      const bridge = createBridge({ env: fakeEnv({ search: query }) })
+      const connecting = bridge.connect()
+      await vi.waitFor(() => expect(sdk.send).toHaveBeenCalledWith('VKWebAppInit'))
+      emitConfig(eventBeforeInit)
+      resolveInit()
+      await connecting
+      const feature = bridge.require('fullscreen')
+      resolveConfig({ integration: 'fullscreen' })
+      await Promise.resolve()
+      await Promise.resolve()
+      const value = feature.get()
+      bridge.dispose()
+      return value
+    }
+    expect(await connectWith({ appearance: 'dark' })).toEqual({ fullscreen: true, scope: 'host-placement' })
+    expect(await connectWith({ integration: 'unknown-mode' })).toBeUndefined()
+  })
+
+  it('cleans up the fullscreen listener when VKWebAppInit fails', async () => {
+    sdk.send.mockImplementation(async (method: string) => {
+      if (method === 'VKWebAppInit') {
+        throw { error_type: 'client_error', error_data: { error_reason: 'User denied' } }
+      }
+      return { result: true }
+    })
+    const bridge = createBridge({ env: fakeEnv({ search: query }) })
+    await expect(bridge.connect()).rejects.toMatchObject({ code: 'user_declined' })
+    expect(sdk.subscribe).toHaveBeenCalledTimes(1)
+    const listener = sdk.subscribe.mock.calls[0]?.[0]
+    expect(sdk.unsubscribe).toHaveBeenCalledWith(listener)
+    expect(sdk.send).not.toHaveBeenCalledWith('VKWebAppGetConfig')
+  })
+
+  it('gives OK no host fullscreen reading and uses only browser fallback', async () => {
+    sdk.send.mockImplementation(async (method: string) => {
+      if (method === 'VKWebAppGetUserInfo') return { first_name: 'Ivan' }
+      if (method === 'VKWebAppGetConfig') return { integration: 'fullscreen' }
+      return { result: true }
+    })
+    const ok = createBridge({ env: fakeEnv({ search: `${query}&vk_client=ok` }) })
+    await ok.connect()
+    await Promise.resolve()
+    await Promise.resolve()
+    emitConfig({ integration: 'fullscreen' })
+    expect(ok.supports('fullscreen')).toBe(false)
+    expect(ok.feature('fullscreen')).toBeUndefined()
+    ok.dispose()
+
+    const documentElement = { nodeName: 'HTML' }
+    const doc = {
+      documentElement,
+      fullscreenEnabled: true,
+      fullscreenElement: documentElement,
+      addEventListener() {},
+      removeEventListener() {},
+    }
+    const okBrowser = createBridge({
+      env: fakeEnv({ search: `${query}&vk_client=ok`, globals: { document: doc } }),
+    })
+    await okBrowser.connect()
+    await Promise.resolve()
+    await Promise.resolve()
+    emitConfig({ integration: 'content' })
+    expect(okBrowser.require('fullscreen').get()).toEqual({ fullscreen: true, scope: 'document-target' })
+    okBrowser.dispose()
+
+    sdk.send.mockImplementation(async (method: string) => {
+      if (method === 'VKWebAppGetUserInfo') return { first_name: 'Ivan' }
+      if (method === 'VKWebAppGetConfig') return { integration: 'content' }
+      return { result: true }
+    })
+    const vk = createBridge({ env: fakeEnv({ search: query, globals: { document: doc } }) })
+    await vk.connect()
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(vk.require('fullscreen').get()).toEqual({ fullscreen: false, scope: 'host-placement' })
+    vk.dispose()
+  })
+
+  it('reads the initial config once and ignores fullscreen updates after disposal', async () => {
+    let resolveConfig!: (value: unknown) => void
+    const pendingConfig = new Promise((resolve) => {
+      resolveConfig = resolve
+    })
+    sdk.send.mockImplementation(async (method: string) => {
+      if (method === 'VKWebAppGetUserInfo') return { first_name: 'Ivan' }
+      if (method === 'VKWebAppGetConfig') return pendingConfig
+      return { result: true }
+    })
+    const bridge = createBridge({ env: fakeEnv({ search: query }) })
+    await bridge.connect()
+    expect(sdk.send.mock.calls.filter(([method]) => method === 'VKWebAppGetConfig')).toHaveLength(1)
+    const feature = bridge.require('fullscreen')
+    emitConfig({ integration: 'fullscreen' })
+    expect(feature.get()).toEqual({ fullscreen: true, scope: 'host-placement' })
+    const seen: unknown[] = []
+    feature.subscribe((value) => seen.push(value))
+    bridge.dispose()
+    resolveConfig({ integration: 'content' })
+    await Promise.resolve()
+    await Promise.resolve()
+    emitConfig({ integration: 'content' })
+    expect(seen).toEqual([])
+    expect(feature.get()).toEqual({ fullscreen: true, scope: 'host-placement' })
+    expect(bridge.feature('fullscreen')).toBeUndefined()
   })
 })

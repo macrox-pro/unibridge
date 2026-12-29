@@ -15,6 +15,7 @@ import type {
   DialogFeature,
   FeatureMap,
   FeatureName,
+  FullscreenSnapshot,
   SafeArea,
   ThemeColors,
   ViewportSnapshot,
@@ -198,6 +199,33 @@ export function useViewport(): ViewportSnapshot | undefined {
     return next
   }, [override])
 
+  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)
+}
+
+/**
+ * Source-scoped fullscreen presentation state. `undefined` during SSR, initial
+ * hydration and while the active source is unknown. Snapshots are stable for
+ * equal boolean/scope pairs and update when the source scope changes.
+ */
+export function useFullscreen(): FullscreenSnapshot | undefined {
+  const feature = useFeature('fullscreen')
+  const cacheRef = useRef<FullscreenSnapshot | undefined>(undefined)
+  const subscribe = useCallback((onChange: () => void) => feature?.subscribe(onChange) ?? (() => {}), [feature])
+  const getSnapshot = useCallback(() => {
+    const next = feature?.get()
+    const cached = cacheRef.current
+    if (
+      cached !== undefined &&
+      next !== undefined &&
+      cached.fullscreen === next.fullscreen &&
+      cached.scope === next.scope
+    ) {
+      return cached
+    }
+    cacheRef.current = next
+    return next
+  }, [feature])
+  const getServerSnapshot = useCallback(() => undefined, [])
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)
 }
 

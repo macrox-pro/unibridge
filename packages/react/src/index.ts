@@ -9,6 +9,7 @@ export {
   useControl,
   useDialog,
   useFeature,
+  useFullscreen,
   useLaunch,
   useMainButton,
   useSafeArea,

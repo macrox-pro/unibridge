@@ -5,7 +5,7 @@ import { createEnvironment } from './environment'
 import { isUnibridgeError, UnibridgeError } from './errors'
 import { getBuiltinPlatforms } from './platforms/index'
 import { fakeEnv } from './test-utils'
-import type { PlatformAdapter, ViewportSnapshot } from './types'
+import type { FeatureMap, FullscreenFeature, FullscreenSnapshot, PlatformAdapter, ViewportSnapshot } from './types'
 import { readBrowserViewport } from './viewport'
 
 const VK_QUERY = '?vk_app_id=1&vk_user_id=7&vk_platform=mobile_android&vk_language=ru&sign=abc'
@@ -501,5 +501,397 @@ describe('viewport feature', () => {
     } finally {
       vi.unstubAllGlobals()
     }
+  })
+})
+
+describe('fullscreen feature', () => {
+  function fakeFullscreenDocument(
+    options: { enabled?: boolean; elementProperty?: 'present' | 'missing' | 'undefined'; document?: boolean } = {},
+  ) {
+    const listeners = new Set<() => void>()
+    const documentElement = { nodeName: 'HTML' } as unknown as Element
+    const appTarget = { nodeName: 'APP' } as unknown as Element
+    const other = { nodeName: 'OTHER' } as unknown as Element
+    const document: Record<string, unknown> = {
+      documentElement,
+      fullscreenEnabled: options.enabled ?? true,
+      fullscreenElement: null,
+      addEventListener(type: string, listener: () => void) {
+        if (type === 'fullscreenchange') listeners.add(listener)
+      },
+      removeEventListener(type: string, listener: () => void) {
+        if (type === 'fullscreenchange') listeners.delete(listener)
+      },
+    }
+    if (options.elementProperty === 'missing') delete document.fullscreenElement
+    else if (options.elementProperty === 'undefined') document.fullscreenElement = undefined
+    const env = fakeEnv({ globals: options.document === false ? {} : { document } })
+    return {
+      env,
+      documentElement,
+      appTarget,
+      other,
+      setFullscreen(element: Element | null, dispatch = true) {
+        document.fullscreenElement = element
+        if (dispatch) for (const listener of listeners) listener()
+      },
+      listenerCount: () => listeners.size,
+    }
+  }
+
+  function hostFullscreen(initial?: FullscreenSnapshot) {
+    let current = initial
+    const handlers = new Set<(value: FullscreenSnapshot | undefined) => void>()
+    const feature: FullscreenFeature = {
+      get: () => current,
+      subscribe(handler) {
+        handlers.add(handler)
+        return () => {
+          handlers.delete(handler)
+        }
+      },
+    }
+    return {
+      feature,
+      publish(value: FullscreenSnapshot | undefined) {
+        current = value
+        for (const handler of handlers) handler(current)
+      },
+      subscribers: () => handlers.size,
+    }
+  }
+
+  function hostPlatform(createFeatures: () => Partial<FeatureMap>) {
+    return definePlatform({
+      id: 'custom-fullscreen',
+      detect: () => true,
+      load: async () => ({
+        id: 'custom-fullscreen',
+        connect: async () => ({
+          launch: { platform: 'custom-fullscreen', os: 'web' as const },
+          features: createFeatures(),
+          native: {},
+        }),
+      }),
+    })
+  }
+
+  it('is absent before connect, without eligible sources, when disabled, and after dispose', async () => {
+    const browser = fakeFullscreenDocument()
+    const host = hostFullscreen({ fullscreen: false, scope: 'host-shell' })
+    const bridge = createBridge({
+      env: browser.env,
+      platforms: [hostPlatform(() => ({ fullscreen: host.feature }))],
+    })
+    expect(bridge.supports('fullscreen')).toBe(false)
+    expect(bridge.feature('fullscreen')).toBeUndefined()
+    expect(() => bridge.require('fullscreen')).toThrow(expect.objectContaining({ code: 'not_connected' }))
+    await bridge.connect()
+    expect(bridge.supports('fullscreen')).toBe(true)
+    expect(bridge.require('fullscreen').get()).toEqual({ fullscreen: false, scope: 'host-shell' })
+    expect(browser.listenerCount()).toBe(1)
+    bridge.dispose()
+    expect(browser.listenerCount()).toBe(0)
+    expect(bridge.feature('fullscreen')).toBeUndefined()
+
+    const headless = createBridge({ env: fakeEnv() })
+    await headless.connect()
+    expect(headless.supports('fullscreen')).toBe(false)
+    expect(headless.feature('fullscreen')).toBeUndefined()
+    headless.dispose()
+
+    const disabledBrowser = fakeFullscreenDocument()
+    const disabled = createBridge({
+      env: disabledBrowser.env,
+      platforms: [hostPlatform(() => ({ fullscreen: hostFullscreen().feature }))],
+      fullscreen: false,
+    })
+    await disabled.connect()
+    expect(disabled.supports('fullscreen')).toBe(false)
+    expect(disabled.feature('fullscreen')).toBeUndefined()
+    expect(disabledBrowser.listenerCount()).toBe(0)
+    disabled.dispose()
+  })
+
+  it('browser: uses documentElement by default, compares identity, notifies on fullscreenchange and cleans up', async () => {
+    const browser = fakeFullscreenDocument()
+    const bridge = createBridge({ env: browser.env })
+    await bridge.connect()
+    expect(bridge.supports('fullscreen')).toBe(true)
+    expect(browser.listenerCount()).toBe(1)
+    const feature = bridge.require('fullscreen')
+    const initial = feature.get()
+    expect(initial).toEqual({ fullscreen: false, scope: 'document-target' })
+    expect(feature.get()).toBe(initial)
+
+    const seen: Array<FullscreenSnapshot | undefined> = []
+    const off = feature.subscribe((value) => seen.push(value))
+    browser.setFullscreen(browser.documentElement)
+    expect(feature.get()).toEqual({ fullscreen: true, scope: 'document-target' })
+    const fullscreenSnapshot = feature.get()
+    expect(fullscreenSnapshot).not.toBe(initial)
+    browser.setFullscreen(browser.other)
+    expect(feature.get()).toEqual({ fullscreen: false, scope: 'document-target' })
+    expect(feature.get()).not.toBe(fullscreenSnapshot)
+    browser.setFullscreen(browser.other)
+    expect(seen).toEqual([
+      { fullscreen: true, scope: 'document-target' },
+      { fullscreen: false, scope: 'document-target' },
+    ])
+
+    off()
+    browser.setFullscreen(browser.documentElement)
+    expect(seen).toHaveLength(2)
+    expect(feature.get()).toEqual({ fullscreen: true, scope: 'document-target' })
+    bridge.dispose()
+    expect(browser.listenerCount()).toBe(0)
+  })
+
+  it('browser: honours a target resolver and reads an unresolved target later without fabricating false', async () => {
+    const resolved = fakeFullscreenDocument()
+    const resolveBrowserTarget = vi.fn((_document: Document) => resolved.appTarget)
+    const bridge = createBridge({ env: resolved.env, fullscreen: { resolveBrowserTarget } })
+    await bridge.connect()
+    expect(resolveBrowserTarget).toHaveBeenCalledWith(resolved.env.window?.document)
+    const feature = bridge.require('fullscreen')
+    resolved.setFullscreen(resolved.documentElement)
+    expect(feature.get()).toEqual({ fullscreen: false, scope: 'document-target' })
+    resolved.setFullscreen(resolved.appTarget)
+    expect(feature.get()).toEqual({ fullscreen: true, scope: 'document-target' })
+    bridge.dispose()
+
+    const browser = fakeFullscreenDocument()
+    browser.setFullscreen(browser.documentElement, false)
+    let target: Element | null = null
+    const unresolved = createBridge({
+      env: browser.env,
+      fullscreen: { resolveBrowserTarget: () => target },
+    })
+    await unresolved.connect()
+    expect(unresolved.supports('fullscreen')).toBe(true)
+    const pending = unresolved.require('fullscreen')
+    expect(pending.get()).toBeUndefined()
+    target = browser.documentElement
+    browser.setFullscreen(browser.documentElement)
+    expect(pending.get()).toEqual({ fullscreen: true, scope: 'document-target' })
+    unresolved.dispose()
+  })
+
+  it('treats missing or permission-blocked browser APIs as unknown rather than false', async () => {
+    for (const options of [
+      { enabled: false },
+      { elementProperty: 'missing' as const },
+      { elementProperty: 'undefined' as const },
+      { document: false },
+    ]) {
+      const browser = fakeFullscreenDocument(options)
+      const host = hostFullscreen()
+      const withHost = createBridge({
+        env: browser.env,
+        platforms: [hostPlatform(() => ({ fullscreen: host.feature }))],
+      })
+      await withHost.connect()
+      expect(withHost.supports('fullscreen')).toBe(true)
+      expect(withHost.require('fullscreen').get()).toBeUndefined()
+      expect(browser.listenerCount()).toBe(0)
+      withHost.dispose()
+
+      const browserOnly = createBridge({ env: browser.env })
+      await browserOnly.connect()
+      expect(browserOnly.supports('fullscreen')).toBe(false)
+      expect(browserOnly.feature('fullscreen')).toBeUndefined()
+      browserOnly.dispose()
+    }
+  })
+
+  it('applies host-first, host-only, browser-only and explicit false precedence', async () => {
+    const browser = fakeFullscreenDocument()
+    browser.setFullscreen(browser.documentElement, false)
+    const host = hostFullscreen()
+    const bridge = createBridge({
+      env: browser.env,
+      platforms: [hostPlatform(() => ({ fullscreen: host.feature }))],
+    })
+    await bridge.connect()
+    const feature = bridge.require('fullscreen')
+    expect(feature.get()).toEqual({ fullscreen: true, scope: 'document-target' })
+    host.publish({ fullscreen: false, scope: 'host-shell' })
+    expect(feature.get()).toEqual({ fullscreen: false, scope: 'host-shell' })
+    browser.setFullscreen(null)
+    expect(feature.get()).toEqual({ fullscreen: false, scope: 'host-shell' })
+    host.publish(undefined)
+    expect(feature.get()).toEqual({ fullscreen: false, scope: 'document-target' })
+    host.publish({ fullscreen: true, scope: 'host-shell' })
+    expect(feature.get()).toEqual({ fullscreen: true, scope: 'host-shell' })
+    bridge.dispose()
+
+    const hostOnlyBrowser = fakeFullscreenDocument()
+    hostOnlyBrowser.setFullscreen(hostOnlyBrowser.documentElement, false)
+    const hostOnlyHost = hostFullscreen()
+    const hostOnly = createBridge({
+      env: hostOnlyBrowser.env,
+      platforms: [hostPlatform(() => ({ fullscreen: hostOnlyHost.feature }))],
+      fullscreen: { policy: 'host-only' },
+    })
+    await hostOnly.connect()
+    const hostOnlyFeature = hostOnly.require('fullscreen')
+    expect(hostOnlyFeature.get()).toBeUndefined()
+    expect(hostOnlyBrowser.listenerCount()).toBe(0)
+    hostOnlyHost.publish({ fullscreen: false, scope: 'host-shell' })
+    expect(hostOnlyFeature.get()).toEqual({ fullscreen: false, scope: 'host-shell' })
+    hostOnly.dispose()
+
+    const noHostOnly = createBridge({ env: hostOnlyBrowser.env, fullscreen: { policy: 'host-only' } })
+    await noHostOnly.connect()
+    expect(noHostOnly.supports('fullscreen')).toBe(false)
+    noHostOnly.dispose()
+
+    const browserOnlyBrowser = fakeFullscreenDocument()
+    browserOnlyBrowser.setFullscreen(browserOnlyBrowser.documentElement, false)
+    const browserOnlyHost = hostFullscreen({ fullscreen: false, scope: 'host-shell' })
+    const browserOnly = createBridge({
+      env: browserOnlyBrowser.env,
+      platforms: [hostPlatform(() => ({ fullscreen: browserOnlyHost.feature }))],
+      fullscreen: { policy: 'browser-only' },
+    })
+    await browserOnly.connect()
+    expect(browserOnly.require('fullscreen').get()).toEqual({ fullscreen: true, scope: 'document-target' })
+    expect(browserOnlyHost.subscribers()).toBe(0)
+    browserOnlyHost.publish({ fullscreen: false, scope: 'host-shell' })
+    expect(browserOnly.require('fullscreen').get()).toEqual({ fullscreen: true, scope: 'document-target' })
+    browserOnly.dispose()
+
+    const blockedBrowser = fakeFullscreenDocument({ enabled: false })
+    const blockedHost = hostFullscreen({ fullscreen: false, scope: 'host-shell' })
+    const browserOnlyBlocked = createBridge({
+      env: blockedBrowser.env,
+      platforms: [hostPlatform(() => ({ fullscreen: blockedHost.feature }))],
+      fullscreen: { policy: 'browser-only' },
+    })
+    await browserOnlyBlocked.connect()
+    expect(browserOnlyBlocked.supports('fullscreen')).toBe(false)
+    expect(browserOnlyBlocked.feature('fullscreen')).toBeUndefined()
+    browserOnlyBlocked.dispose()
+  })
+
+  it('suppresses duplicates and notifies on scope, source and knownness changes with stable snapshots', async () => {
+    const browser = fakeFullscreenDocument()
+    const host = hostFullscreen()
+    const bridge = createBridge({
+      env: browser.env,
+      platforms: [hostPlatform(() => ({ fullscreen: host.feature }))],
+    })
+    await bridge.connect()
+    const feature = bridge.require('fullscreen')
+    const seen: Array<FullscreenSnapshot | undefined> = []
+    feature.subscribe((value) => seen.push(value))
+
+    const browserSnapshot = feature.get()
+    expect(browserSnapshot).toEqual({ fullscreen: false, scope: 'document-target' })
+    browser.setFullscreen(browser.other)
+    expect(seen).toEqual([])
+    expect(feature.get()).toBe(browserSnapshot)
+
+    host.publish({ fullscreen: false, scope: 'host-shell' })
+    expect(seen).toHaveLength(1)
+    expect(seen[0]).toEqual({ fullscreen: false, scope: 'host-shell' })
+    const hostFalse = feature.get()
+    expect(hostFalse).not.toBe(browserSnapshot)
+
+    host.publish({ fullscreen: false, scope: 'host-shell' })
+    expect(seen).toHaveLength(1)
+    expect(feature.get()).toBe(hostFalse)
+
+    host.publish({ fullscreen: false, scope: 'host-placement' })
+    expect(seen).toHaveLength(2)
+    expect(seen[1]).toEqual({ fullscreen: false, scope: 'host-placement' })
+    const placementFalse = feature.get()
+
+    host.publish({ fullscreen: true, scope: 'host-placement' })
+    expect(seen).toHaveLength(3)
+    expect(seen[2]).toEqual({ fullscreen: true, scope: 'host-placement' })
+
+    host.publish(undefined)
+    expect(seen).toHaveLength(4)
+    expect(seen[3]).toEqual({ fullscreen: false, scope: 'document-target' })
+    expect(feature.get()).not.toBe(placementFalse)
+
+    browser.setFullscreen(browser.documentElement)
+    expect(seen).toHaveLength(5)
+    expect(seen[4]).toEqual({ fullscreen: true, scope: 'document-target' })
+    bridge.dispose()
+  })
+
+  it('releases host and browser subscriptions on dispose, reconnect and stale sessions', async () => {
+    const browser = fakeFullscreenDocument()
+    const hosts: Array<ReturnType<typeof hostFullscreen>> = []
+    const platform = definePlatform({
+      id: 'gated-fullscreen',
+      detect: () => true,
+      load: async () => ({
+        id: 'gated-fullscreen',
+        connect: async () => {
+          const host = hostFullscreen({ fullscreen: false, scope: 'host-shell' })
+          hosts.push(host)
+          return {
+            launch: { platform: 'gated-fullscreen', os: 'web' as const },
+            features: { fullscreen: host.feature },
+            native: {},
+          }
+        },
+      }),
+    })
+    const bridge = createBridge({ env: browser.env, platforms: [platform] })
+    await bridge.connect()
+    expect(hosts[0]!.subscribers()).toBe(1)
+    expect(browser.listenerCount()).toBe(1)
+    bridge.dispose()
+    expect(hosts[0]!.subscribers()).toBe(0)
+    expect(browser.listenerCount()).toBe(0)
+    await bridge.connect()
+    expect(hosts).toHaveLength(2)
+    expect(hosts[0]!.subscribers()).toBe(0)
+    expect(hosts[1]!.subscribers()).toBe(1)
+    expect(browser.listenerCount()).toBe(1)
+    const feature = bridge.require('fullscreen')
+    hosts[1]!.publish({ fullscreen: true, scope: 'host-shell' })
+    expect(feature.get()).toEqual({ fullscreen: true, scope: 'host-shell' })
+    bridge.dispose()
+    expect(hosts[1]!.subscribers()).toBe(0)
+    expect(browser.listenerCount()).toBe(0)
+
+    let release!: () => void
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const disposed = vi.fn()
+    const staleHost = hostFullscreen({ fullscreen: false, scope: 'host-shell' })
+    const staleBrowser = fakeFullscreenDocument()
+    const slow = definePlatform({
+      id: 'slow-fullscreen',
+      detect: () => true,
+      load: async () => ({
+        id: 'slow-fullscreen',
+        connect: async () => {
+          await gate
+          return {
+            launch: { platform: 'slow-fullscreen', os: 'web' as const },
+            features: { fullscreen: staleHost.feature },
+            native: {},
+            dispose: disposed,
+          }
+        },
+      }),
+    })
+    const slowBridge = createBridge({ env: staleBrowser.env, platforms: [slow], fallback: false })
+    const pending = slowBridge.connect()
+    slowBridge.dispose()
+    await expect(pending).rejects.toMatchObject({ code: 'not_connected' })
+    release()
+    await flushMicrotasks()
+    await flushMicrotasks()
+    expect(disposed).toHaveBeenCalledTimes(1)
+    expect(staleHost.subscribers()).toBe(0)
+    expect(staleBrowser.listenerCount()).toBe(0)
   })
 })

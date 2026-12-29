@@ -1,6 +1,6 @@
 # ADR 0009: Fullscreen host-shell state stays platform-native
 
-Status: accepted (2026-12-29)
+Status: superseded by [ADR 0010](0010-scoped-fullscreen-state.md) (2026-12-29)
 
 Context: the 2026-12-28 Minis audit raised fullscreen as a possible universal capability.
 `AGENTS.md` and ADR 0004 require a `FeatureMap` entry to describe a concept that exists on at

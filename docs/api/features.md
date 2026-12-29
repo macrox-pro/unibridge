@@ -132,7 +132,55 @@ override option; consumers never detect the platform.
 
 Keyboard visibility is deferred: there is no universal keyboard feature in this slice, and no
 portable host visibility signal is documented. Telegram `hideKeyboard()` is a command, not a
-state read. Fullscreen likewise has no universal entry (Telegram Bot API 8.0+ only; see ADR
-0009, `docs/decisions/0009-fullscreen-host-shell.md`).
+state read.
+
+[Try in the playground](https://macrox-pro.github.io/unibridge/playground/?mock=telegram).
+
+## `fullscreen`
+
+`FeatureMap.fullscreen` is read-only state (`FullscreenFeature`): `get()` returns a
+`FullscreenSnapshot`
+(`Readonly<{ fullscreen: boolean; scope: 'host-shell' | 'host-placement' | 'document-target' }>`)
+or `undefined`; `subscribe(handler)` notifies when the boolean, scope or knownness changes and
+returns an unsubscribe. Equal boolean-and-scope readings are suppressed and snapshot identity
+is stable between changes. `undefined` means unknown, not `false`; the feature itself is
+absent when no eligible source exists. No enter/exit commands, controls or presenters are part
+of this contract.
+
+Configure sources through `createBridge({ fullscreen })` (`FullscreenOptions`):
+
+- `policy: 'host-first'` (default): an explicit host snapshot, including `false`, wins and never
+  triggers browser fallback; absent, unsupported or unknown host data may use the browser
+  target.
+- `policy: 'host-only'`: reads only the host source and never touches the DOM.
+- `policy: 'browser-only'`: ignores host readings and reads only the browser target.
+- `fullscreen: false`: removes the feature.
+
+Host adapters own their reading and scope; core composes precedence and cleanup without
+platform-ID branching. Consumers inspect `scope` instead of detecting the host:
+
+- Telegram (`host-shell`): Bot API >= 8.0 (`isVersionAtLeast('8.0')`) and a runtime boolean
+  `isFullscreen`; `fullscreenChanged` notifies and the listener is removed on `dispose()`.
+  The SDK's default `false` below 8.0 is not treated as an explicit reading, so browser
+  fallback can apply. `requestFullscreen()`, `exitFullscreen()` and `fullscreenFailed` remain
+  native/direct on `bridge.nativeOf('telegram')`.
+- VK (`host-placement`): `VKWebAppGetConfig` / `VKWebAppUpdateConfig` `integration` maps
+  `fullscreen` and `popup_fullscreen` to `true`, `content` and `popup` to `false`, and missing
+  or unrecognized values to unknown. The adapter subscribes before `VKWebAppInit`, protects
+  newer events from stale initial responses, and preserves the last reading when a partial
+  update omits `integration`. OK has no host reading.
+- Browser (`document-target`): compares identity with `document.fullscreenElement` against
+  the configured application target (`resolveBrowserTarget(document)`, defaulting to
+  `document.documentElement`) and listens to `fullscreenchange`. A missing or permission-blocked
+  Fullscreen API (`document.fullscreenEnabled !== true`), a missing `fullscreenElement` or an
+  unresolved target stays unknown (`undefined`) rather than fabricated `false`; an available
+  API with an unresolved target can become readable later. PWA display-mode is not DOM
+  fullscreen.
+- MAX has no documented host fullscreen source; it uses the browser fallback when policy and
+  browser capability allow it and reports unknown otherwise.
+
+React and Vue `useFullscreen` bindings expose the same state only. See ADR 0010
+(`docs/decisions/0010-scoped-fullscreen-state.md`), which supersedes ADR 0009
+(`docs/decisions/0009-fullscreen-host-shell.md`).
 
 [Try in the playground](https://macrox-pro.github.io/unibridge/playground/?mock=telegram).

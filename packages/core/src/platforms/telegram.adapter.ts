@@ -1,5 +1,6 @@
 import { assertDialog } from '../dialog'
 import { UnibridgeError } from '../errors'
+import { createFullscreenStore } from '../fullscreen'
 import { toLocation } from '../location'
 import { createStorage } from '../storage'
 import { mapTelegramThemeParams, type TelegramThemeParams } from '../theme'
@@ -12,6 +13,8 @@ import type {
   DialogFeature,
   Environment,
   FeatureMap,
+  FullscreenFeature,
+  FullscreenSnapshot,
   ImpactStyle,
   LaunchInfo,
   LocationFeature,
@@ -47,6 +50,7 @@ export interface TelegramWebApp {
   viewportHeight?: number
   viewportStableHeight?: number
   isExpanded?: boolean
+  isFullscreen?: boolean
   safeAreaInset: Insets
   contentSafeAreaInset: Insets
   isVersionAtLeast(version: string): boolean
@@ -294,6 +298,22 @@ function buildViewport(
   }
 }
 
+function buildFullscreen(webApp: TelegramWebApp): { feature: FullscreenFeature; dispose: () => void } {
+  const canListen = typeof webApp.onEvent === 'function' && typeof webApp.offEvent === 'function'
+  const read = (): FullscreenSnapshot | undefined =>
+    typeof webApp.isFullscreen === 'boolean' ? { fullscreen: webApp.isFullscreen, scope: 'host-shell' } : undefined
+  const store = createFullscreenStore(read())
+  const listener = () => store.set(read())
+  if (canListen) webApp.onEvent('fullscreenChanged', listener)
+  return {
+    feature: store.feature,
+    dispose() {
+      if (canListen) webApp.offEvent('fullscreenChanged', listener)
+      store.clear()
+    },
+  }
+}
+
 function buildLocation(manager: TelegramLocationManager): LocationFeature {
   let initTask: Promise<void> | undefined
   const ensureInited = () => {
@@ -402,12 +422,14 @@ function buildFeatures(
   }
   if (canListenEvents) webApp.onEvent('themeChanged', onThemeChanged)
   const viewport = buildViewport(webApp, env)
+  const fullscreen = webApp.isVersionAtLeast('8.0') ? buildFullscreen(webApp) : undefined
   // `window.Telegram.WebApp` is a page-global singleton: release the listeners so
   // createBridge/dispose cycles do not accumulate handlers.
   const dispose = () => {
     if (canListenEvents) webApp.offEvent('themeChanged', onThemeChanged)
     themeHandlers.clear()
     viewport.dispose()
+    fullscreen?.dispose()
   }
   const theme: ThemeFeature = {
     colorScheme: () => webApp.colorScheme,
@@ -432,6 +454,7 @@ function buildFeatures(
     theme,
   }
   if (viewport.feature) features.viewport = viewport.feature
+  if (fullscreen) features.fullscreen = fullscreen.feature
 
   if (webApp.isVersionAtLeast('6.1')) {
     features.haptics = {

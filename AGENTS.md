@@ -47,6 +47,7 @@ Never skip hooks or verification. Never commit or push without an explicit reque
 - Keep Node verification in `@unibridge/signed-payload` out of browser bundles. Keep that package free of runtime dependencies.
 - For shared behavior changes, check both React hooks and Vue composables for initial state, updates and disposal.
 - Universal types (`packages/core/src/types.ts`) describe concepts that exist on at least two platforms. Platform-only things go through `bridge.nativeOf(id)` (or untyped `bridge.native()`). Exception: `FeatureMap.dialog` is Telegram-only; other hosts share the dialog surface through `createControls` fallbacks (see ADR 0007 and `types.ts`).
+- When designing cross-platform capabilities, treat semantic differences as inputs to a source-aware contract: compare platform/library patterns and propose an implementable fallback/unknown model before recommending deferral; ask the owner only about unresolved public-contract choices.
 - A missing feature is `undefined` (`bridge.feature(name)`), never a silent no-op and never a thrown error. `bridge.require(name)` is the throwing variant.
 - Every platform adapter lives in `platforms/<id>.adapter.ts` and is loaded only through a dynamic `import()` in `platforms/<id>.ts`. Never import an adapter statically. (Exempted default: the browser fallback adapter in `platforms/browser.ts` is statically imported — see ADR 0008.) This keeps single-platform builds small.
 - Compile-time flags `__UNIBRIDGE_<ID>__` are read only in `platforms/index.ts`.

@@ -1,4 +1,5 @@
 import { createBridge, definePlatform, type Bridge, type CreateBridgeOptions } from '../bridge'
+import { createFullscreenStore } from '../fullscreen'
 import { createStorage } from '../storage'
 import type {
   AdapterSession,
@@ -7,6 +8,8 @@ import type {
   ColorScheme,
   ControlDrivers,
   FeatureMap,
+  FullscreenFeature,
+  FullscreenSnapshot,
   Insets,
   LaunchInfo,
   PlatformAdapter,
@@ -29,6 +32,14 @@ export const MOCK_HOST_MARKER = 'unibridge-mock-host-marker'
 
 export type MockPlatformId = PlatformId | 'browser'
 
+/** Raw mock host handle with the typed event helpers available on this identity. */
+export interface MockNative {
+  mock: true
+  marker: string
+  /** Publishes a mock host fullscreen reading on hosts with a mock host source. */
+  publishFullscreen?: (value: FullscreenSnapshot | undefined) => void
+}
+
 export interface MockBridgeOptions {
   platform: MockPlatformId
   /** For `platform: 'vk'`: `ok` sets `launch.extras.vk.client = 'ok'` and omits `location`. */
@@ -40,9 +51,11 @@ export interface MockBridgeOptions {
   safeArea?: SafeAreaLayers
   /** Deterministic initial viewport fixture; defaults to `{ width: 390, height: 844 }`. */
   viewport?: ViewportSnapshot
+  /** Deterministic initial host fullscreen fixture on Telegram and VK. */
+  fullscreen?: FullscreenSnapshot
   /** Extra / override feature entries merged into the mock FeatureMap. */
   features?: Partial<FeatureMap>
-  /** Forwarded to `createBridge` (env, sdkUrls). */
+  /** Forwarded to `createBridge` (env, sdkUrls, fullscreen). */
   bridge?: Omit<CreateBridgeOptions, 'platforms' | 'force' | 'fallback'>
 }
 
@@ -136,6 +149,19 @@ function viewportFeature(initial: ViewportSnapshot): MockViewportFeature {
   }
 }
 
+function fullscreenFeature(initial: FullscreenSnapshot): {
+  feature: FullscreenFeature
+  publish: (value: FullscreenSnapshot | undefined) => void
+} {
+  const store = createFullscreenStore(initial)
+  return {
+    feature: store.feature,
+    publish(value) {
+      store.set(value)
+    },
+  }
+}
+
 function baseLifecycle(): FeatureMap['lifecycle'] {
   return { ready: () => {}, close: () => {} }
 }
@@ -178,8 +204,12 @@ function buildSession(options: MockBridgeOptions): AdapterSession {
   }
 
   const drivers: ControlDrivers = {}
+  let publishFullscreen: MockNative['publishFullscreen']
 
   if (platform === 'telegram') {
+    const fullscreen = fullscreenFeature(options.fullscreen ?? { fullscreen: false, scope: 'host-shell' })
+    features.fullscreen = fullscreen.feature
+    publishFullscreen = fullscreen.publish
     features.backButton = backFeature()
     features.dialog = {
       alert: async () => {},
@@ -216,6 +246,9 @@ function buildSession(options: MockBridgeOptions): AdapterSession {
     features.haptics = { impact: () => {}, notification: () => {}, selection: () => {} }
     features.qr = { scan: async () => 'mock-qr' }
     if ((options.host ?? 'vk') !== 'ok') {
+      const fullscreen = fullscreenFeature(options.fullscreen ?? { fullscreen: false, scope: 'host-placement' })
+      features.fullscreen = fullscreen.feature
+      publishFullscreen = fullscreen.publish
       features.location = { get: async () => ({ lat: 55.75, lng: 37.62 }) }
       features.cloudStorage = memoryStorage()
       features.phone = { request: async () => ({ phone: '+10000000000' }) }
@@ -235,11 +268,16 @@ function buildSession(options: MockBridgeOptions): AdapterSession {
 
   Object.assign(features, options.features)
 
+  const native: MockNative = {
+    mock: true,
+    marker: MOCK_HOST_MARKER,
+    ...(publishFullscreen ? { publishFullscreen } : {}),
+  }
   return {
     launch,
     features,
     drivers: Object.keys(drivers).length > 0 ? drivers : undefined,
-    native: { mock: true, marker: MOCK_HOST_MARKER },
+    native,
   }
 }
 

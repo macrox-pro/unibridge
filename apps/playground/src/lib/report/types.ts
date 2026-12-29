@@ -28,6 +28,7 @@ const ALL_FEATURES: Record<FeatureName, true> = {
   location: true,
   safeArea: true,
   viewport: true,
+  fullscreen: true,
 }
 
 export const FEATURE_NAMES = Object.keys(ALL_FEATURES) as FeatureName[]

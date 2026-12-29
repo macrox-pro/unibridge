@@ -185,6 +185,7 @@ describe('buildVerificationReport', () => {
     expect(report.capabilities.phone).toBe('yes')
     expect(report.capabilities.qr).toBe('no')
     expect(report.capabilities.lifecycle).toBe('no')
+    expect(report.capabilities.fullscreen).toBe('no')
     expect(report.launch?.extras?.telegram?.chatType).toBe('private')
     expect(report.log[0]).toBe('[probed] lifecycle.ready: call returned')
     expect(report.log[1]).toBe('[ok] lifecycle.ready')
@@ -235,6 +236,22 @@ describe('buildVerificationReport', () => {
     const report = buildVerificationReport(snapshot({ ready: false, status: 'connecting', platform: null }), [])
     expect(report.capabilities.storage).toBe('pending')
     expect(report.checks.every((check) => check.disposition === 'pending')).toBe(true)
+  })
+
+  it('reports fullscreen as present, absent or pending in the typed capability map', () => {
+    const present = buildVerificationReport(
+      snapshot({ supports: (name) => name === 'links' || name === 'fullscreen' }),
+      [],
+    )
+    expect(present.capabilities.fullscreen).toBe('yes')
+    expect(present.capabilities.viewport).toBe('no')
+
+    const absent = buildVerificationReport(snapshot(), [])
+    expect(absent.capabilities.fullscreen).toBe('no')
+
+    const pending = buildVerificationReport(snapshot({ ready: false, status: 'connecting', platform: null }), [])
+    expect(pending.capabilities.fullscreen).toBe('pending')
+    expect(FEATURE_NAMES).toContain('fullscreen')
   })
 })
 

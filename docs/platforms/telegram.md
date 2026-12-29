@@ -22,7 +22,8 @@ Labels: `universal`, `nativeOf`, `not wrapped`.
 - `enableVerticalSwipes` / `disableVerticalSwipes` — nativeOf
 - `viewportHeight` + `viewportChanged` — universal — `viewport.get()` / `subscribe()`: current visible height drives `height`; intermediate and final events notify; listener is removed on `dispose()`. No documented minimum version, so runtime values/methods are validated
 - `viewportStableHeight` / `isExpanded` / `expand` — nativeOf — Telegram-only stable/expanded state (not in the universal `ViewportSnapshot`)
-- `isFullscreen` / `requestFullscreen` / `exitFullscreen` / `fullscreenChanged` / `fullscreenFailed` (Bot API >= 8.0) — nativeOf — Telegram-only fullscreen state/transitions; no universal entry (ADR 0009)
+- `isFullscreen` + `fullscreenChanged` (Bot API >= 8.0) — universal — `fullscreen` (`host-shell`): gated on `isVersionAtLeast('8.0')` and a runtime boolean so the SDK default `false` on older clients is not an explicit reading; `fullscreenChanged` notifies and the listener is removed on `dispose()`
+- `requestFullscreen` / `exitFullscreen` / `fullscreenFailed` (Bot API >= 8.0) — nativeOf — enter/exit commands and failure events stay direct/native outside the read-only universal state
 - `lockOrientation` / `unlockOrientation` — nativeOf
 - `setHeaderColor` / `setBackgroundColor` / `setBottomBarColor` — nativeOf
 - `hideKeyboard` — nativeOf — command only; not a keyboard visibility signal
@@ -60,10 +61,11 @@ Keyboard visibility is not a universal feature in this slice: `safeArea` is layo
 
 ## Events and data
 
-- `onEvent` / `offEvent` — used internally for theme, viewport, safe area and QR; not a universal feature
+- `onEvent` / `offEvent` — used internally for theme, viewport, fullscreen, safe area and QR; not a universal feature
 - `initData` / `initDataUnsafe` — universal — launch.user, startParam, signedPayload, extras.telegram
 - `colorScheme` + `themeChanged` — universal — `theme.colorScheme()` / `subscribe`
 - `viewportHeight` + `viewportChanged` — universal — `viewport.get()` / `subscribe()`; browser data supplies the width axis, and a missing/invalid host height falls back to browser data
+- `isFullscreen` + `fullscreenChanged` (>= 8.0) — universal — `fullscreen.get()` / `subscribe()` with scope `host-shell`; below 8.0 or with a missing/non-boolean value the host reading is unknown so browser fallback may apply; an explicit `false` wins and never falls back
 - `themeParams` — universal slots via `theme.colors()` (`bg_color` → `background`, …); raw object also on `nativeOf('telegram')`. Opt-in CSS: `theme={{ cssVars: true }}` → `--ub-theme-*` (custom prefix / per-platform names supported)
 - `version` / `platform` / `isVersionAtLeast` — used for feature gates
 
