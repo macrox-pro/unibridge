@@ -12,7 +12,7 @@ values fail `createBridge` with `invalid_argument`; adapters read the resolved v
 `AdapterContext.timeouts`. `verifySignedPayload` returns `malformed` instead of throwing for a
 payload that is not an object with a non-empty string `raw`. Missing VK `vk_ts` stays a
 documented lenient case (OK hosts omit it). The MAX adapter registers no host listeners, so
-only the SDK timeout applies to it.
+only the SDK timeout applies to it; its refusal mapping and forwarders gained tests.
 
 ## 2026-12-29: Fullscreen controls and transition lifecycle
 

@@ -292,6 +292,50 @@ describe('MAX adapter', () => {
     disabled.dispose()
   })
 
+  it('maps a refused contact and failed QR scans', async () => {
+    const { env, WebApp } = maxEnv('ios')
+    const bridge = createBridge({ env })
+    await bridge.connect()
+
+    WebApp.requestContact.mockRejectedValueOnce({ error: { code: 'refused' } })
+    await expect(bridge.require('phone').request()).rejects.toMatchObject({ code: 'user_declined' })
+    WebApp.requestContact.mockRejectedValueOnce(new Error('bridge failure'))
+    await expect(bridge.require('phone').request()).rejects.toMatchObject({ code: 'request_failed' })
+
+    WebApp.openCodeReader.mockResolvedValueOnce({ value: '' })
+    await expect(bridge.require('qr').scan()).rejects.toMatchObject({ code: 'user_declined' })
+    WebApp.openCodeReader.mockRejectedValueOnce(new Error('camera busy'))
+    await expect(bridge.require('qr').scan()).rejects.toMatchObject({ code: 'request_failed' })
+  })
+
+  it('forwards lifecycle, links, closing confirmation and the back button', async () => {
+    const { env, WebApp } = maxEnv('ios')
+    const bridge = createBridge({ env })
+    await bridge.connect()
+
+    bridge.require('lifecycle').ready()
+    bridge.require('lifecycle').close()
+    expect(WebApp.ready).toHaveBeenCalledOnce()
+    expect(WebApp.close).toHaveBeenCalledOnce()
+    bridge.require('links').openLink('https://example.com')
+    expect(WebApp.openLink).toHaveBeenCalledWith('https://example.com')
+    bridge.require('closingConfirmation').set(true)
+    bridge.require('closingConfirmation').set(false)
+    expect(WebApp.enableClosingConfirmation).toHaveBeenCalledOnce()
+    expect(WebApp.disableClosingConfirmation).toHaveBeenCalledOnce()
+
+    const back = bridge.require('backButton')
+    const pressed = vi.fn()
+    back.show()
+    const off = back.onClick(pressed)
+    expect(WebApp.BackButton.show).toHaveBeenCalledOnce()
+    expect(WebApp.BackButton.onClick).toHaveBeenCalledWith(pressed)
+    off()
+    expect(WebApp.BackButton.offClick).toHaveBeenCalledWith(pressed)
+    back.hide()
+    expect(WebApp.BackButton.hide).toHaveBeenCalledOnce()
+  })
+
   it('loads the SDK within timeouts.sdkLoadMs', async () => {
     // Load the adapter first: its dynamic import waits on real I/O that fake timers cannot advance.
     await import('./max.adapter')
