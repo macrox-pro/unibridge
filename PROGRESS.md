@@ -2,6 +2,17 @@
 
 Important project milestones only. Newest first.
 
+## 2026-12-28: Minis integration audit review
+
+Reviewed and revised `01-unibridge-audit.md` against current source, repository docs, and primary
+Telegram, MAX, and VK references. The audit now includes VK's runtime viewport config in web
+contexts, separates keyboard signals from viewport sizing, marks MAX vertical-swipe support
+unverified, and applies ADR 0007 as the current headless fallback boundary unless an owner-approved
+ADR changes it. Its backlog and cross-references were tightened and primary host references added.
+No product implementation or real-client checks were part of this review; `yarn verify` was not run.
+Next: settle Minis' viewport and keyboard contract and verify MAX swipe support before turning those
+candidate features into public API work.
+
 ## 2026-12-26: Build diagnostics
 
 The docs gate enforces 500 kB per JS chunk and 700 kB for the lazy Mermaid runtime and

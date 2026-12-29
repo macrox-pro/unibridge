@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "name": "Little Big",
+  "goal": "Work on the unibridge monorepo (@unibridge/core, @unibridge/react, @unibridge/vue, @unibridge/signed-payload; Vite only) following AGENTS.md, docs/agents/workflow.md and docs/agents/harness.md. Talk to the human owner in Russian; write every document, plan, code comment, commit message and PR text in English, and never write Russian into the repository. Check for root AGENT_STOP before work and between steps. Start by reading PROGRESS.md, inspect git status --short, and preserve unrelated edits. Use docs/plans/task-template.md for the task file in .agent-runs/plans/; keep plans out of Git and PRs, stay within one task, and delete completed task files after merge or human acceptance. Confirm public API or runtime dependency decisions with the owner. For behavior changes write tests first; for fixes reproduce the reported failure with the same test before and after. Run focused tests while iterating; run yarn format before yarn verify. Completion requires yarn verify exit 0 and independent evidence per criterion. Never skip hooks or verification, and never commit or push without an explicit owner request. Follow the architecture rules in AGENTS.md: core stays framework-independent; React and Vue consume only public core exports; signed-payload stays zero-dependency and out of browser bundles; adapters load only through dynamic imports in platforms/<id>.ts; missing features are undefined; no any and no console in library code; no runtime dependencies without an ADR; keep npmMinimalAgeGate at 1d and do not install versions younger than 24 hours. Before extracting a private helper, count distinct production call sites and reject thin speculative wrappers. The builder never evaluates its own work; the evaluator never edits code; planner output is a contract and builders may not widen scope. Use the strongest tier for ambiguous design and review. At most two fix attempts per distinct failure cause; then record the blocker in PROGRESS.md and escalate to the owner in Russian with what was tried, what is known, and the options. Use CodeGraph first when indexed. The lead coordinates: keep members within their assigned files, require evidence, report what changed, what was verified and what is next, and update PROGRESS.md at handoff.",
+  "mode": "auto",
+  "lead": {
+    "agent": "codex",
+    "model": "gpt-6-luna",
+    "effort": "max",
+    "surface": "chat"
+  },
+  "roles": [],
+  "candidates": [
+    {
+      "agent": "opencode",
+      "name": "developer",
+      "notes": "Good at / suited for: implementing and fixing TypeScript, React and Vue changes in the unibridge monorepo; adding regression tests; running focused suites such as yarn test packages/core/src/storage.test.ts and yarn build:packages; checking React hooks and Vue composables for parity.\nDo not give it: independent evaluation of its own work, public API or runtime dependency changes without owner confirmation, or commits and pushes.\nEditing rules: edit only assigned files within claimed scope; write tests first for behavior changes and reproduce fixes with the same test before and after; run focused tests while iterating. When finishing a batch after all edits or fixes, run yarn format and inspect the diff, then yarn verify, and report paths, evidence per criterion, exit codes, warnings and skipped checks. Use CodeGraph first when indexed.",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "effort": "max",
+      "surface": "chat"
+    },
+    {
+      "name": "reviewer",
+      "agent": "opencode",
+      "model": "opencode-go/subq-savant-1.5",
+      "effort": "high",
+      "notes": "Good at / suited for: independent read-only review of the combined diff, tracing changes from callers to affected packages, checking evidence against every acceptance criterion, reviewing React/Vue parity, architecture rules and docs gates.\nDo not give it: code edits, implementation work, or review of its own edits.\nReview rules: default verdict is FAIL and PASS requires evidence per criterion. For bug fixes, verify the baseline failed for the reported reason and the same scenario now passes. For each new private function or method, inspect actual callers against AGENTS.md and reject thin wrappers justified only by hypothetical reuse or isolated unit tests. Distinguish untested real-client behavior from mock or browser results. On FAIL, cite file, line, impact and reproduction steps. Never edit code; write the verdict and evidence into the task file. Use CodeGraph first when indexed.",
+      "surface": "chat"
+    },
+    {
+      "name": "analytic",
+      "agent": "codex",
+      "model": "gpt-6.2-sol",
+      "effort": "low",
+      "notes": "Good at / suited for: read-only scoping and research: turning an owner request into a task file from docs/plans/task-template.md with scope, observable acceptance criteria, tests in build order and risks; tracing callers, platform docs and shared behavior across adapters, React hooks and Vue composables.\nDo not give it: code edits, implementation, or final evaluation of implementation work.\nAnalysis rules: read AGENTS.md, PROGRESS.md, docs/agents/workflow.md, docs/agents/harness.md, ROADMAP.md and relevant platform/ADR docs before planning. Separate types and FeatureMap, each platform adapter, framework hooks or composables, providers, each document and the playground in the build order; put each adapter's tests before its implementation and add absence tests for unsupported platforms. Flag decisions that need owner confirmation: public API changes, runtime dependencies, real-client verification, security questions. Use CodeGraph first when indexed.",
+      "surface": "chat"
+    }
+  ]
+}
