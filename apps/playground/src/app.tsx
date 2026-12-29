@@ -18,6 +18,7 @@ import { BridgeLoading } from './components/bridge-loading'
 import { CapabilitiesPanel } from './components/capabilities-panel'
 import { HostControlsPanel } from './components/host-controls-panel'
 import { HostSwitcher } from './components/host-switcher'
+import { PresentationPanel } from './components/presentation-panel'
 import { ReportPanel } from './components/report-panel'
 import { ResultLog } from './components/result-log'
 import { SessionPanel } from './components/session-panel'
@@ -153,6 +154,7 @@ export function App() {
             onCopyLaunch={() => void copyText('copy launch JSON', JSON.stringify(launch ?? null, null, 2))}
             onCopyUserId={(id) => void copyText('copy user id', id)}
           />
+          <PresentationPanel />
           <ThemeColorsPanel />
         </>
       }

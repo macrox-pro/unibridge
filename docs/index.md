@@ -14,7 +14,7 @@ extensible to more platforms.
 | ------------------------------------------------------------------- | --------------------------------------- |
 | [Quick start](#quick-start) below                                   | Install, Vite plugin, and app snippets  |
 | [API reference](./api.md)                                           | Bridge, features, controls, helpers     |
-| [Playground](https://macrox-pro.github.io/unibridge/playground/)    | Live console; browser host switcher     |
+| [Playground](https://macrox-pro.github.io/unibridge/playground/)    | Live console; host switcher; live panel |
 | [Telegram check bot](https://t.me/unibridge_playground_bot)         | Opens the playground in Telegram        |
 | [Why unibridge](./conception.md)                                    | Product intent and non-goals            |
 | [How it works](./how-it-works.md)                                   | Runtime flow, detection, contracts      |
@@ -36,6 +36,17 @@ Open the [playground](https://macrox-pro.github.io/unibridge/playground/) in a b
 hosts without a cabinet: the host switcher (or `?mock=telegram|vk|ok|max|browser`) simulates
 Telegram, VK, OK, MAX, and a mock browser. It never activates inside a real Telegram, VK, OK,
 or MAX WebView. Details: [Manual verification](./platforms/manual-verification.md#browser-host-preview).
+
+The read-only
+[Viewport & fullscreen panel](https://macrox-pro.github.io/unibridge/playground/#viewport-fullscreen)
+shows live `useViewport()` dimensions in CSS pixels and the source-scoped `useFullscreen()`
+boolean plus scope, with distinct Pending, Unknown, and Unsupported readings. Use the
+[browser preview](https://macrox-pro.github.io/unibridge/playground/#viewport-fullscreen) for
+live resize and `document-target` fullscreen, or the
+[Telegram mock](https://macrox-pro.github.io/unibridge/playground/?mock=telegram#viewport-fullscreen)
+and [VK mock](https://macrox-pro.github.io/unibridge/playground/?mock=vk#viewport-fullscreen)
+for `host-shell` and `host-placement` fixtures. Feature semantics:
+[`viewport`](./api/features.md#viewport) and [`fullscreen`](./api/features.md#fullscreen).
 
 Install core and the React or Vue bindings:
 

@@ -4,9 +4,10 @@ Use one playground URL as the mini-app on every host. Do not create a separate a
 platform. Expected behaviour comes from [mapping.md](mapping.md); this document only says
 what to open, what to press, and how to report.
 
-The playground console is `apps/playground`: Session, Theme colors, Capabilities, Host
-controls, Actions, Result log, and Verification report (Checks and Raw JSON). On phone
-widths a sticky bar holds **Collect report**, then **Refresh report** and **Copy report**.
+The playground console is `apps/playground`: Preview host, Session, Viewport & fullscreen,
+Theme colors, Capabilities, Host controls, Actions, Result log, and Verification report
+(Checks and Raw JSON). On phone widths a sticky bar holds **Collect report**, then **Refresh
+report** and **Copy report**.
 
 ## Browser host preview
 
@@ -34,10 +35,13 @@ real host SDK. Use preview for UI work; use a real client for Pass / Fail on hos
 
 Automated unit tests, SSR tests and deterministic mocks (default fixture `390×844`; mock
 `publish`) cover the viewport contract, per-axis fallback precedence, subscription/cleanup and
-disposal guards. They do **not** prove real host timing or values. The playground Capabilities
-panel shows whether `viewport` is present; read live numbers with a `useViewport()` screen
-(React/Vue) or `bridge.require('viewport').get()`. The viewport rows in the host tables below
-stay pending until a human runs them in real clients.
+disposal guards. Playwright browser checks cover the playground's built-in read-only
+[Viewport & fullscreen panel](https://macrox-pro.github.io/unibridge/playground/#viewport-fullscreen):
+the `390 × 844` CSS px mock fixtures, browser resize updates, unknown readings, and responsive
+layout/readability at 375, 767, 768, 1024 and 1440 CSS px without horizontal overflow. They do
+**not** prove real host timing or values. Use the panel for live `useViewport()` dimensions in
+CSS pixels and the Capabilities card for feature presence; the viewport rows in the host
+tables below stay pending until a human runs them in real clients.
 
 Keyboard visibility is not part of the viewport checks: `safeArea` is a layout inset,
 `viewport` is size-only, and Telegram `hideKeyboard()` is a command. Fullscreen has separate
@@ -48,10 +52,14 @@ is not inferred from viewport size.
 
 Automated unit, SSR and deterministic mock tests cover the source-scoped `fullscreen` contract,
 host/browser precedence, policies, unknown/blocked APIs, listener cleanup and framework
-bindings. They do **not** prove real-client placement or event behavior. The playground
-Capabilities panel lists whether `fullscreen` is present (no visual controls are added); read
-live snapshots with a `useFullscreen()` screen (React/Vue), `bridge.require('fullscreen').get()`,
-or a mock preview event through `bridge.native().publishFullscreen(value)`. The fullscreen rows
+bindings. Playwright browser checks cover the playground panel's explicit `false` / `true`
+values, scope display, `Unknown` and `Unsupported` states, `document-target` `fullscreenchange`
+updates, and the Telegram/VK mock scopes; they do **not** prove real-client placement or event
+behavior. The built-in
+[Viewport & fullscreen panel](https://macrox-pro.github.io/unibridge/playground/#viewport-fullscreen)
+shows the boolean and scope from `useFullscreen()` with no controls; `Unknown` means the
+feature exists without a reading and `Unsupported` means no source is available. Mock hosts
+also accept `bridge.native().publishFullscreen(value)` in automated tests. The fullscreen rows
 in the host tables below stay pending until a human runs them in real clients. PWA display-mode
 is not DOM fullscreen and must remain independent of the `document-target` reading.
 
@@ -146,16 +154,19 @@ Quick check (no platform cabinets):
 3. Toggle main/secondary/back and the dialog control — expect `mode: fallback` UI on `browser`.
 4. With `viewport-fit=cover`, Session / CSS `--ub-safe-*` reflect `env(safe-area-inset-*)` on
    notched devices (zeros on desktop).
-5. Resize the browser window or DevTools responsive viewport on a `useViewport()` screen:
-   capability `viewport` is `yes` and `{ width, height }` follows the visible viewport
+5. Resize the browser window or DevTools responsive viewport and watch the built-in
+   Viewport & fullscreen panel (`#viewport-fullscreen`): capability `viewport` is `yes`, and
+   the panel shows the resolved width × height in CSS pixels and follows the visible viewport
    (`visualViewport` when it has valid dimensions, otherwise `innerWidth` / `innerHeight`)
    without a reload.
-6. On a `useFullscreen()` screen in a browser tab, request DOM fullscreen on the default
+6. In the same panel in a browser tab, request DOM fullscreen on the default
    `document.documentElement` (or a configured `resolveBrowserTarget`): capability `fullscreen`
-   is `yes`, scope is `document-target`, and the snapshot follows `fullscreenchange` plus
-   `document.fullscreenElement` identity. In an iframe without `allowfullscreen`, or when
-   `document.fullscreenEnabled === false`, the reading stays unknown (`undefined`) rather than
-   `false`. Installed PWA standalone display mode alone must not report `document-target` true.
+   is `yes`, the panel shows an explicit `true` or `false` with scope `document-target`, and
+   the boolean follows `fullscreenchange` plus `document.fullscreenElement` identity. In an
+   iframe without `allowfullscreen`, or when `document.fullscreenEnabled === false`, the panel
+   shows `Unknown` (feature present without a reading) or `Unsupported` (no source available),
+   never `false`. Installed PWA standalone display mode alone must not show `document-target`
+   `true`.
 7. From a production playground build, install from the browser menu (manifest + SW) and re-check
    fallbacks in standalone display mode.
 
@@ -217,29 +228,29 @@ can run this checklist without pointing a new bot at your own HTTPS URL.
 
 ### Checklist
 
-| Action                              | Expected (see mapping)                                                                                                                                                                                                                        | Pass | Fail | Notes |
-| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- | ---- | ----- |
-| Session platform                    | `telegram`                                                                                                                                                                                                                                    |      |      |       |
-| startParam                          | equals deep-link value                                                                                                                                                                                                                        |      |      |       |
-| Capabilities                        | storage / cloudStorage / secureStorage / dialog / qr / phone per Bot API version                                                                                                                                                              |      |      |       |
-| Ready                               | `[ok] lifecycle.ready`                                                                                                                                                                                                                        |      |      |       |
-| Open link                           | opens HTTPS page                                                                                                                                                                                                                              |      |      |       |
-| Open with Instant View              | does not throw; Instant View when client supports it                                                                                                                                                                                          |      |      |       |
-| Haptics                             | impact / notification / selection succeed on supported clients                                                                                                                                                                                |      |      |       |
-| Back button                         | off by default (Telegram shows ✕); Toggle back button → Back; press increments counter                                                                                                                                                        |      |      |       |
-| mainButton (native)                 | off by default; Toggle main button shows Telegram MainButton; rename without flicker                                                                                                                                                          |      |      |       |
-| secondaryButton (Bot API ≥ 7.10)    | Toggle secondary button shows SecondaryButton; below 7.10 uses fallback slot                                                                                                                                                                  |      |      |       |
-| Closing confirmation                | enable then try close (prompt when supported)                                                                                                                                                                                                 |      |      |       |
-| storage Set/Get/Remove              | works when capability `yes` (Bot API ≥ 9.0)                                                                                                                                                                                                   |      |      |       |
-| cloudStorage Set/Get/Remove         | works when capability `yes` (Bot API ≥ 6.9)                                                                                                                                                                                                   |      |      |       |
-| secureStorage Set/Get/Remove        | works when capability `yes` (Bot API ≥ 9.0)                                                                                                                                                                                                   |      |      |       |
-| Request phone                       | resolves `{}` or `[err user_declined]` (number goes to the bot)                                                                                                                                                                               |      |      |       |
-| Dialog alert / confirm / show       | native UI; confirm false is not an error                                                                                                                                                                                                      |      |      |       |
-| Controls dialog (useDialog)         | same as FeatureMap dialog while native; no window.alert                                                                                                                                                                                       |      |      |       |
-| Scan QR code                        | returns text or `user_declined`                                                                                                                                                                                                               |      |      |       |
-| safeArea (Bot API ≥ 8.0)            | capability `yes`; Session shows source/total insets                                                                                                                                                                                           |      |      |       |
-| viewport                            | capability `yes`; height follows visible area on drag/expand (intermediate and settled events); width matches visible width; stable/expanded state stays native                                                                               |      |      |       |
-| fullscreen (Bot API < 8.0 vs ≥ 8.0) | below 8.0 the SDK default `false` is not host state (browser fallback only); 8.0+ scope is `host-shell`, follows `fullscreenChanged`, and explicit `false` blocks browser fallback; enter/exit via `bridge.nativeOf('telegram')` stays direct |      |      |       |
+| Action                              | Expected (see mapping)                                                                                                                                                                                                                                                                     | Pass | Fail | Notes |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---- | ---- | ----- |
+| Session platform                    | `telegram`                                                                                                                                                                                                                                                                                 |      |      |       |
+| startParam                          | equals deep-link value                                                                                                                                                                                                                                                                     |      |      |       |
+| Capabilities                        | storage / cloudStorage / secureStorage / dialog / qr / phone per Bot API version                                                                                                                                                                                                           |      |      |       |
+| Ready                               | `[ok] lifecycle.ready`                                                                                                                                                                                                                                                                     |      |      |       |
+| Open link                           | opens HTTPS page                                                                                                                                                                                                                                                                           |      |      |       |
+| Open with Instant View              | does not throw; Instant View when client supports it                                                                                                                                                                                                                                       |      |      |       |
+| Haptics                             | impact / notification / selection succeed on supported clients                                                                                                                                                                                                                             |      |      |       |
+| Back button                         | off by default (Telegram shows ✕); Toggle back button → Back; press increments counter                                                                                                                                                                                                     |      |      |       |
+| mainButton (native)                 | off by default; Toggle main button shows Telegram MainButton; rename without flicker                                                                                                                                                                                                       |      |      |       |
+| secondaryButton (Bot API ≥ 7.10)    | Toggle secondary button shows SecondaryButton; below 7.10 uses fallback slot                                                                                                                                                                                                               |      |      |       |
+| Closing confirmation                | enable then try close (prompt when supported)                                                                                                                                                                                                                                              |      |      |       |
+| storage Set/Get/Remove              | works when capability `yes` (Bot API ≥ 9.0)                                                                                                                                                                                                                                                |      |      |       |
+| cloudStorage Set/Get/Remove         | works when capability `yes` (Bot API ≥ 6.9)                                                                                                                                                                                                                                                |      |      |       |
+| secureStorage Set/Get/Remove        | works when capability `yes` (Bot API ≥ 9.0)                                                                                                                                                                                                                                                |      |      |       |
+| Request phone                       | resolves `{}` or `[err user_declined]` (number goes to the bot)                                                                                                                                                                                                                            |      |      |       |
+| Dialog alert / confirm / show       | native UI; confirm false is not an error                                                                                                                                                                                                                                                   |      |      |       |
+| Controls dialog (useDialog)         | same as FeatureMap dialog while native; no window.alert                                                                                                                                                                                                                                    |      |      |       |
+| Scan QR code                        | returns text or `user_declined`                                                                                                                                                                                                                                                            |      |      |       |
+| safeArea (Bot API ≥ 8.0)            | capability `yes`; Session shows source/total insets                                                                                                                                                                                                                                        |      |      |       |
+| viewport                            | capability `yes`; Viewport & fullscreen panel shows width × height in CSS px; height follows visible area on drag/expand (intermediate and settled events); width matches visible width; stable/expanded state stays native                                                                |      |      |       |
+| fullscreen (Bot API < 8.0 vs ≥ 8.0) | below 8.0 the SDK default `false` is not host state (browser fallback only); 8.0+ panel shows explicit `true`/`false` with scope `host-shell`, follows `fullscreenChanged`, and explicit `false` blocks browser fallback; enter/exit via `bridge.nativeOf('telegram')` stays native/direct |      |      |       |
 
 ---
 
@@ -252,23 +263,23 @@ can run this checklist without pointing a new bot at your own HTTPS URL.
 
 ### Checklist
 
-| Action                   | Expected (see mapping)                                                                                                                                                                                                                           | Pass | Fail | Notes |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---- | ---- | ----- |
-| Session platform         | `vk`                                                                                                                                                                                                                                             |      |      |       |
-| extras.vk.client         | `vk`                                                                                                                                                                                                                                             |      |      |       |
-| cloudStorage             | capability `yes`; Set/Get/Remove work                                                                                                                                                                                                            |      |      |       |
-| storage / secureStorage  | capability `no`                                                                                                                                                                                                                                  |      |      |       |
-| phone                    | returns `phone` + proof or `user_declined`                                                                                                                                                                                                       |      |      |       |
-| haptics                  | works when host supports Taptic; rigid/soft mapped                                                                                                                                                                                               |      |      |       |
-| qr                       | works when capability `yes`                                                                                                                                                                                                                      |      |      |       |
-| dialog                   | capability `no`                                                                                                                                                                                                                                  |      |      |       |
-| fallback mainButton      | Toggle main button shows playground fallback button                                                                                                                                                                                              |      |      |       |
-| fallback secondaryButton | Toggle secondary button shows fallback button                                                                                                                                                                                                    |      |      |       |
-| fallback dialog          | Controls dialog alert shows provider overlay                                                                                                                                                                                                     |      |      |       |
-| theme                    | follows VK appearance when config events fire                                                                                                                                                                                                    |      |      |       |
-| safeArea (iOS)           | capability `yes` after inset event; Session total                                                                                                                                                                                                |      |      |       |
-| viewport (web)           | capability `yes`; matches visible web viewport from `VKWebAppGetConfig` / `VKWebAppUpdateConfig`; browser resize updates where config events fire                                                                                                |      |      |       |
-| fullscreen               | capability `yes`; scope `host-placement`; `integration` `fullscreen`/`popup_fullscreen` → true, `content`/`popup` → false, missing/unrecognized → unknown; partial updates preserve the last reading and placement changes follow runtime events |      |      |       |
+| Action                   | Expected (see mapping)                                                                                                                                                                                                                                                                      | Pass | Fail | Notes |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- | ---- | ----- |
+| Session platform         | `vk`                                                                                                                                                                                                                                                                                        |      |      |       |
+| extras.vk.client         | `vk`                                                                                                                                                                                                                                                                                        |      |      |       |
+| cloudStorage             | capability `yes`; Set/Get/Remove work                                                                                                                                                                                                                                                       |      |      |       |
+| storage / secureStorage  | capability `no`                                                                                                                                                                                                                                                                             |      |      |       |
+| phone                    | returns `phone` + proof or `user_declined`                                                                                                                                                                                                                                                  |      |      |       |
+| haptics                  | works when host supports Taptic; rigid/soft mapped                                                                                                                                                                                                                                          |      |      |       |
+| qr                       | works when capability `yes`                                                                                                                                                                                                                                                                 |      |      |       |
+| dialog                   | capability `no`                                                                                                                                                                                                                                                                             |      |      |       |
+| fallback mainButton      | Toggle main button shows playground fallback button                                                                                                                                                                                                                                         |      |      |       |
+| fallback secondaryButton | Toggle secondary button shows fallback button                                                                                                                                                                                                                                               |      |      |       |
+| fallback dialog          | Controls dialog alert shows provider overlay                                                                                                                                                                                                                                                |      |      |       |
+| theme                    | follows VK appearance when config events fire                                                                                                                                                                                                                                               |      |      |       |
+| safeArea (iOS)           | capability `yes` after inset event; Session total                                                                                                                                                                                                                                           |      |      |       |
+| viewport (web)           | capability `yes`; Viewport & fullscreen panel shows width × height in CSS px; matches visible web viewport from `VKWebAppGetConfig` / `VKWebAppUpdateConfig`; browser resize updates where config events fire                                                                               |      |      |       |
+| fullscreen               | capability `yes`; panel shows explicit `true`/`false` with scope `host-placement`; `integration` `fullscreen`/`popup_fullscreen` → true, `content`/`popup` → false, missing/unrecognized → `Unknown`; partial updates preserve the last reading and placement changes follow runtime events |      |      |       |
 
 ---
 
@@ -281,17 +292,17 @@ can run this checklist without pointing a new bot at your own HTTPS URL.
 
 ### Checklist
 
-| Action           | Expected (see mapping)                                                                                                                                   | Pass | Fail | Notes |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- | ---- | ----- |
-| Session platform | `vk`                                                                                                                                                     |      |      |       |
-| extras.vk.client | `ok`                                                                                                                                                     |      |      |       |
-| cloudStorage     | capability `no`                                                                                                                                          |      |      |       |
-| phone            | capability `no`                                                                                                                                          |      |      |       |
-| theme            | follows system scheme                                                                                                                                    |      |      |       |
-| haptics          | `yes` on iOS when host supports Taptic; `no` on Android                                                                                                  |      |      |       |
-| qr               | same rule as VK (`supports` OpenCodeReader)                                                                                                              |      |      |       |
-| viewport         | capability `yes`; matches visible viewport (browser fallback when OK config has no dimensions)                                                           |      |      |       |
-| fullscreen       | no host reading; capability follows browser `document-target` fallback when the Fullscreen API is available (host-shaped integration events are ignored) |      |      |       |
+| Action           | Expected (see mapping)                                                                                                                                                                                                     | Pass | Fail | Notes |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- | ---- | ----- |
+| Session platform | `vk`                                                                                                                                                                                                                       |      |      |       |
+| extras.vk.client | `ok`                                                                                                                                                                                                                       |      |      |       |
+| cloudStorage     | capability `no`                                                                                                                                                                                                            |      |      |       |
+| phone            | capability `no`                                                                                                                                                                                                            |      |      |       |
+| theme            | follows system scheme                                                                                                                                                                                                      |      |      |       |
+| haptics          | `yes` on iOS when host supports Taptic; `no` on Android                                                                                                                                                                    |      |      |       |
+| qr               | same rule as VK (`supports` OpenCodeReader)                                                                                                                                                                                |      |      |       |
+| viewport         | capability `yes`; Viewport & fullscreen panel shows width × height in CSS px and matches the visible viewport (browser fallback when OK config has no dimensions)                                                          |      |      |       |
+| fullscreen       | no host reading; panel shows browser `document-target` fallback when the Fullscreen API is available, or `Unknown`/`Unsupported` when the source has no reading or is missing (host-shaped integration events are ignored) |      |      |       |
 
 ---
 
@@ -304,19 +315,19 @@ can run this checklist without pointing a new bot at your own HTTPS URL.
 
 ### Checklist
 
-| Action                                   | Expected (see mapping)                                                                                                                                                 | Pass | Fail | Notes |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- | ---- | ----- |
-| Session platform                         | `max`                                                                                                                                                                  |      |      |       |
-| storage / secureStorage / haptics        | `yes` on mobile; `no` on desktop/web                                                                                                                                   |      |      |       |
-| qr                                       | Scan works (host defaults; MAX may offer file pick)                                                                                                                    |      |      |       |
-| phone                                    | returns `phone` + proof fields or `user_declined`                                                                                                                      |      |      |       |
-| dialog                                   | capability `no`                                                                                                                                                        |      |      |       |
-| native backButton                        | Toggle back button on; press increments; mode `native`                                                                                                                 |      |      |       |
-| fallback main/secondary/dialog           | Toggle buttons + Controls dialog use fallback UI                                                                                                                       |      |      |       |
-| Haptic impact without vibration fallback | succeeds on mobile with `disableVibrationFallback`                                                                                                                     |      |      |       |
-| closingConfirmation                      | present                                                                                                                                                                |      |      |       |
-| viewport                                 | capability `yes`; async snapshot matches viewport on open; rotate/resize: record whether values update live or only after reload/relaunch (no documented resize event) |      |      |       |
-| fullscreen                               | no host reading; capability follows browser `document-target` fallback when available; blocked/missing Fullscreen API stays unknown rather than false                  |      |      |       |
+| Action                                   | Expected (see mapping)                                                                                                                                                                                                         | Pass | Fail | Notes |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---- | ---- | ----- |
+| Session platform                         | `max`                                                                                                                                                                                                                          |      |      |       |
+| storage / secureStorage / haptics        | `yes` on mobile; `no` on desktop/web                                                                                                                                                                                           |      |      |       |
+| qr                                       | Scan works (host defaults; MAX may offer file pick)                                                                                                                                                                            |      |      |       |
+| phone                                    | returns `phone` + proof fields or `user_declined`                                                                                                                                                                              |      |      |       |
+| dialog                                   | capability `no`                                                                                                                                                                                                                |      |      |       |
+| native backButton                        | Toggle back button on; press increments; mode `native`                                                                                                                                                                         |      |      |       |
+| fallback main/secondary/dialog           | Toggle buttons + Controls dialog use fallback UI                                                                                                                                                                               |      |      |       |
+| Haptic impact without vibration fallback | succeeds on mobile with `disableVibrationFallback`                                                                                                                                                                             |      |      |       |
+| closingConfirmation                      | present                                                                                                                                                                                                                        |      |      |       |
+| viewport                                 | capability `yes`; Viewport & fullscreen panel shows the async snapshot in CSS px and matches the viewport on open; rotate/resize: record whether values update live or only after reload/relaunch (no documented resize event) |      |      |       |
+| fullscreen                               | no host reading; panel shows browser `document-target` fallback when available; blocked/missing Fullscreen API shows `Unknown` or `Unsupported`, never `false`                                                                 |      |      |       |
 
 ---
 

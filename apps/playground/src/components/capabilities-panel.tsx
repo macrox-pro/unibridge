@@ -19,14 +19,18 @@ export function CapabilitiesPanel(props: { bridge: Bridge; ready: boolean }) {
         </Badge>
       }
     >
-      <ul data-testid="capabilities" className={cn('grid grid-cols-1 sm:grid-cols-2', controlGap)}>
+      <ul
+        data-testid="capabilities"
+        className={cn('grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))]', controlGap)}
+      >
         {FEATURE_NAMES.map((name: FeatureName) => {
           const mark: CapabilityMark = props.ready ? (props.bridge.supports(name) ? 'yes' : 'no') : 'pending'
           return (
             <li
               key={name}
+              data-testid="capability-tile"
               className={cn(
-                'flex items-center gap-2 rounded-lg border px-3 py-2 font-mono text-xs',
+                'flex min-w-0 items-start gap-2 rounded-lg border px-3 py-2 font-mono text-xs',
                 mark === 'yes' &&
                   'border-emerald-200 bg-emerald-50/80 text-emerald-900 dark:border-emerald-900/70 dark:bg-emerald-950/50 dark:text-emerald-200',
                 mark === 'no' &&
@@ -38,13 +42,13 @@ export function CapabilitiesPanel(props: { bridge: Bridge; ready: boolean }) {
               <span
                 aria-hidden="true"
                 className={cn(
-                  'h-2 w-2 shrink-0 rounded-full',
+                  'mt-1 h-2 w-2 shrink-0 rounded-full',
                   mark === 'yes' && 'bg-emerald-500 dark:bg-emerald-400',
                   mark === 'no' && 'bg-mist-300 dark:bg-mist-700',
                   mark === 'pending' && 'bg-amber-400',
                 )}
               />
-              <span className="truncate">
+              <span data-testid="capability-label" className="wrap-break-word min-w-0 flex-1">
                 {name}: <b className="font-semibold">{mark === 'pending' ? '…' : mark}</b>
               </span>
             </li>
