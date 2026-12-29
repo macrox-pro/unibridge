@@ -1,23 +1,23 @@
 # Core API
 
-`@unibridge/core` is the framework-free bridge. Features live on [Features](./features.md).
-React and Vue bindings are on [React](./react.md) and [Vue](./vue.md).
+`@unibridge/core` provides the framework-free bridge. See [Features](./features.md) for the
+capability API and [React](./react.md) or [Vue](./vue.md) for framework bindings.
 
 ## `createBridge(options?)`
 
-Creates a bridge: detects the platform, loads its adapter lazily, exposes an immutable state
-store shaped for `useSyncExternalStore`.
+Creates a bridge. Call `connect()` to detect the mini-app host and initialize its adapter. The
+bridge then exposes launch data and the features available on that host.
 
-| Option       | Type                         | Meaning                                                                                                                                                                                                                                                                                                                   |
-| ------------ | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `platforms`  | `PlatformDefinition[]`       | Detection list in priority order; defaults to the built-ins of this build                                                                                                                                                                                                                                                 |
-| `fallback`   | `boolean` (default `true`)   | Use the browser adapter when nothing is detected                                                                                                                                                                                                                                                                          |
-| `force`      | `AnyPlatformId`              | Skip detection. An id missing from `platforms` fails with `platform_not_detected`                                                                                                                                                                                                                                         |
-| `sdkUrls`    | `SdkUrls`                    | Override SDK script URLs; `false` means the page already loads the script                                                                                                                                                                                                                                                 |
-| `env`        | `Environment`                | Custom environment (tests) — build one with `createEnvironment(window?)`, which snapshots `window`, `rawSearch`, `rawHash`, parsed `search` / `hash`, and `sessionStorage`                                                                                                                                                |
-| `fullscreen` | `false \| FullscreenOptions` | Source-scoped fullscreen state and optional controls. Omitted means `host-first` with browser fallback; `false` removes `FeatureMap.fullscreen`. `FullscreenOptions`: `policy?: 'host-first' \| 'host-only' \| 'browser-only'` (default `'host-first'`), `resolveBrowserTarget?: (document: Document) => Element \| null` |
+| Option       | Type                         | Meaning                                                                                                                                                                    |
+| ------------ | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `platforms`  | `PlatformDefinition[]`       | Detection list in priority order; defaults to the built-ins of this build                                                                                                  |
+| `fallback`   | `boolean` (default `true`)   | Use the browser adapter when nothing is detected                                                                                                                           |
+| `force`      | `AnyPlatformId`              | Skip detection. An id missing from `platforms` fails with `platform_not_detected`                                                                                          |
+| `sdkUrls`    | `SdkUrls`                    | Override SDK script URLs; `false` means the page already loads the script                                                                                                  |
+| `env`        | `Environment`                | Custom environment (tests) — build one with `createEnvironment(window?)`, which snapshots `window`, `rawSearch`, `rawHash`, parsed `search` / `hash`, and `sessionStorage` |
+| `fullscreen` | `false \| FullscreenOptions` | Configure the [fullscreen feature](./features.md#fullscreen), or pass `false` to remove it                                                                                 |
 
-`resolveBrowserTarget(document)` resolves the application element compared by identity with `document.fullscreenElement`; it defaults to `document.documentElement`, and returning `null` keeps the target unresolved until it can be read. With an eligible browser document, candidate controls remain available while the target is unresolved; an operation rejects with `unsupported_feature` until the target and concrete API are available. Under `host-first`, a true snapshot makes `request()` idempotent and routes `exit()` to that snapshot's source; with no active source, commands prefer host controls and fall back to browser controls. A read-only host placement cannot be exited through the browser API. For state, a true host reading wins; a true browser-target reading is reported as `document-target`; otherwise a known host reading is preferred. `host-only` never reads or calls the DOM, `browser-only` ignores host readings and controls, and missing or permission-blocked Fullscreen APIs stay unknown rather than `false`. Browser `request()` must be called from a user gesture. See [Features](./features.md#fullscreen).
+Use `FullscreenOptions` to choose the host or browser source and, if needed, the element tracked by the browser Fullscreen API. The [fullscreen feature guide](./features.md#fullscreen) explains the policies and when each control is available.
 
 ## `Bridge`
 
@@ -76,12 +76,11 @@ with `request_failed`; `attach()` / `detach()` manage the bridge subscription (S
 - `syncThemeCss(bridge, target, options?)` writes host colors as CSS custom properties and
   returns an unbind function; `resolveThemeCssNames(platform, options?)` takes a platform id
   (or `null` / `undefined`) and resolves names; `true` → `--ub-theme-*`, or
-  `{ prefix, vars, platforms }`. Source: `packages/core/src/theme.ts`.
+  `{ prefix, vars, platforms }`.
 - `resolveSafeArea({ host, override, css })` layers override → host → CSS `env()`;
   `readCssSafeArea(win?)` reads `env(safe-area-inset-*)` from a `Window` and returns
   `undefined` without a window/document; `syncSafeAreaCss(bridge, target, insets?)` writes
   `--ub-safe-*` and unbinds; `ZERO_INSETS`, `clampVkInsets` are exposed for custom resolvers.
-  Source: `packages/core/src/safe-area.ts`.
 - `mapTelegramThemeParams(params)` maps a Telegram `themeParams` object onto the universal
   slots; `TELEGRAM_THEME_PARAM_SLOTS` and `THEME_COLOR_SLOTS` list the slot names.
 
@@ -93,7 +92,7 @@ with `request_failed`; `attach()` / `detach()` manage the bridge subscription (S
   accepted.
 - `readBrowserViewport(win?)` reads `window.visualViewport` when both dimensions are usable,
   otherwise `window.innerWidth` / `window.innerHeight`; it returns `undefined` without a
-  window or valid pair. Source: `packages/core/src/viewport.ts`.
+  window or valid pair.
 
 ## Storage helpers
 
@@ -101,8 +100,7 @@ with `request_failed`; `attach()` / `detach()` manage the bridge subscription (S
 (`maxKeyLength`, `keyPattern`, `maxValueSize` / `valueUnit`) and applies `emptyValueIsAbsent`
 on read. `maxKeys` and `maxTotalBytes` are recorded on `limits` for the caller; the host
 enforces those two. Violations of the checked fields reject with `invalid_argument` before
-any host call. Source: `packages/core/src/storage.ts` and the comments on `StorageLimits` in
-`packages/core/src/types.ts`.
+any host call.
 `assertDialog(request)` and `assertShareRequest(request)` validate the corresponding payloads.
 
 ## `@unibridge/core/vite`
@@ -126,6 +124,5 @@ use the typed `bridge.native<MockNative>().publishFullscreen(value)` helper, acc
 snapshots or `undefined` for unknown (`MockNative` is exported from `@unibridge/core/mock`).
 `bridge` is forwarded to `createBridge` (`env`, `sdkUrls`, `fullscreen`). There
 is no `query` option. The playground host switcher and `?mock=` URL flag are playground UI,
-not a `createMockBridge` option (`apps/playground/src/main.tsx`). Mock `browser` has no
-mini-app user. Telegram mock includes `phone` (`request()` resolves `{}`) and `qr`
-(`scan()` returns `mock-qr`). Source: `packages/core/src/mock/index.ts`.
+not a `createMockBridge` option. Mock `browser` has no mini-app user. Telegram mock includes
+`phone` (`request()` resolves `{}`) and `qr` (`scan()` returns `mock-qr`).

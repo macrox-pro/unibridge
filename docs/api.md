@@ -1,9 +1,7 @@
 # API reference
 
-Canonical reference for the public API. When code and these pages disagree, fix the code or
-the matching page in the same change. `packages/core/src/docs-coverage.test.ts` fails when a
-value export of `@unibridge/core` is missing from this set, and when selected public
-signatures drift from the implementation.
+Canonical reference for the public API. It describes the types, features and framework bindings
+available to applications using unibridge.
 
 | Page                                      | What it covers                                                                      |
 | ----------------------------------------- | ----------------------------------------------------------------------------------- |

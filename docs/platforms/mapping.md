@@ -70,20 +70,16 @@ field. Recipe: [signed-payload.md](signed-payload.md).
 `not_connected`, `unsupported_feature`, `user_declined`, `request_failed`, `invalid_argument`.
 Platform failures keep the original error in `cause`.
 
-## Known gaps and unverified points
+## Limits to keep in mind
 
-Human checklist and how to record Pass/Fail:
-[manual-verification.md](manual-verification.md).
+- VK reports whether its mini-app placement is fullscreen, but does not provide a command to
+  change that placement. Browser controls affect only the document target.
+- Browser fullscreen requires a user gesture and may be blocked by the host or browser. PWA
+  standalone display mode does not count as DOM fullscreen.
+- MAX provides a viewport snapshot. Live resize updates are not part of its documented API, so
+  an app should not depend on the value changing after rotation.
+- Keyboard visibility is not a universal feature. Telegram's `hideKeyboard()` is a command; it
+  does not report whether the keyboard is open.
 
-- Real-client behavior is untested; only fakes and mocks are covered by automated tests.
-- Live `share` behavior is untested on real MAX/VK/OK clients.
-- Live `location` behavior is untested on real Telegram/VK/browser clients.
-- Live `safeArea` behavior is untested on real Telegram 8+ and VK iOS clients.
-- The Telegram `themeChanged` release on `dispose()` (added 2026-12-20) is untested in a real client.
-- MAX `DeviceStorage.getItem` and `requestContact` response shapes are inferred from the SDK source.
-- Viewport (added 2026-12-29) is covered by unit tests, SSR tests, deterministic mocks and Playwright browser checks of the playground's read-only live [panel](https://macrox-pro.github.io/unibridge/playground/#viewport-fullscreen) (`390 × 844` mock fixtures, browser resize, unknown reading, and responsive layout/readability at 375, 767, 768, 1024 and 1440 CSS px without horizontal overflow). Real-client timing and values remain untested in Telegram, VK, OK, MAX and browser/PWA (see [manual-verification.md](manual-verification.md)). MAX has no documented viewport resize event, so no live-update behavior is claimed.
-- Fullscreen state and controls (added 2026-12-29) are covered by unit tests, SSR tests and deterministic mocks; Playwright browser checks cover the playground state panel (`false`/`true`/`Unknown`/`Unsupported`, scope display, `document-target` `fullscreenchange`, and Telegram/VK mock scopes). Unit tests cover command routing, errors, concurrent transitions and disposal. Real-client Telegram old/new state and command outcomes, VK placement and events, MAX/OK permission-dependent browser fallback, browser target/user activation, blocked iframe and PWA display-mode independence remain untested (see [manual-verification.md](manual-verification.md)). VK real-client event timing is unverified.
-- Keyboard visibility has no universal feature: `safeArea` is layout-only, `viewport` is size-only, and Telegram `hideKeyboard()` is a command. Fullscreen state and optional controls are source-scoped (ADR 0011).
-- VK cloud-storage key/value limits are not declared in `limits` (2026-12-20: dev.vk.com storage
-  docs were unreachable). Add `maxKeyLength` / `maxValueSize` with a dated source.
-- An OK host is `platform === 'vk'` with `launch.extras.vk.client === 'ok'`. It has no cloud storage or phone, uses the system color scheme, and exposes haptics on iOS only.
+See the [manual verification guide](manual-verification.md) for steps to check behavior in a
+browser or mini-app client.

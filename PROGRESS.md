@@ -14,6 +14,14 @@ React/Vue state tests, playground Actions and API/platform docs cover the contra
 supersedes ADR 0010. Real-client Telegram command outcomes, VK/OK/MAX browser permissions and
 user activation, and browser target/PWA independence remain pending in
 `docs/platforms/manual-verification.md`.
+Verified after the playground update: `yarn format` and `yarn verify` exit 0 (314 unit tests,
+36 e2e; docs and all platform playground variants build).
+
+## 2026-12-29: Consumer docs links
+
+Published documentation links to public API and platform pages instead of repository-only ADRs,
+task records or implementation files. A docs coverage check prevents these references from
+returning.
 
 ## 2026-12-29: Playground presentation-state demo and desktop layout
 

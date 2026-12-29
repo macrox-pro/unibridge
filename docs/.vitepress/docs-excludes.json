@@ -1,0 +1,4 @@
+{
+  "internalDirectories": ["agents", "decisions", "plans"],
+  "internalFiles": ["release.md"]
+}

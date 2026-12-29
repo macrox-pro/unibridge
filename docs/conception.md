@@ -1,7 +1,7 @@
 # Why unibridge
 
-This page is the consumer view of [CONCEPTION.md](https://github.com/macrox-pro/unibridge/blob/main/CONCEPTION.md).
-The repository file also covers how the project is developed and the v0 success criteria.
+This guide explains what unibridge offers to application developers and where its public API
+ends.
 
 ## Problem
 

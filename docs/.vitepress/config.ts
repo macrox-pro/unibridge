@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import type { Plugin } from 'vite'
 import { defineConfig } from 'vitepress'
 import { buildInfo } from '../../scripts/build-info.mjs'
+import docsExcludes from './docs-excludes.json'
 
 /** Path prefix of the published site; `scripts/build-pages.mjs` passes the same value. */
 const siteBase = process.env.UNIBRIDGE_SITE_BASE ?? '/unibridge/'
@@ -61,7 +62,10 @@ export default defineConfig({
   lastUpdated: true,
   // Keep maintainer materials in the git tree; do not publish them on Pages.
   // plans/agents: agent workflow. decisions: internal ADRs. release.md: npm/CI publish guide.
-  srcExclude: ['**/plans/**', '**/agents/**', '**/decisions/**', 'release.md'],
+  srcExclude: [
+    ...docsExcludes.internalDirectories.map((directory) => `**/${directory}/**`),
+    ...docsExcludes.internalFiles,
+  ],
   // Playground is merged into `site/playground/` by `yarn pages:build`, not authored as Markdown.
   ignoreDeadLinks: [(url) => url.includes('/playground')],
   // VitePress applies `base` to `themeConfig.logo`, but not always to `head` hrefs — pin the

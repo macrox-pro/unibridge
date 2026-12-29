@@ -38,5 +38,4 @@ Cross-platform matrix: [mapping.md](mapping.md).
   keyboard commands (`hideKeyboard`) stay on `nativeOf`. Telegram `isFullscreen`,
   `fullscreenChanged`, `requestFullscreen`, `exitFullscreen` and `fullscreenFailed` map to the
   shared `FeatureMap.fullscreen` state and controls when Bot API 8.0+ exposes them. See
-  [telegram.md](telegram.md) and ADR 0011 (`docs/decisions/0011-fullscreen-control.md`), which
-  supersedes ADR 0010 (`docs/decisions/0010-scoped-fullscreen-state.md`).
+  [Telegram support](telegram.md) and the [fullscreen API](../api/features.md#fullscreen).

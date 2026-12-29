@@ -2,7 +2,6 @@
 
 `bridge.feature(name)` returns the feature or `undefined`. `bridge.require(name)` throws
 `unsupported_feature`. Per-host availability: [capability matrix](../platforms/mapping.md).
-Source of the contracts: `packages/core/src/types.ts`.
 
 Try a host in the [playground](https://macrox-pro.github.io/unibridge/playground/). In a
 browser, use the host switcher or `?mock=telegram|vk|ok|max|browser`. The switcher stays off
@@ -145,88 +144,81 @@ and [VK mock](https://macrox-pro.github.io/unibridge/playground/?mock=vk#viewpor
 
 ## `fullscreen`
 
-`FeatureMap.fullscreen` combines state and optional controls (`FullscreenFeature`): `get()`
-returns a `FullscreenSnapshot`
-(`Readonly<{ fullscreen: boolean; scope: 'host-shell' | 'host-placement' | 'document-target' }>`)
-or `undefined`; `subscribe(handler)` notifies when the boolean, scope or knownness changes and
-returns an unsubscribe. Equal boolean-and-scope readings are suppressed and snapshot identity
-is stable between changes. `undefined` means unknown, not `false`; the feature itself is
-absent when no eligible source exists. `request?(): Promise<void>` and `exit?(): Promise<void>`
-are available when the configured policy has a candidate controller. A call can still reject
-with `unsupported_feature` if its target lacks the concrete API or the active source is
-read-only (for example, VK placement).
+`FeatureMap.fullscreen` exposes the `FullscreenFeature` interface. Use it to read fullscreen
+state and, when supported, enter or exit fullscreen.
 
-Operations reject with `unsupported_feature` if their selected API or target is unavailable,
-and with `request_failed` when the host or browser refuses the operation. Telegram's
-`fullscreenFailed` event is mapped into that rejection. Each Promise resolves after the source
-confirms the transition: Telegram uses `fullscreenChanged`, and the browser uses its
-Fullscreen API Promise. Calls are idempotent when the composed state is already in the requested
-state. Browser `request()` must be called directly from a user gesture; do not defer it behind a
-timer or an unrelated `await`.
+### Read the state
 
-Concurrent calls for the same transition share its result; an opposite command rejects with
-`request_failed` while the transition is pending. After `bridge.dispose()`, retained controls and
-pending operations reject with `not_connected`. Disposal cannot cancel a command already sent to
-the host or browser, so the underlying fullscreen state may still change.
+`get()` returns a `FullscreenSnapshot` or `undefined`. A snapshot contains `fullscreen` and
+`scope`:
+
+- `host-shell`: the mini-app host window, such as Telegram.
+- `host-placement`: the mini-app's placement inside its host, such as VK.
+- `document-target`: the browser element selected for the Fullscreen API.
+
+`undefined` means the source has no reading yet. It does not mean `false`. The feature may be
+absent if no state source or browser API is available. `subscribe(handler)` reports changes to
+the value, scope or availability; it returns a function that removes the subscription. Equal
+updates are skipped, and the snapshot keeps the same object identity until one of its fields
+changes.
+
+### Enter or exit fullscreen
+
+`request()` and `exit()` are optional. Check that a method exists before calling it. They resolve
+when the host or browser confirms the change. Calling a method when the requested state already
+matches is safe and resolves immediately.
 
 ```ts
-const fullscreen = bridge.require('fullscreen')
+const fullscreen = bridge.feature('fullscreen')
 
-button.onclick = () => {
-  if (fullscreen.request) void fullscreen.request()
-}
-
-exitButton.onclick = () => {
-  if (fullscreen.exit) void fullscreen.exit()
+button.onclick = async () => {
+  if (!fullscreen?.request) return
+  try {
+    await fullscreen.request()
+  } catch {
+    showFullscreenError()
+  }
 }
 ```
 
-Configure sources through `createBridge({ fullscreen })` (`FullscreenOptions`):
+Use `exit()` the same way when your app no longer needs fullscreen.
 
-- `policy: 'host-first'` (default): when a true snapshot exists, `request()` is idempotent and
-  `exit()` targets that snapshot's source. If no source is currently fullscreen, operations
-  prefer a host controller and fall back to browser controls when the host does not expose one.
-  For state, a true host reading wins; a true browser-target reading also wins so browser
-  fallback can be observed, while a known host false remains preferred when the browser target
-  is not fullscreen. A read-only host placement cannot be exited by the browser command.
-- `policy: 'host-only'`: reads only the host source and never touches the DOM.
-- `policy: 'browser-only'`: ignores host readings and reads only the browser target.
-- `fullscreen: false`: removes the feature.
+Call browser `request()` directly from a user gesture, such as a button click. Do not put an
+`await` or timer before the call. A missing operation or a read-only active source rejects with
+`unsupported_feature`. If the host or browser refuses the change, the Promise rejects with
+`request_failed`; Telegram's `fullscreenFailed` event uses the same error. While a transition is
+running, repeated calls in the same direction share one Promise and an opposite call rejects.
+After `bridge.dispose()`, pending and retained commands reject with `not_connected`. Disposal
+cannot cancel a command already sent to the host or browser.
 
-Host adapters own their reading and scope; core composes precedence and cleanup without
-platform-ID branching. Consumers inspect `scope` instead of detecting the host:
+### Choose a source
 
-- Telegram (`host-shell`): Bot API >= 8.0 (`isVersionAtLeast('8.0')`) and a runtime boolean
-  `isFullscreen`; `fullscreenChanged` notifies and the listener is removed on `dispose()`.
-  The SDK's default `false` below 8.0 is not treated as an explicit reading, so browser
-  fallback can apply. Bot API >= 8.0 maps `requestFullscreen()`, `exitFullscreen()` and
-  `fullscreenFailed` to the common controls; each control is available when the runtime exposes
-  that command and the event listener API needed to settle it.
-- VK (`host-placement`): `VKWebAppGetConfig` / `VKWebAppUpdateConfig` `integration` maps
-  `fullscreen` and `popup_fullscreen` to `true`, `content` and `popup` to `false`, and missing
-  or unrecognized values to unknown. The adapter subscribes before `VKWebAppInit`, protects
-  newer events from stale initial responses, and preserves the last reading when a partial
-  update omits `integration`. OK has no host reading.
-- Browser (`document-target`): compares identity with `document.fullscreenElement` against
-  the configured application target (`resolveBrowserTarget(document)`, defaulting to
-  `document.documentElement`) and listens to `fullscreenchange`. A missing or permission-blocked
-  Fullscreen API (`document.fullscreenEnabled !== true`), a missing `fullscreenElement` or an
-  unresolved target stays unknown (`undefined`) rather than fabricated `false`; an available
-  API with an unresolved target can become readable later. PWA display-mode is not DOM
-  fullscreen.
-- MAX has no documented host fullscreen source; it uses the browser fallback when policy and
-  browser capability allow it and reports unknown otherwise.
+Pass `fullscreen` to `createBridge` to choose which source to read and control:
 
-React and Vue `useFullscreen` bindings expose state only; use `useFeature('fullscreen')` to
-reach optional controls from an event handler. See ADR 0010
-(`docs/decisions/0010-scoped-fullscreen-state.md`) for the state decision and ADR 0011
-(`docs/decisions/0011-fullscreen-control.md`) for command routing; ADR 0011 supersedes ADR 0010.
+- `host-first` (default): show a true host reading first; if the host is not fullscreen, a true
+  browser target is still reported. When neither is fullscreen, a known host reading is used.
+  Commands target the active source. When none is active, they prefer a host command and fall
+  back to the browser API. A read-only VK placement cannot be exited through the browser API.
+- `host-only`: read and call the host source only. The DOM is not read or changed.
+- `browser-only`: read and call the browser target only. Host readings and commands are ignored.
+- `false`: remove the `fullscreen` feature.
 
-In the playground, the read-only
+Use `resolveBrowserTarget(document)` to choose the element tracked by the browser API. It defaults
+to `document.documentElement`. Returning `null` means the target is not available yet. The browser
+reading stays `undefined` until the target can be resolved. The browser source is also unavailable
+when the Fullscreen API is disabled or missing. The browser compares the selected element with
+`document.fullscreenElement` and listens for `fullscreenchange`. PWA standalone mode does not
+count as DOM fullscreen.
+
+Telegram exposes host commands when its runtime supports them. VK reports host placement but
+does not expose host commands. Browser, OK and MAX use the browser source when available. See the
+[platform capability matrix](../platforms/mapping.md) for host support. React and Vue
+`useFullscreen` return state; use `useFeature('fullscreen')` in an event handler to call controls.
+
+In the playground, the
 [Viewport & fullscreen panel](https://macrox-pro.github.io/unibridge/playground/#viewport-fullscreen)
-shows an explicit `true` or `false` plus its scope (`host-shell`, `host-placement`, or
-`document-target`). `Unknown` means the feature exists but the active source has no reading;
-`Unsupported` means no source is available, and scope is omitted in both cases. Compare the
+shows the current value and its source. `Unknown` means a source exists but has no reading;
+`Unsupported` means no fullscreen source is available. Compare the
 [Telegram mock](https://macrox-pro.github.io/unibridge/playground/?mock=telegram#viewport-fullscreen)
 (`host-shell`), the
 [VK mock](https://macrox-pro.github.io/unibridge/playground/?mock=vk#viewport-fullscreen)

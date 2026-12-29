@@ -52,6 +52,7 @@ Never skip hooks or verification. Never commit or push without an explicit reque
 - Every platform adapter lives in `platforms/<id>.adapter.ts` and is loaded only through a dynamic `import()` in `platforms/<id>.ts`. Never import an adapter statically. (Exempted default: the browser fallback adapter in `platforms/browser.ts` is statically imported — see ADR 0008.) This keeps single-platform builds small.
 - Compile-time flags `__UNIBRIDGE_<ID>__` are read only in `platforms/index.ts`.
 - The docs theme (`docs/.vitepress/`) loads anything heavier than the theme itself with a dynamic `import()`. `yarn check:site` fails the Pages build when the first page exceeds its JS preload budget.
+- Published `docs/` pages are for library consumers: do not link to or name repository-only ADRs, plans, agent/progress files, or implementation sources. Explain public behavior and link to published guide/API pages.
 - Do not add runtime dependencies without an ADR in `docs/decisions/`.
 - Do not use `any`. Do not use `console` in library code.
 
