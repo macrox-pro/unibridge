@@ -2,6 +2,22 @@
 
 Important project milestones only. Newest first.
 
+## 2026-12-29: Playground presentation-state demo and desktop layout
+
+Done: the playground has a read-only Viewport & fullscreen panel using the public React hooks,
+showing CSS-pixel dimensions and fullscreen scope with distinct pending, unknown and unsupported
+states. The desktop dashboard, capability tiles and theme tiles wrap and align without horizontal
+overflow while keeping the existing mobile order. The docs home and feature reference link to
+the live panel; platform mapping and manual checks distinguish browser/mock evidence from
+real-client verification. Open PR: [#55](https://github.com/macrox-pro/unibridge/pull/55),
+branch `feat/playground-viewport-fullscreen-demo`.
+
+Verified: independent review passed; Playwright mock project 31/31, docs coverage 3/3,
+`yarn format:check` and `yarn verify` exited 0 (299 unit tests, 36 e2e, no warnings or skipped
+checks). Browser layout evidence at 375, 767, 768, 1024 and 1440 CSS px is in the ignored
+`.agent-runs/evidence/playground-042/` directory. Next: review and merge PR #55; real Telegram,
+VK, MAX and browser behavior remains in `docs/platforms/manual-verification.md`.
+
 ## 2026-12-29: Scoped fullscreen state (supersedes U4 deferral)
 
 Done: `FeatureMap.fullscreen` with read-only `FullscreenSnapshot` (`fullscreen` + `scope`:
